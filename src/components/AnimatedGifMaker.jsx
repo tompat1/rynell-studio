@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { encodeFramesToAnimatedGif } from '../utils/gifEncoder';
 import { extractArchive } from '../utils/archiveExtractor';
 import { BG_COLOR_MAP, DEMO_SEQUENCES, getDefaultFrames } from '../utils/gifSequencePresets';
+import { track, trackToolUsed } from '../utils/analytics';
 
 const MAX_FILE_SIZE_BYTES = 200 * 1024 * 1024; // 200MB
 
@@ -1551,6 +1552,10 @@ const AnimatedGifMaker = ({ convertOnPage = true }) => {
                     href={outputGifUrl}
                     download="RYNELL_STUDIO_ANIMATION.gif"
                     className="studio-download-hero-btn"
+                    onClick={() => {
+                      trackToolUsed('gif-maker');
+                      track('Export clicked', { tool: 'gif-maker', format: 'gif' });
+                    }}
                   >
                     <span className="dl-icon-bob">⬇</span>
                     <span className="dl-hero-text">Download GIF</span>

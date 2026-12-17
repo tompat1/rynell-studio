@@ -9,6 +9,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { writeOgImages, writeRobots, writeSitemap } from './seo-assets.mjs';
+import { writeIndexNowKey } from './indexnow.mjs';
 
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const dist = path.join(root, 'dist');
@@ -45,6 +46,7 @@ for (const route of [...ROUTES, NOT_FOUND_ROUTE]) {
 await writeOgImages(ROUTES, dist);
 const sitemapCount = await writeSitemap(ROUTES, dist, SITE_URL);
 await writeRobots(dist, SITE_URL);
+const wroteIndexNow = await writeIndexNowKey(dist);
 
 await fs.rm(ssrDir, { recursive: true, force: true });
-console.log(`prerender: ${written.length} pages, ${ROUTES.length} share images, ${sitemapCount} sitemap URLs`);
+console.log(`prerender: ${written.length} pages, ${ROUTES.length} share images, ${sitemapCount} sitemap URLs${wroteIndexNow ? ', IndexNow key file' : ''}`);

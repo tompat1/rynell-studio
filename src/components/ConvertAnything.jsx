@@ -15,6 +15,7 @@ import {
   formatBytes
 } from '../utils/pdfCompressor';
 import { triggerBlobDownload, stripFileExtension } from '../utils/downloadHelper';
+import { track, trackToolUsed } from '../utils/analytics';
 
 import sampleSvgUrl from '../assets/lightning_bolt_sticker_vector.svg';
 import sampleJpgUrl from '../assets/studio_portrait.jpg';
@@ -542,6 +543,8 @@ const ConvertAnything = ({ preset = null }) => {
       });
       const zipBlob = await createZipArchive(entries);
       triggerBlobDownload(zipBlob, `rynell-compressed-pdfs-${ready.length}.zip`);
+      trackToolUsed('convert-pdf');
+      track('Export clicked', { tool: 'convert-pdf', format: 'zip' });
     } catch (err) {
       setErrorNotice(`ZIP export failed: ${err?.message || 'Unknown error'}`);
     } finally {
@@ -1016,6 +1019,8 @@ const ConvertAnything = ({ preset = null }) => {
                       if (!imgResult) return;
                       const base = stripFileExtension(imgMeta?.name || 'rynell-image');
                       triggerBlobDownload(imgResult.blob, `${base}.${imgResult.ext}`);
+                      trackToolUsed('convert-image');
+                      track('Export clicked', { tool: 'convert-image', format: imgResult.ext });
                     }}
                   >
                     {imgResult ? `Download .${imgResult.ext.toUpperCase()} (${formatBytes(imgResult.outputBytes)})` : 'Download file'}
@@ -1247,10 +1252,12 @@ const ConvertAnything = ({ preset = null }) => {
                     type="button"
                     className="convert-btn primary"
                     disabled={!activePdf || activePdf.status !== 'done'}
-                    onClick={() =>
-                      activePdf?.result &&
-                      triggerBlobDownload(activePdf.result.blob, `${stripFileExtension(activePdf.name)}-compressed.pdf`)
-                    }
+                    onClick={() => {
+                      if (!activePdf?.result) return;
+                      triggerBlobDownload(activePdf.result.blob, `${stripFileExtension(activePdf.name)}-compressed.pdf`);
+                      trackToolUsed('convert-pdf');
+                      track('Export clicked', { tool: 'convert-pdf', format: 'pdf' });
+                    }}
                   >
                     {activePdf?.result
                       ? `Download PDF (${formatBytes(activePdf.result.compressedSize)})`
@@ -1387,6 +1394,8 @@ const ConvertAnything = ({ preset = null }) => {
                       if (!csvResult.csv) return;
                       const blob = new Blob([csvResult.csv], { type: 'text/csv;charset=utf-8' });
                       triggerBlobDownload(blob, 'rynell-data-export.csv');
+                      trackToolUsed('convert-data');
+                      track('Export clicked', { tool: 'convert-data', format: 'csv' });
                     }}
                   >
                     Download CSV

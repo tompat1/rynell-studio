@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import samplePortrait from '../assets/studio_portrait.jpg';
 import { createZipArchive } from '../utils/imageCompressor';
 import { triggerBlobDownload } from '../utils/downloadHelper';
+import { track, trackToolUsed } from '../utils/analytics';
 import { DEFAULT_BADGE_FONT, drawRoundedRectPath, drawCurvedText, ensureHashtag, hexToRgba } from '../utils/frameDrawing';
 import {
   BADGE_FONTS,
@@ -1198,6 +1199,8 @@ const LinkedInProfileMaker = ({ initialPreset = null }) => {
         return false;
       }
       triggerBlobDownload(blob, `rynell-${platform.id}-profile-${platform.size}x${platform.size}.png`);
+      trackToolUsed('profile-pic');
+      track('Export clicked', { tool: 'profile-pic', format: 'png' });
       setNotice(`${platform.name} PNG downloaded · ${platform.size} × ${platform.size} px`);
       return true;
     },
@@ -1226,6 +1229,8 @@ const LinkedInProfileMaker = ({ initialPreset = null }) => {
       }
       const zipBlob = await createZipArchive(zipEntries);
       triggerBlobDownload(zipBlob, 'rynell-all-10-socials.zip');
+      trackToolUsed('profile-pic');
+      track('Export clicked', { tool: 'profile-pic', format: 'zip' });
       setNotice(`All ${zipEntries.length} profile pictures downloaded as a ZIP.`);
     } catch {
       setNotice('ZIP export failed. Try again.');
@@ -1335,11 +1340,15 @@ const LinkedInProfileMaker = ({ initialPreset = null }) => {
         setNotice('Rendering animated GIF…');
         const blob = await renderAnimatedGif({ drawFrame: draw, size: 480, frameCount: 30, delayMs: 60 });
         triggerBlobDownload(blob, `rynell-profile-animated-${motion}-480x480.gif`);
+        trackToolUsed('profile-pic');
+        track('Export clicked', { tool: 'profile-pic', format: 'gif' });
         setNotice(`Animated GIF downloaded · 480 × 480 px · ${(blob.size / 1048576).toFixed(1)} MB`);
       } else {
         setNotice('Recording video (about 6 seconds)…');
         const { blob, ext } = await recordAnimatedVideo({ drawFrame: draw, size: 720, loopMs: 2000, loops: 3 });
         triggerBlobDownload(blob, `rynell-profile-animated-${motion}-720x720.${ext}`);
+        trackToolUsed('profile-pic');
+        track('Export clicked', { tool: 'profile-pic', format: ext });
         setNotice(`${ext.toUpperCase()} video downloaded · 720 × 720 px`);
       }
     } catch {
@@ -1369,6 +1378,8 @@ const LinkedInProfileMaker = ({ initialPreset = null }) => {
       }
       const zipBlob = await createZipArchive(entries);
       triggerBlobDownload(zipBlob, `rynell-profile-batch-${photos.length}-photos.zip`);
+      trackToolUsed('profile-pic');
+      track('Export clicked', { tool: 'profile-pic', format: 'batch-zip' });
       setNotice(`${entries.length} profile pictures (${photos.length} photo${photos.length === 1 ? '' : 's'} × ${SOCIAL_PLATFORMS.length} sizes) downloaded as a ZIP.`);
     } catch {
       setNotice('Batch export failed. Try again.');

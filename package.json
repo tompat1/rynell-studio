@@ -9,7 +9,8 @@
     "test:smoke": "node execution/smoke_test.js",
     "lint": "eslint .",
     "preview": "vite preview",
-    "build:client": "vite build"
+    "build:client": "vite build",
+    "indexnow": "node scripts/indexnow.mjs --ping"
   },
   "dependencies": {
     "imagetracerjs": "^1.2.6",

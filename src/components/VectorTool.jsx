@@ -3,6 +3,7 @@ import { traceRasterToSVG } from '../utils/vectorize';
 import { defaultSharpSettings, sharpPresets, sharpTraceDataUrl } from '../utils/sharpTrace';
 import { scoreSvg } from '../utils/scoreSvg';
 import BeforeAfterSlider from './BeforeAfterSlider';
+import { track, trackToolUsed } from '../utils/analytics';
 import sampleLogoUrl from '../assets/lightning_bolt_sticker_vector.svg';
 import samplePhotoUrl from '../assets/studio_portrait.jpg';
 
@@ -349,6 +350,8 @@ const VectorTool = ({ initialStyle = 'flat' }) => {
     if (!svg) return;
     const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
     triggerDownload(url, `${stripExtension(source?.name)}.svg`);
+    trackToolUsed('vector');
+    track('Export clicked', { tool: 'vector', format: 'svg' });
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
@@ -366,6 +369,8 @@ const VectorTool = ({ initialStyle = 'flat' }) => {
       const blob = await new Promise((r) => canvas.toBlob(r, 'image/png'));
       const url = URL.createObjectURL(blob);
       triggerDownload(url, `${stripExtension(source?.name)}-${PNG_EXPORT_SIZE}px.png`);
+      trackToolUsed('vector');
+      track('Export clicked', { tool: 'vector', format: 'png' });
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch {
       setError('Could not render this SVG to PNG. Check the SVG code or restore the trace.');

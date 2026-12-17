@@ -1,5 +1,5 @@
 // <head> tags for one route, written into the pre-rendered HTML at build time.
-import { SITE_URL } from '../config/site';
+import { SITE_URL, SITE_CONFIG } from '../config/site';
 import { jsonLdTags } from './structuredData';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -10,13 +10,41 @@ export const canonicalUrl = (route) => (route.path === '/' ? `${SITE_URL}/` : `$
 export const ogImageUrl = (route) =>
   `${SITE_URL}/og/${route.path === '/' || route.kind === 'not-found' ? 'home' : route.path.slice(1)}.png`;
 
+function analyticsTag() {
+  const provider = (SITE_CONFIG.ANALYTICS_PROVIDER || '').toLowerCase();
+  const id = SITE_CONFIG.ANALYTICS_ID || '';
+  if (!provider || !id) return [];
+  if (provider === 'plausible') {
+    return [`<script defer data-domain="${esc(id)}" src="https://plausible.io/js/script.js"></script>`];
+  }
+  if (provider === 'umami') {
+    return [`<script defer src="https://cloud.umami.is/script.js" data-website-id="${esc(id)}"></script>`];
+  }
+  if (provider === 'cloudflare') {
+    return [`<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon="${esc(JSON.stringify({ token: id }))}"></script>`];
+  }
+  return [];
+}
+
+function verificationTags() {
+  const out = [];
+  if (SITE_CONFIG.GOOGLE_SITE_VERIFICATION) {
+    out.push(`<meta name="google-site-verification" content="${esc(SITE_CONFIG.GOOGLE_SITE_VERIFICATION)}" />`);
+  }
+  if (SITE_CONFIG.BING_SITE_VERIFICATION) {
+    out.push(`<meta name="msvalidate.01" content="${esc(SITE_CONFIG.BING_SITE_VERIFICATION)}" />`);
+  }
+  return out;
+}
+
 export function buildHead(route, extra = []) {
   const url = canonicalUrl(route);
   const image = ogImageUrl(route);
   const imageAlt = route.kind === 'tool' ? `${route.h1} · Rynell Studio` : 'Rynell Studio';
   const tags = [
     `<title>${esc(route.title)}</title>`,
-    `<meta name="description" content="${esc(route.description)}" />`
+    `<meta name="description" content="${esc(route.description)}" />`,
+    ...verificationTags()
   ];
   if (route.noindex) tags.push('<meta name="robots" content="noindex" />');
   else tags.push(`<link rel="canonical" href="${esc(url)}" />`);
@@ -36,6 +64,7 @@ export function buildHead(route, extra = []) {
     `<meta name="twitter:description" content="${esc(route.description)}" />`,
     `<meta name="twitter:image" content="${esc(image)}" />`,
     ...jsonLdTags(route),
+    ...analyticsTag(),
     ...extra
   );
   return tags.join('\n    ');
