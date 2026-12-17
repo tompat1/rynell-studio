@@ -5,12 +5,10 @@ const AccountDrawer = ({ isOpen, setIsOpen }) => {
   const { 
     user, 
     isRegistered, 
-    isAdmin,
     isPremiumUser, 
     authMode, 
     setAuthMode, 
     login, 
-    loginAsAdmin,
     register, 
     logout,
     requestPasswordReset,
@@ -125,16 +123,14 @@ const AccountDrawer = ({ isOpen, setIsOpen }) => {
           {isRegistered && status !== 'PROCESSING' && (
             <div className="account-profile-view">
               <div className="profile-badge-row">
-                <span className={`status-pill ${isAdmin ? 'admin' : (isPremiumUser ? 'deluxe' : 'member')}`}>
-                  {isAdmin 
-                    ? '👑 ROOT ADMIN (UNLIMITED RENDERS)' 
-                    : (isPremiumUser ? '💎 DELUXE PRO MEMBER' : '✨ REGISTERED MEMBER')}
+                <span className={`status-pill ${isPremiumUser ? 'deluxe' : 'member'}`}>
+                  {isPremiumUser ? '💎 DELUXE PRO MEMBER' : '✨ REGISTERED MEMBER'}
                 </span>
               </div>
 
               <div className="profile-info-box">
-                <div className="profile-avatar" style={isAdmin ? { background: '#ff3366' } : {}}>
-                  {isAdmin ? '👑' : (user.name ? user.name.charAt(0).toUpperCase() : 'U')}
+                <div className="profile-avatar">
+                  {user.name ? user.name.charAt(0).toUpperCase() : 'U'}
                 </div>
                 <div className="profile-details">
                   <h3 className="profile-name">{user.name || 'STUDIO USER'}</h3>
@@ -145,23 +141,11 @@ const AccountDrawer = ({ isOpen, setIsOpen }) => {
               <div className="account-benefits-list">
                 <h4>ACTIVE MEMBERSHIP BENEFITS:</h4>
                 <ul>
-                  {isAdmin ? (
-                    <>
-                      <li className="admin-highlight">✔ Unlimited Cloudflare AI Studio Generations (Zero Quota Cap)</li>
-                      <li className="admin-highlight">✔ Unlimited 4K Upscaler (Dual Pruna AI & Real-ESRGAN)</li>
-                      <li className="admin-highlight">✔ Unlimited Vectorine GPU Raster-to-SVG Tracing</li>
-                      <li className="admin-highlight">✔ Edge Diagnostic Tools & Direct R2 Storage Access</li>
-                      <li className="admin-highlight">✔ Paywall & Trial Bypass Active</li>
-                    </>
-                  ) : (
-                    <>
-                      <li>✔ +10 Free AI Image Studio Renders Unlocked</li>
-                      <li>✔ 4K Upscaler (Pruna AI / Real-ESRGAN) Try-Before-Buy Access</li>
-                      <li>✔ Vectorine (Raster to SVG) Try-Before-Buy Access</li>
-                      <li>✔ Saved Visual Output Workspace</li>
-                      {isPremiumUser && <li className="pro-highlight">✔ Unlimited 4K Super-Resolution & SVG Exports</li>}
-                    </>
-                  )}
+                  <li>✔ +10 Free AI Image Studio Renders Unlocked</li>
+                  <li>✔ 4K Upscaler Try-Before-Buy Access</li>
+                  <li>✔ Vectorine (Raster to SVG) Try-Before-Buy Access</li>
+                  <li>✔ Saved Visual Output Workspace</li>
+                  {isPremiumUser && <li className="pro-highlight">✔ Unlimited 4K Super-Resolution & SVG Exports</li>}
                 </ul>
               </div>
 
@@ -366,27 +350,6 @@ const AccountDrawer = ({ isOpen, setIsOpen }) => {
                   {isLogin ? 'SIGN IN' : 'REGISTER & UNLOCK +10 RENDERS'}
                 </button>
               </form>
-
-              {/* Developer & Admin Quick Login Button */}
-              <div className="admin-shortcut-box">
-                <div className="admin-shortcut-header">
-                  <span className="admin-key-icon">⚡</span>
-                  <span>ADMINISTRATOR ACCESS</span>
-                </div>
-                <button 
-                  type="button" 
-                  className="admin-quick-btn"
-                  onClick={() => {
-                    loginAsAdmin();
-                    setStatus('SUCCESS');
-                  }}
-                >
-                  👑 INSTANT LOGIN AS ROOT ADMIN (UNLIMITED)
-                </button>
-                <span className="admin-hint">
-                  Or enter <code>admin@rynell.org</code> (password: <code>admin</code>)
-                </span>
-              </div>
 
               <div className="auth-toggle">
                 <p>

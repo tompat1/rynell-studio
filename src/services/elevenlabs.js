@@ -1,12 +1,8 @@
-const DEFAULT_ELEVENLABS_API_KEY = "sk_75e69f09eb88906af53ca9f655f109680ad7b15f5a935ae4";
-const DEFAULT_ELEVENLABS_VOICE_ID = "qshQTXEBagqXzoUs77cx";
-
 export const synthesizeSpeech = async (text, voiceId, apiKey) => {
-  const activeApiKey = apiKey || import.meta.env.VITE_ELEVENLABS_API_KEY || DEFAULT_ELEVENLABS_API_KEY;
-  const activeVoiceId = voiceId || import.meta.env.VITE_ELEVENLABS_VOICE_ID || DEFAULT_ELEVENLABS_VOICE_ID;
+  const activeApiKey = apiKey || import.meta.env.VITE_ELEVENLABS_API_KEY || '';
+  const activeVoiceId = voiceId || import.meta.env.VITE_ELEVENLABS_VOICE_ID || '';
 
   if (!activeApiKey || !activeVoiceId) {
-    console.error("ElevenLabs API Key or Voice ID is missing in environment variables.");
     return null;
   }
 
@@ -32,14 +28,12 @@ export const synthesizeSpeech = async (text, voiceId, apiKey) => {
     );
 
     if (!response.ok) {
-      const errorData = await response.json().catch(() => ({}));
-      throw new Error(`ElevenLabs API error: ${response.status} ${response.statusText} - ${errorData.detail?.message || ''}`);
+      return null;
     }
 
     const audioBlob = await response.blob();
     return URL.createObjectURL(audioBlob);
-  } catch (error) {
-    console.error("Error synthesizing speech:", error);
+  } catch {
     return null;
   }
 };

@@ -1,5 +1,4 @@
 import { createContext, useContext, useState, useEffect, useCallback } from 'react';
-import { useAuth } from './AuthContext';
 
 // Default Nav Items with rich default metadata
 const DEFAULT_NAV_ITEMS = [
@@ -189,11 +188,8 @@ function migrateCmsContent(source) {
 const WORKER_ENDPOINT = import.meta.env.VITE_CLOUDFLARE_WORKER_URL || 'https://rynell-ai-gateway.thomasrynell.workers.dev';
 
 export const CmsProvider = ({ children }) => {
-  const { isAdmin: authIsAdmin, loginAsAdmin } = useAuth();
-  const [isAdminUnlocked, setIsAdminUnlocked] = useState(false);
-
-  // Effective Admin status (from AuthContext or local CMS key)
-  const isCmsAdmin = authIsAdmin || isAdminUnlocked;
+  // Admin CMS editing is disabled in the public client bundle (Phase 0 security).
+  const isCmsAdmin = false;
 
   const [content, setContent] = useState(() => {
     try {
@@ -499,67 +495,17 @@ export const CmsProvider = ({ children }) => {
     }
   }, [showToast]);
 
-  /**
-   * Quick Admin Unlock via PIN
-   */
-  const unlockAdminWithPin = useCallback((pin) => {
-    const validPins = ['admin', 'admin2026', 'rynell', 'rynelladmin', '1337'];
-    if (validPins.includes((pin || '').trim().toLowerCase())) {
-      setIsAdminUnlocked(true);
-      if (loginAsAdmin) loginAsAdmin();
-      showToast('👑 Admin mode unlocked!');
-      return true;
-    }
-    return false;
-  }, [loginAsAdmin, showToast]);
+  const unlockAdminWithPin = useCallback(() => false, []);
 
-  const openCms = useCallback((tab = 'nav') => {
-    setActiveTab(tab);
-    setIsCmsOpen(true);
-  }, []);
+  const openCms = useCallback(() => {}, []);
 
   const closeCms = useCallback(() => {
     setIsCmsOpen(false);
   }, []);
 
-  /**
-   * Publish current CMS content to Cloudflare Edge (KV & R2)
-   */
   const publishToCloudflare = useCallback(async () => {
-    try {
-      setCloudflareSyncStatus('syncing');
-      showToast('☁️ Publishing to Cloudflare Edge (KV & R2)...');
-      const res = await fetch(`${WORKER_ENDPOINT}/api/cms/content`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': 'Bearer admin'
-        },
-        body: JSON.stringify({
-          content,
-          updatedBy: 'admin@rynell.org',
-          note: 'Published via Rynell Studio Admin CMS'
-        })
-      });
-
-      if (!res.ok) {
-        const errJson = await res.json().catch(() => ({}));
-        throw new Error(errJson.message || `Cloudflare Edge returned status ${res.status}`);
-      }
-
-      const data = await res.json();
-      setLastSyncedAt(data.savedAt || new Date().toISOString());
-      setCloudflareSyncStatus('synced');
-      setEdgeSource('cloudflare_kv');
-      showToast('☁️ Successfully saved to Cloudflare KV & R2 Edge!');
-      return { success: true, data };
-    } catch (err) {
-      console.error('Failed to sync to Cloudflare:', err);
-      setCloudflareSyncStatus('error');
-      showToast(`❌ Cloudflare sync error: ${err.message}`);
-      return { success: false, error: err.message };
-    }
-  }, [content, showToast]);
+    return { success: false, error: 'Admin publishing is disabled in the public bundle.' };
+  }, []);
 
   /**
    * Pull content from Cloudflare Edge

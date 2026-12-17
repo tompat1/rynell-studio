@@ -299,9 +299,17 @@ const Navbar = ({ cartCount, onCartClick, onSearchClick, onAccountClick, onConta
         {/* Minified Mobile Footer */}
         <div className="mobile-menu-footer">
           <div className="mobile-footer-social">
-            <a href="#instagram">INSTAGRAM</a>
-            <a href="#x">X / TWITTER</a>
-            <a href="#contact">CONTACT</a>
+            <a href="https://rynell.org" target="_blank" rel="noopener noreferrer">RYNELL.ORG</a>
+            <button
+              type="button"
+              onClick={() => {
+                setIsMobileMenuOpen(false);
+                onContactClick();
+              }}
+              style={{ background: 'none', border: 'none', color: 'inherit', font: 'inherit', cursor: 'pointer', padding: 0 }}
+            >
+              CONTACT
+            </button>
           </div>
           <p className="mobile-footer-copy">© {new Date().getFullYear()} RYNELL STUDIO. ALL RIGHTS RESERVED.</p>
         </div>

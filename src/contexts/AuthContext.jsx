@@ -5,15 +5,6 @@ const AuthContext = createContext();
 const USER_STORAGE_KEY = 'rynell_studio_user_v1';
 const QUOTA_STORAGE_KEY = 'rynell_studio_quota_v1';
 
-export const ADMIN_ACCOUNT = {
-  id: 'usr_admin_root',
-  name: 'RYNELL ADMIN',
-  email: 'admin@rynell.org',
-  tier: 'ADMIN',
-  role: 'ADMIN',
-  createdAt: '2026-01-01T00:00:00.000Z'
-};
-
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(() => {
     try {
@@ -54,14 +45,8 @@ export const AuthProvider = ({ children }) => {
   };
 
   const register = async ({ name, email }) => {
-    // Check if registering admin email
     const cleanEmail = (email || '').trim().toLowerCase();
-    if (cleanEmail === 'admin@rynell.org' || cleanEmail === 'admin') {
-      setUser(ADMIN_ACCOUNT);
-      return { success: true, user: ADMIN_ACCOUNT };
-    }
 
-    // Simulate real registration and account creation
     const newUser = {
       id: `usr_${Date.now()}`,
       name: name.trim() || cleanEmail.split('@')[0],
@@ -94,16 +79,9 @@ export const AuthProvider = ({ children }) => {
     return { success: true, user: newUser };
   };
 
-  const login = async ({ email, password }) => {
+  const login = async ({ email }) => {
     const cleanEmail = (email || '').trim().toLowerCase();
-    
-    // Admin login detection
-    if (cleanEmail === 'admin@rynell.org' || cleanEmail === 'admin' || (password && password.toLowerCase() === 'admin')) {
-      setUser(ADMIN_ACCOUNT);
-      return { success: true, user: ADMIN_ACCOUNT };
-    }
 
-    // In demo environment, log the user in directly with registered tier
     const loggedUser = {
       id: `usr_${Date.now()}`,
       name: cleanEmail.split('@')[0].toUpperCase(),
@@ -114,11 +92,6 @@ export const AuthProvider = ({ children }) => {
 
     setUser(loggedUser);
     return { success: true, user: loggedUser };
-  };
-
-  const loginAsAdmin = () => {
-    setUser(ADMIN_ACCOUNT);
-    return { success: true, user: ADMIN_ACCOUNT };
   };
 
   const logout = () => {
@@ -217,8 +190,8 @@ export const AuthProvider = ({ children }) => {
     return { success: true, message: 'Password successfully updated! You are now signed in.', user: resetUser };
   };
 
-  const isAdmin = user?.role === 'ADMIN' || user?.tier === 'ADMIN' || user?.email === 'admin@rynell.org';
-  const isPremiumUser = user?.tier === 'DELUXE' || isAdmin;
+  const isAdmin = false;
+  const isPremiumUser = user?.tier === 'DELUXE';
   const isRegistered = !!user;
 
   return (
@@ -238,7 +211,6 @@ export const AuthProvider = ({ children }) => {
         closeAccount,
         register,
         login,
-        loginAsAdmin,
         logout,
         upgradeToDeluxe,
         requestPasswordReset,
