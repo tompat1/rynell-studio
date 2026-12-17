@@ -734,7 +734,7 @@ const AnimatedGifMaker = () => {
     setSentNotice(true);
     setTimeout(() => setSentNotice(false), 3500);
 
-    const targetEl = document.getElementById('image-compressor');
+    const targetEl = document.getElementById('convert');
     if (targetEl) {
       targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }

@@ -4,10 +4,7 @@ import Navbar from './components/Navbar'
 import Hero from './components/Hero'
 import LinkedInProfileMaker from './components/LinkedInProfileMaker'
 import StudioLab from './components/StudioLab'
-import StudioConverter from './components/StudioConverter'
-import StudioCompressor from './components/StudioCompressor'
-import StudioPdfCompressor from './components/StudioPdfCompressor'
-import JsonTransformer from './components/JsonTransformer'
+import ConvertAnything from './components/ConvertAnything'
 import AnimatedGifMaker from './components/AnimatedGifMaker'
 import MadeByStrip from './components/MadeByStrip'
 import Footer from './components/Footer'
@@ -185,12 +182,7 @@ function App() {
         <Hero />
         <LinkedInProfileMaker />
         <StudioLab />
-        <div id="convert">
-          <StudioConverter />
-          <StudioCompressor />
-          <StudioPdfCompressor />
-          <JsonTransformer />
-        </div>
+        <ConvertAnything />
         <AnimatedGifMaker />
         <MadeByStrip onContactClick={() => setIsContactOpen(true)} />
         {ENABLE_COMMERCE && (
