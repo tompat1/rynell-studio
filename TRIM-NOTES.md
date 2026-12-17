@@ -234,3 +234,24 @@ A new `#vector` section between Convert and GIF Maker brings back vector tracing
 - `src/utils/sharpTrace.js` and `src/utils/scoreSvg.js`: ported unchanged (types removed) from Vectorine (`~/proj/vectorine/src/lib`, live at vectorine.rynell.org). Sharp trace gives one smooth path per colour: the sample bolt traces to 5 paths and 47 KB, against about 1,100 paths and 260 KB with Classic.
 - `src/utils/vectorize.js` (Classic, also used by Convert's "SVG (trace)" output): adds a `viewBox` so traced SVGs scale; snaps semi-transparent pixels to opaque or transparent, which stopped an orange logo on transparency tracing as brown; Black & white uses a fixed transparent/black/white palette, so black shapes are no longer 28% opaque.
 - Convert's "SVG (trace)" output (and SVGZ from a raster, which traces first) now uses Sharp trace too, via `executeConversion` in `src/utils/converterEngine.js`. Its style chips map to the Sharp presets of the same name. The sample bolt PNG traces to 5 paths / 47 KB in Flat. Classic (`vectorize.js`) remains for the Vector section's Classic engine and AI Studio.
+
+---
+
+# Pass 3 (trim-3.md): Pro unlock, payments and SEO
+
+Work log, filled in step by step. The summary, Lighthouse results and acceptance checklist are at the end of this section.
+
+## Stack report (before any code)
+
+- **Framework:** React 19 + Vite 8, plain JSX, no router. Until this pass, `index.html` had an empty `<div id="root">` and `src/main.jsx` rendered everything in the browser (client-only SPA).
+- **Build and hosting:** `vite build` → `dist/`, deployed by Cloudflare Pages (project `rynell-studio`, Git-connected: every push to `main` deploys studio.rynell.org). The API worker `rynell-ai-gateway` (CMS, contact form) is deployed separately with `wrangler deploy`.
+- **Rendering today:** client-only. The server sent an empty shell titled "Rynell Studio" with no description; unknown URLs returned the home page with status 200 (SPA fallback). `http` → `https` already redirects; there is no `www.studio.rynell.org`.
+- **SEO rendering method chosen:** build-time pre-rendering with Vite's SSR build. After `vite build`, `scripts/prerender.mjs` renders every route with React `renderToString` and writes one static HTML file per page (title, description, canonical, OG/Twitter, JSON-LD, H1, copy, FAQ and links in the initial response). In the browser React renders the same page and then mounts the tool. A root `404.html` gives unknown URLs a real 404.
+- **License check:** a Cloudflare Pages Function at `/api/license` (same project and origin as the site, deploys with every push, settings from the Pages environment).
+
+## A1. Payment provider
+
+- Default provider: **Lemon Squeezy** (merchant of record, handles EU VAT). Paddle stays the alternative; `PAYMENT_PROVIDER` records the choice. Only Lemon Squeezy is wired up in code (license API); switching to Paddle would need a Paddle branch in `functions/api/license.js`.
+- Product: one product, "Rynell Studio Pro", one-time payment, license keys on, activation limit set in the provider (suggest 3).
+- Public settings live in `src/config/publicConfig.js` and are read from environment variables at build time (`vite.config.js` injects them as `__SITE_CONFIG__`): `PRO_PRICE_DISPLAY` (shows `TBD` until set), `PRO_CHECKOUT_URL`, `TIP_URL`, `ANALYTICS_*`, verification tags. Test → live is a change of `PRO_CHECKOUT_URL` (and of the store/product IDs if they differ), not code.
+- All names are in `.env.example`; no values are committed.

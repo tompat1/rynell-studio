@@ -1,0 +1,42 @@
+// Public, build-time settings for studio.rynell.org (Pass 3).
+//
+// These are NOT secrets: they end up in the browser bundle and in the pre-rendered HTML.
+// Each one is read from an environment variable of the same name at build time (see
+// vite.config.js and scripts/prerender.mjs), so switching the payment provider from test
+// mode to live mode is a change of environment variables on the host, not of code.
+// Secrets (payment-provider IDs used for license checks, IndexNow key) live only in the
+// Cloudflare Pages Function environment; see .env.example.
+
+export const PUBLIC_CONFIG_KEYS = [
+  'SITE_URL',
+  'PAYMENT_PROVIDER',
+  'PRO_PRICE_DISPLAY',
+  'PRO_CHECKOUT_URL',
+  'TIP_URL',
+  'ANALYTICS_PROVIDER',
+  'ANALYTICS_ID',
+  'GOOGLE_SITE_VERIFICATION',
+  'BING_SITE_VERIFICATION'
+];
+
+export const PUBLIC_CONFIG_DEFAULTS = {
+  SITE_URL: 'https://studio.rynell.org',
+  PAYMENT_PROVIDER: 'lemonsqueezy',
+  PRO_PRICE_DISPLAY: 'TBD', // Thomas sets the final price
+  PRO_CHECKOUT_URL: '', // hosted checkout link from the provider (test mode first)
+  TIP_URL: '', // Ko-fi or Buy Me a Coffee; the tip link is hidden while empty
+  ANALYTICS_PROVIDER: '', // 'plausible' | 'umami' | 'cloudflare'
+  ANALYTICS_ID: '', // Plausible domain, Umami website ID or Cloudflare beacon token
+  GOOGLE_SITE_VERIFICATION: '', // content of the google-site-verification meta tag
+  BING_SITE_VERIFICATION: '' // content of the msvalidate.01 meta tag
+};
+
+/** Resolve the public config from an env object (process.env or Vite's loadEnv result). */
+export const resolvePublicConfig = (env = {}) =>
+  Object.fromEntries(
+    PUBLIC_CONFIG_KEYS.map((key) => {
+      const raw = env[key];
+      const value = typeof raw === 'string' && raw.trim() !== '' ? raw.trim() : PUBLIC_CONFIG_DEFAULTS[key];
+      return [key, key === 'SITE_URL' ? value.replace(/\/+$/, '') : value];
+    })
+  );

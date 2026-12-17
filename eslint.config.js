@@ -18,12 +18,13 @@ export default defineConfig([
         ...globals.browser,
         // Build-time constant injected by vite.config.js `define`
         __ENABLE_AI_STUDIO__: 'readonly',
+        __SITE_CONFIG__: 'readonly',
       },
       parserOptions: { ecmaFeatures: { jsx: true } },
     },
   },
   {
-    files: ['execution/**/*.js'],
+    files: ['execution/**/*.js', 'scripts/**/*.{js,mjs}', 'functions/**/*.js'],
     languageOptions: {
       globals: globals.node,
     },
