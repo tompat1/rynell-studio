@@ -281,3 +281,12 @@ All five are built and working; nothing is marked "Coming soon".
 - **Gating:** Pro looks pass through `frameSettings`, which falls back to the free frame and font when Pro isn't active. So a free export can never contain a Pro frame, even if Pro is removed mid-session. Pro controls stay visible with a PRO mark; for free users they open the Pro panel and change nothing.
 - **Helpers:** the drawing helpers (`ensureHashtag`, `hexToRgba`, `drawCurvedText`, `drawRoundedRectPath`) moved unchanged to `src/utils/frameDrawing.js`. `drawCurvedText` gained optional font, outline and glow settings. Free frames render exactly as before.
 - **Tested in Chrome:** each frame and font renders; a free user's click opens the panel and leaves the frame unchanged; a preset saves and applies. Exports: GIF 2.7 MB, 30 frames, loops; MP4 1.7 MB; batch ZIP of 20 PNGs for 2 photos. No console errors.
+
+## A4. Free stays free
+
+- **Free features:** every free feature is unchanged, at the same sizes and quality. The renderer still draws free frames with the same code (verified side by side before and after A3).
+- **No watermark on any live tool.** The only watermark in the codebase is in AI Studio (`StudioLab.jsx`, "QWEN AI EDITED // ZERO EGRESS"), which isn't in the production build (`ENABLE_AI_STUDIO` is off, so the chunk isn't emitted). Logged under Open questions.
+- **Credit option:** "Add a small 'made with studio.rynell.org' credit" sits in Profile Pic's export bar. It's off by default and works the same for free and Pro. It's drawn as a small pill at the top of the ring, where every frame is solid colour, and it shows in the preview so people see what they'll get. It's Profile Pic only: the other tools output files (SVG, PDF, CSV, GIF) where adding text would change the user's content.
+- **Pro visibility:** Pro features are visible with a small PRO mark (frame tabs, font chips, Saved presets, Pro exports). For free users, clicking one opens the Pro panel, which names the feature, lists what Pro includes, and shows the price, Get Pro and "I have a key". The control itself doesn't change.
+- **No other upsell:** nothing opens on load, there are no timers, and nothing appears after an export. The panel opens only from a PRO-marked control or from "Restore Pro".
+- **Old "Deluxe" commerce code:** `AuthContext`, `PricingTable`, `AccountDrawer` and the AI-model "0/5 • Upgrade" lock are all behind `ENABLE_COMMERCE = false` and unreachable. Left as is; see Open questions.
