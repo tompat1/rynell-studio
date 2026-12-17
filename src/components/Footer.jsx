@@ -1,4 +1,5 @@
 import boltSvg from '../assets/lightning_bolt_sticker_vector.svg';
+import { ENABLE_AI_STUDIO } from '../config/features';
 
 const Footer = ({ onContactClick }) => {
   return (
@@ -12,7 +13,7 @@ const Footer = ({ onContactClick }) => {
 
           <nav className="footer-nav" aria-label="Footer tools navigation">
             <a href="#profile-pic">Profile Pic</a>
-            <a href="#ai-studio">AI Studio</a>
+            {ENABLE_AI_STUDIO && <a href="#ai-studio">AI Studio</a>}
             <a href="#convert">Convert</a>
             <a href="#gif">GIF Maker</a>
             <a href="https://rynell.org" target="_blank" rel="noopener noreferrer" className="footer-ext">
@@ -28,7 +29,9 @@ const Footer = ({ onContactClick }) => {
 
         <div className="footer-bottom">
           <p className="footer-privacy">
-            Most tools run locally in your browser; files you upload to AI Studio are processed on our servers.
+            {ENABLE_AI_STUDIO
+              ? 'Most tools run locally in your browser; files you upload to AI Studio are processed on our servers.'
+              : 'All tools run locally in your browser — your files never leave your device.'}
           </p>
           <p className="footer-copy">© {new Date().getFullYear()} Rynell Studio.</p>
         </div>

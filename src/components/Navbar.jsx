@@ -1,13 +1,13 @@
 import { useState, useEffect } from 'react';
 import boltSvg from '../assets/lightning_bolt_sticker_vector.svg';
 import { useAuth } from '../contexts/AuthContext';
-import { ENABLE_COMMERCE } from '../config/features';
+import { ENABLE_COMMERCE, ENABLE_AI_STUDIO } from '../config/features';
 import aboutImg from '../assets/studio_portrait.jpg';
 
-// Fixed 5-item navigation for studio.rynell.org (never mutates after load)
+// Fixed navigation for studio.rynell.org (never mutates after load)
 const FIXED_NAV_ITEMS = [
   { id: 'profile-pic', name: 'Profile Pic', link: '#profile-pic', image: aboutImg },
-  { id: 'ai-studio', name: 'AI Studio', link: '#ai-studio', image: boltSvg },
+  ...(ENABLE_AI_STUDIO ? [{ id: 'ai-studio', name: 'AI Studio', link: '#ai-studio', image: boltSvg }] : []),
   { id: 'convert', name: 'Convert', link: '#convert', image: boltSvg },
   { id: 'gif', name: 'GIF Maker', link: '#gif', image: boltSvg },
   { id: 'made-by', name: 'About', link: '#made-by', image: aboutImg }

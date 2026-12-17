@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { ENABLE_COMMERCE } from './config/features'
+import { ENABLE_COMMERCE, ENABLE_AI_STUDIO } from './config/features'
 import Navbar from './components/Navbar'
 import Hero from './components/Hero'
 import LinkedInProfileMaker from './components/LinkedInProfileMaker'
@@ -18,7 +18,8 @@ import ContactDrawer from './components/ContactDrawer'
 
 // Legacy anchor redirect map (trim.md Phase 2)
 const LEGACY_ANCHOR_MAP = {
-  '#studio-lab': { target: '#ai-studio' },
+  '#studio-lab': { target: ENABLE_AI_STUDIO ? '#ai-studio' : '#profile-pic' },
+  ...(!ENABLE_AI_STUDIO ? { '#ai-studio': { target: '#profile-pic' } } : {}),
   '#profile-photo-maker': { target: '#profile-pic' },
   '#converter-tools': { target: '#convert', convertMode: 'image' },
   '#image-compressor': { target: '#convert', convertMode: 'image', compress: true },
@@ -181,7 +182,7 @@ function App() {
       <main>
         <Hero />
         <LinkedInProfileMaker />
-        <StudioLab />
+        {ENABLE_AI_STUDIO && <StudioLab />}
         <ConvertAnything />
         <AnimatedGifMaker />
         <MadeByStrip onContactClick={() => setIsContactOpen(true)} />

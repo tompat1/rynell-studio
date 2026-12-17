@@ -2,6 +2,7 @@ import "react";
 import heroImgDark from "../assets/hero_page_rynell_studio_clean.webp";
 import heroImgLight from "../assets/hero_page_rynell_studio_clean_light.webp";
 import boltSvg from "../assets/lightning_bolt_sticker_vector.svg";
+import { ENABLE_AI_STUDIO } from "../config/features";
 
 /*
  * Alternative hero headlines for Thomas to choose from:
@@ -49,14 +50,16 @@ const Hero = () => {
           <div className="hero-divider"></div>
 
           <p className="hero-description">
-            Make a profile picture that stands out, generate images, and convert or compress files. Most of it runs right in your browser, with no sign-up.
+            {ENABLE_AI_STUDIO
+              ? 'Make a profile picture that stands out, generate images, and convert or compress files. Most of it runs right in your browser, with no sign-up.'
+              : 'Make a profile picture that stands out, convert or compress files, and build animated GIFs. Everything runs right in your browser, with no sign-up.'}
           </p>
 
           <div className="hero-cta-row">
             <a href="#profile-pic" className="hero-cta-primary">
               Make a profile pic
             </a>
-            <a href="#ai-studio" className="hero-cta-secondary">
+            <a href={ENABLE_AI_STUDIO ? "#ai-studio" : "#convert"} className="hero-cta-secondary">
               See all tools
             </a>
           </div>
