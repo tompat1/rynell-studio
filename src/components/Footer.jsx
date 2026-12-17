@@ -10,7 +10,7 @@ const Footer = ({ onContactClick }) => {
       <div className="container footer-container">
         <div className="footer-top">
           <a href="/" className="footer-brand-link" aria-label="Rynell Studio home">
-            <img src={boltSvg} alt="" className="footer-bolt" />
+            <img src={boltSvg} alt="" width={26} height={26} className="footer-bolt" />
             <span className="footer-logo">RYNELL STUDIO</span>
           </a>
 

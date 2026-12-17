@@ -8,7 +8,7 @@ const MadeByStrip = ({ onContactClick }) => {
         <div className="section-label">ABOUT</div>
         <div className="made-by-card">
           <div className="made-by-mark" aria-hidden="true">
-            <img src={boltSvg} alt="" />
+            <img src={boltSvg} alt="" width={44} height={44} />
           </div>
           <div className="made-by-copy">
             <h2 className="made-by-title comic-text">MADE BY THOMAS RYNELL</h2>

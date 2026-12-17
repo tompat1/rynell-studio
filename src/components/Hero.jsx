@@ -19,6 +19,9 @@ const Hero = () => {
         <img
           src={heroImgDark}
           alt="Rynell Studio Background"
+          width={1672}
+          height={941}
+          decoding="async"
           className="hero-bg-img img-dark"
           fetchPriority="high"
           onError={(e) => {
@@ -28,6 +31,9 @@ const Hero = () => {
         <img
           src={heroImgLight}
           alt="Rynell Studio Background Light"
+          width={1672}
+          height={941}
+          decoding="async"
           className="hero-bg-img img-light"
           fetchPriority="high"
           onError={(e) => {
@@ -42,7 +48,7 @@ const Hero = () => {
       <div className="hero-content">
         <div className="hero-text-container">
           <div className="hero-eyebrow">
-            <img src={boltSvg} alt="" className="hero-bolt-icon" />
+            <img src={boltSvg} alt="" width={26} height={26} className="hero-bolt-icon" />
             <span>Rynell Studio</span>
           </div>
           <h1 className="hero-title">FREE CREATIVE TOOLS. LOUD BY DESIGN.</h1>
