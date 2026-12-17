@@ -1381,7 +1381,7 @@ const AnimatedGifMaker = () => {
                 >
                   {isGenerating 
                     ? `⏳ COMPOSING GIF (${generationProgress}%)...` 
-                    : `GENERATE ANIMATED GIF (${transitionType !== 'none' && frames.length > 1 ? frames.length * (transitionSteps + 1) : frames.length} FRAMES${transitionType !== 'none' ? ` // ${transitionType.toUpperCase()}` : ''})`}
+                    : `GENERATE ANIMATED GIF (${transitionType !== 'none' && frames.length > 1 ? frames.length * (transitionSteps + 1) : frames.length} FRAMES${transitionType !== 'none' ? ` · ${transitionType.toUpperCase().replace(/-/g, ' ')}` : ''})`}
                 </button>
               </div>
 
