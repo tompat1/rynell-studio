@@ -140,7 +140,7 @@ Production build (`npm run build && npm run preview`), headless Chromium.
 
 ## Not done
 
-- **Crash on undecodable images (pre-existing, not fixed).** Uploading a file the browser can't decode (for example a corrupt `.png`) blanks the *entire site*. The same happens with a TAR made by macOS `tar`, because its PaxHeader entries are passed on as fake PNGs. Reproduced on the pre-pass commit `c3f9266`, so this pass didn't cause it. Fixing it needs logic changes (skip non-file TAR entries, catch image decode failures, add a React error boundary), which is outside this copy and UI pass. ZIPs and plain TARs work.
+- ~~Crash on undecodable images~~: fixed after Pass 2, see below.
 - **Hero at 1024 px.** The logo art reaches the left half of the hero at this width and already sits under the headline. The subline's middle words overlap the edge of the art but stay readable thanks to the dark falloff and text shadow. Clearing it fully would mean moving or dimming the background image, which is a visual-identity change.
 
 ## Open questions (Pass 2)
@@ -160,6 +160,23 @@ Production build (`npm run build && npm run preview`), headless Chromium.
 - [x] **Passed:** no merch images in any demo. `merch/*` imports and `campaign_03`/`campaign_04` removed from the presets.
 - [x] **Passed:** hero subline is sentence case and readable at 1024, 1280, 1440 and 390 px (19.2 px desktop, 16.8 px mobile, 3–4 lines). See the note on 1024 px above.
 - [x] **Passed:** secondary hero button says "Convert a file" → `#convert`.
-- [x] **Passed:** GIF Maker works end to end with each demo and with uploaded PNGs, ZIP and plain TAR. Undecodable files crash the site (pre-existing; see Not done).
+- [x] **Passed:** GIF Maker works end to end with each demo and with uploaded PNGs, ZIP and TAR (including macOS-made TARs). Undecodable files are skipped with a message (see the crash fix below).
 - [x] **Passed:** zero console errors on load.
 - [x] **Passed:** `TRIM-NOTES.md` updated with this pass.
+
+## Fix: GIF Maker crash on bad images (after Pass 2)
+
+**Cause.** A file the browser can't decode (corrupt data, or a format like HEIC or PDF that the file picker allows but Chrome can't render) became a timeline frame. The live preview then called `ctx.drawImage` on the broken image, which throws `InvalidStateError` inside a `useEffect`. With no error boundary, React unmounted the whole app and the page went blank. macOS-made TARs triggered it too: `extractTarImages` ignored the entry type, so `PaxHeader/*.png` metadata records came through as fake PNGs.
+
+**Fix:**
+- `src/components/AnimatedGifMaker.jsx`: each incoming file or archive entry is test-decoded before it joins the timeline. Failures are dropped, their blob URLs released, and the user sees "Skipped a file this browser can’t open as an image: name.png." (up to 3 names, then "and N more"). Archive errors and skipped files share one notice. `drawFrameHelper` wraps `drawImage` in `try/catch` as a backstop.
+- `src/utils/archiveExtractor.js`: TAR now takes only regular-file entries (typeflag NUL, `0` or `7`), skipping pax headers, long-name records, links and folders. ZIP and TAR both skip macOS `._*` files (ZIP already skipped `__MACOSX/`).
+- `src/components/SectionErrorBoundary.jsx` (new), used in `src/App.jsx` around Profile Pic, Convert, GIF Maker and (when flagged on) AI Studio. If a tool crashes, only that section is replaced by a short message and a "Reload the page" button. The section keeps its `id`, so nav links still work.
+
+**Verified** (production build, headless Chromium):
+- A corrupt PNG is skipped with the message; the demo frames stay and the site stays up.
+- A corrupt PNG plus two good ones gives 2 frames and a 2-frame GIF.
+- A macOS `tar` archive gives 3 frames and a 3-frame GIF.
+- A ZIP holding `__MACOSX/._*`, `._*` and a broken PNG gives the 2 real frames, with the broken one named in the notice.
+- Forcing a crash inside GIF Maker shows the fallback, and Hero, Profile Pic and Convert keep working.
+- The Pass 2 end-to-end run (all demos, PNG/ZIP/TAR uploads, the .7z error) and the Profile Pic exports all still pass. Zero window errors, zero console errors, no outbound requests.

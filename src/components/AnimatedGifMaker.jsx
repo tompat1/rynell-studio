@@ -5,6 +5,16 @@ import { BG_COLOR_MAP, DEMO_SEQUENCES, getDefaultFrames } from '../utils/gifSequ
 
 const MAX_FILE_SIZE_BYTES = 200 * 1024 * 1024; // 200MB
 
+// Resolve true only if the browser can actually decode the image at this URL.
+// Files that fail here (corrupt data, or formats like HEIC/PDF the browser can't
+// render) would otherwise throw in canvas drawImage and take the page down.
+const canDecodeImage = (url) => new Promise((resolve) => {
+  const img = new Image();
+  img.onload = () => resolve(true);
+  img.onerror = () => resolve(false);
+  img.src = url;
+});
+
 const AVATAR_CANVAS_PRESETS = [
   { label: '32×32 Pixel / Favicon', w: 32, h: 32 },
   { label: '48×48 Slack Emoji', w: 48, h: 48 },
@@ -145,6 +155,7 @@ const AnimatedGifMaker = () => {
     }
 
     const newFrameItems = [];
+    let archiveError = null;
 
     for (let i = 0; i < fileList.length; i++) {
       const file = fileList[i];
@@ -165,7 +176,7 @@ const AnimatedGifMaker = () => {
             });
           }
         } catch (err) {
-          setErrorNotice(err.message || `Could not extract archive ${file.name}`);
+          archiveError = err.message || `Could not extract archive ${file.name}`;
         }
       } else {
         // Regular image file (PNG, JPG, APNG, WebP, AVIF, GIF, SVG, BMP, etc.)
@@ -180,8 +191,27 @@ const AnimatedGifMaker = () => {
       }
     }
 
-    if (newFrameItems.length > 0) {
-      setFrames(prev => [...prev, ...newFrameItems]);
+    // Drop anything the browser can't decode before it reaches the timeline
+    const decodable = await Promise.all(newFrameItems.map(item => canDecodeImage(item.url)));
+    const goodItems = newFrameItems.filter((_, idx) => decodable[idx]);
+    const skippedNames = newFrameItems.filter((_, idx) => !decodable[idx]).map(item => item.name);
+    newFrameItems.forEach((item, idx) => {
+      if (!decodable[idx]) {
+        try { URL.revokeObjectURL(item.url); } catch { /* already released */ }
+      }
+    });
+
+    const notices = [];
+    if (archiveError) notices.push(archiveError);
+    if (skippedNames.length > 0) {
+      const shown = skippedNames.slice(0, 3).join(', ');
+      const more = skippedNames.length > 3 ? ` and ${skippedNames.length - 3} more` : '';
+      notices.push(`Skipped ${skippedNames.length === 1 ? 'a file' : `${skippedNames.length} files`} this browser can’t open as an image: ${shown}${more}.`);
+    }
+    if (notices.length > 0) setErrorNotice(notices.join(' '));
+
+    if (goodItems.length > 0) {
+      setFrames(prev => [...prev, ...goodItems]);
     }
   };
 
@@ -379,7 +409,12 @@ const AnimatedGifMaker = () => {
       }
       ctx.translate(-targetW / 2, -targetH / 2);
     }
-    ctx.drawImage(img, dx, dy, dw, dh);
+    try {
+      ctx.drawImage(img, dx, dy, dw, dh);
+    } catch (err) {
+      // A broken or not-yet-decoded image must never crash the section
+      console.warn('Skipped drawing a frame that could not be rendered:', err);
+    }
     ctx.restore();
   }, []);
 

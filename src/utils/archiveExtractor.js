@@ -14,6 +14,12 @@ function isImageFilename(filename) {
   return IMAGE_EXTENSIONS.some(ext => lower.endsWith(ext));
 }
 
+// macOS adds "._name" resource-fork files to archives; they are metadata, not images
+function isMacMetadataFile(filename) {
+  const base = filename.split('/').pop();
+  return base.startsWith('._');
+}
+
 function getMimeType(filename) {
   const lower = filename.toLowerCase();
   if (lower.endsWith('.png') || lower.endsWith('.apng')) return 'image/png';
@@ -56,7 +62,7 @@ async function extractZipImages(arrayBuffer) {
       const dataStart = offset + 30 + filenameLen + extraFieldLen;
       const dataEnd = dataStart + compressedSize;
 
-      if (dataEnd <= bytes.length && isImageFilename(filename) && !filename.endsWith('/') && !filename.includes('__MACOSX')) {
+      if (dataEnd <= bytes.length && isImageFilename(filename) && !filename.endsWith('/') && !filename.includes('__MACOSX') && !isMacMetadataFile(filename)) {
         const rawCompressedData = bytes.subarray(dataStart, dataEnd);
         let decompressedBytes = null;
 
@@ -116,10 +122,15 @@ function extractTarImages(arrayBuffer) {
     const sizeStr = new TextDecoder().decode(bytes.subarray(offset + 124, offset + 136)).trim();
     const fileSize = parseInt(sizeStr, 8) || 0;
 
+    // Entry type (offset 156): only regular files hold real data. Skip pax headers
+    // ('x', 'g'), long-name records ('L', 'K'), links and directories.
+    const typeflag = bytes[offset + 156];
+    const isRegularFile = typeflag === 0 || typeflag === 0x30 || typeflag === 0x37; // NUL, '0', '7'
+
     const dataStart = offset + 512;
     const dataEnd = dataStart + fileSize;
 
-    if (fileSize > 0 && dataEnd <= bytes.length && isImageFilename(filename)) {
+    if (isRegularFile && fileSize > 0 && dataEnd <= bytes.length && isImageFilename(filename) && !isMacMetadataFile(filename)) {
       const fileData = bytes.subarray(dataStart, dataEnd);
       const mime = getMimeType(filename);
       files.push({

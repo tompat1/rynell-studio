@@ -3,6 +3,7 @@ import { ENABLE_COMMERCE, ENABLE_AI_STUDIO } from './config/features'
 import Navbar from './components/Navbar'
 import Hero from './components/Hero'
 import LinkedInProfileMaker from './components/LinkedInProfileMaker'
+import SectionErrorBoundary from './components/SectionErrorBoundary'
 import StudioLab from './components/StudioLab'
 import ConvertAnything from './components/ConvertAnything'
 import AnimatedGifMaker from './components/AnimatedGifMaker'
@@ -181,10 +182,20 @@ function App() {
 
       <main>
         <Hero />
-        <LinkedInProfileMaker />
-        {ENABLE_AI_STUDIO && <StudioLab />}
-        <ConvertAnything />
-        <AnimatedGifMaker />
+        <SectionErrorBoundary id="profile-pic" name="Profile Pic">
+          <LinkedInProfileMaker />
+        </SectionErrorBoundary>
+        {ENABLE_AI_STUDIO && (
+          <SectionErrorBoundary id="ai-studio" name="AI Studio">
+            <StudioLab />
+          </SectionErrorBoundary>
+        )}
+        <SectionErrorBoundary id="convert" name="Convert">
+          <ConvertAnything />
+        </SectionErrorBoundary>
+        <SectionErrorBoundary id="gif" name="GIF Maker">
+          <AnimatedGifMaker />
+        </SectionErrorBoundary>
         <MadeByStrip onContactClick={() => setIsContactOpen(true)} />
         {ENABLE_COMMERCE && (
           <Shop addToCart={addToCart} isArchiveOpen={isShopArchiveOpen} setIsArchiveOpen={setIsShopArchiveOpen} />
