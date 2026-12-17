@@ -61,7 +61,7 @@ Exported all removed agency/portfolio/editorial assets and copy to `/_moved-to-r
 
 ## Open Questions for Thomas
 
-1. **ElevenLabs API Key in `.env`:** Local `.env` still defines `VITE_ELEVENLABS_API_KEY`, which Vite inlines into client builds when referenced. Recommend rotating that key and proxying any future TTS calls through the Cloudflare Worker so no key is ever exposed client-side.
+1. **ElevenLabs API Key Removed:** Removed `VITE_ELEVENLABS_API_KEY` from `.env`, `.env.example`, `src/services/elevenlabs.js`, and `src/contexts/AudioContext.jsx` so zero ElevenLabs credentials exist in the client bundle. If TTS is re-enabled later, proxy it server-side through the Cloudflare Worker.
 2. **Real Social Links for Footer:** All dead `#` social links were removed. Share your real Instagram / LinkedIn / X URLs if you want them added next to `rynell.org` in the slimmed footer.
 3. **Business Card Mockup (`service_branding.png`):** Moved to `/_moved-to-rynell-org/assets/services/service_branding.png` (and no longer shown on `studio.rynell.org`). Regenerate with real details before reusing on `rynell.org`.
 4. **Hero Headline Choice:** Currently set to `FREE CREATIVE TOOLS. LOUD BY DESIGN.`, with your two alternatives (`MAKE IT LOUDER.` and `TOOLS WITH A BOLT IN THEM.`) left as a comment at the top of `src/components/Hero.jsx`.

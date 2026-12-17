@@ -1,6 +1,6 @@
 export const synthesizeSpeech = async (text, voiceId, apiKey) => {
-  const activeApiKey = apiKey || import.meta.env.VITE_ELEVENLABS_API_KEY || '';
-  const activeVoiceId = voiceId || import.meta.env.VITE_ELEVENLABS_VOICE_ID || '';
+  const activeApiKey = apiKey || '';
+  const activeVoiceId = voiceId || '';
 
   if (!activeApiKey || !activeVoiceId) {
     return null;

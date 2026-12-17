@@ -56,9 +56,7 @@ export const AudioProvider = ({ children }) => {
 
     if (!audioUrl) {
       setIsSynthesizing(true);
-      const apiKey = import.meta.env.VITE_ELEVENLABS_API_KEY || '';
-      const voiceId = import.meta.env.VITE_ELEVENLABS_VOICE_ID || '';
-      audioUrl = await synthesizeSpeech(text, voiceId, apiKey);
+      audioUrl = await synthesizeSpeech(text, '', '');
       setIsSynthesizing(false);
     }
     
