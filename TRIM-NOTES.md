@@ -379,3 +379,14 @@ Plus `/pro`, `/terms`, `/privacy` and `/refunds` (A5).
   - Headings keep the brand voice (Bebas caps via CSS); body copy is sentence case.
   - UI labels inside the tools stay in their existing caps style.
 - **Home H1:** "FREE CREATIVE TOOLS. LOUD BY DESIGN." stays. The keyword-led line is the home `<title>`, and each tool now has a keyword H1 on its own page.
+
+## B4. Technical SEO
+
+- **Canonical:** every indexable page has a self-referencing canonical (`https://studio.rynell.org/<path>`, with `/` for home). The 404 page has `noindex` and no canonical.
+- **Sitemap:** `dist/sitemap.xml` is written at build time with 21 URLs (home, 16 tool pages, /pro and the three legal pages). `<lastmod>` is the date of the last git commit that touched that page's sources, falling back to the build date where git history isn't available. robots.txt allows everything except `/api/` and points to the sitemap.
+- **Share images and tags:** each page has Open Graph and Twitter tags (`summary_large_image`) and its own 1200 × 630 share image at `/og/<page>.png`. The images are drawn at build time with `@resvg/resvg-js` (new dev dependency): bolt, page name in Bebas Neue, the studio's black card with a white border and orange offset shadow. Bebas Neue's TTF (OFL) and its licence are in `scripts/assets/`. About 90 KB per image.
+- **`lang="en"`:** on every page.
+- **404:** brand page with links to the four tools and home, served with a real 404 status (B1).
+- **URLs:** lowercase and hyphenated. One style, no trailing slash: Cloudflare Pages answers `/pro/` and `/pro.html` with a 308 to `/pro`. Uppercase paths are forwarded to lowercase in the browser.
+- **https and host:** http → https is already a 301 on the live site (Cloudflare "Always Use HTTPS"). Host is non-www: `www.studio.rynell.org` has no DNS record, so there's nothing to redirect. If Thomas ever adds one, it needs a redirect rule to the bare host (Open questions).
+- **Tested** under `wrangler pages dev`: sitemap.xml (`application/xml`), robots.txt and the share images return 200; tags verified in the HTML.

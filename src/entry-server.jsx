@@ -5,6 +5,7 @@ import Root from './Root.jsx';
 
 export { ROUTES, NOT_FOUND_ROUTE } from './site/routes';
 export { buildHead } from './site/head';
+export { SITE_URL } from './config/site';
 
 export function render(path) {
   return renderToString(

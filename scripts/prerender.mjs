@@ -8,12 +8,13 @@ process.env.NODE_ENV = 'production';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { writeOgImages, writeRobots, writeSitemap } from './seo-assets.mjs';
 
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const dist = path.join(root, 'dist');
 const ssrDir = path.join(root, 'dist-ssr');
 
-const { render, buildHead, ROUTES, NOT_FOUND_ROUTE } = await import(
+const { render, buildHead, ROUTES, NOT_FOUND_ROUTE, SITE_URL } = await import(
   pathToFileURL(path.join(ssrDir, 'entry-server.js')).href
 );
 
@@ -41,5 +42,9 @@ for (const route of [...ROUTES, NOT_FOUND_ROUTE]) {
   written.push(`${fileFor(route)} (${(Buffer.byteLength(page) / 1024).toFixed(1)} KB)`);
 }
 
+await writeOgImages(ROUTES, dist);
+const sitemapCount = await writeSitemap(ROUTES, dist, SITE_URL);
+await writeRobots(dist, SITE_URL);
+
 await fs.rm(ssrDir, { recursive: true, force: true });
-console.log(`prerender: ${written.length} pages\n  ${written.join('\n  ')}`);
+console.log(`prerender: ${written.length} pages, ${ROUTES.length} share images, ${sitemapCount} sitemap URLs`);

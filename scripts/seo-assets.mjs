@@ -1,0 +1,113 @@
+// Build-time SEO files: share images (1200 × 630 PNG per page), sitemap.xml and robots.txt.
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { Resvg } from '@resvg/resvg-js';
+
+const here = path.dirname(new URL(import.meta.url).pathname);
+const root = path.resolve(here, '..');
+const FONT = path.join(here, 'assets', 'BebasNeue-Regular.ttf');
+
+export const ogImagePath = (route) => `/og/${route.path === '/' ? 'home' : route.path.slice(1)}.png`;
+
+const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+/** Splits a label into at most two lines of roughly `max` characters. */
+function wrap(label, max = 13) {
+  const words = label.split(/\s+/);
+  const lines = [''];
+  for (const w of words) {
+    const cur = lines[lines.length - 1];
+    if (cur && (cur + ' ' + w).length > max && lines.length < 2) lines.push(w);
+    else lines[lines.length - 1] = cur ? `${cur} ${w}` : w;
+  }
+  return lines;
+}
+
+function ogSvg({ label, kicker, footer, boltDataUri }) {
+  const lines = wrap(label.toUpperCase());
+  const longest = Math.max(...lines.map((l) => l.length));
+  // Bebas caps are about 0.42 em wide: keep the longest line inside the 600 px text column.
+  const size = Math.min(lines.length === 1 ? 150 : 116, Math.floor(600 / (longest * 0.42)));
+  const lineH = size * 0.95;
+  const startY = 330 - ((lines.length - 1) * lineH) / 2 + size * 0.35;
+  const text = (fill, dx, dy) =>
+    lines
+      .map((l, i) => `<text x="${520 + dx}" y="${startY + i * lineH + dy}" font-family="Bebas Neue" font-size="${size}" fill="${fill}">${esc(l)}</text>`)
+      .join('');
+  return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1200" height="630" viewBox="0 0 1200 630">
+  <defs>
+    <pattern id="dots" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r="1.6" fill="#11223F"/></pattern>
+  </defs>
+  <rect width="1200" height="630" fill="#020813"/>
+  <rect width="1200" height="630" fill="url(#dots)"/>
+  <rect x="62" y="62" width="1086" height="516" fill="#FF6A00"/>
+  <rect x="48" y="48" width="1086" height="516" fill="#000" stroke="#fff" stroke-width="6"/>
+  <image x="120" y="120" width="320" height="392" href="${boltDataUri}" xlink:href="${boltDataUri}"/>
+  <text x="520" y="150" font-family="Bebas Neue" font-size="46" letter-spacing="4" fill="#FF6A00">${esc(kicker)}</text>
+  ${text('#FF6A00', 6, 6)}
+  ${text('#FFFFFF', 0, 0)}
+  <text x="520" y="512" font-family="Bebas Neue" font-size="34" letter-spacing="2" fill="#9AA4B2">${esc(footer)}</text>
+</svg>`;
+}
+
+export async function writeOgImages(routes, dist) {
+  const bolt = await fs.readFile(path.join(root, 'src/assets/lightning_bolt_sticker_vector.svg'));
+  const boltDataUri = `data:image/svg+xml;base64,${bolt.toString('base64')}`;
+  await fs.mkdir(path.join(dist, 'og'), { recursive: true });
+  for (const route of routes) {
+    const isHome = route.path === '/';
+    const svg = ogSvg({
+      label: isHome ? 'Free creative tools' : route.ogLabel || route.crumb || route.h1,
+      kicker: isHome ? 'studio.rynell.org' : route.appName ? `Rynell Studio · ${route.appName}` : 'Rynell Studio',
+      footer: route.kind === 'tool' || isHome ? 'Free · Runs in your browser · No sign-up' : 'studio.rynell.org',
+      boltDataUri
+    });
+    const png = new Resvg(svg, {
+      fitTo: { mode: 'width', value: 1200 },
+      font: { fontFiles: [FONT], loadSystemFonts: false, defaultFontFamily: 'Bebas Neue' }
+    }).render().asPng();
+    await fs.writeFile(path.join(dist, ogImagePath(route)), png);
+  }
+}
+
+// Which source files a page's content comes from, for <lastmod>.
+const SOURCES = {
+  home: ['src/components/Hero.jsx', 'src/site/routes.js', 'src/App.jsx'],
+  profile: ['src/site/toolPages.js', 'src/components/LinkedInProfileMaker.jsx'],
+  convert: ['src/site/toolPages.js', 'src/components/ConvertAnything.jsx'],
+  vector: ['src/site/toolPages.js', 'src/components/VectorTool.jsx'],
+  gif: ['src/site/toolPages.js', 'src/components/AnimatedGifMaker.jsx'],
+  pro: ['src/pages/ProPage.jsx', 'src/pro/proFeatures.js'],
+  terms: ['src/pages/LegalPages.jsx'],
+  privacy: ['src/pages/LegalPages.jsx'],
+  refunds: ['src/pages/LegalPages.jsx']
+};
+
+function lastmod(route) {
+  const key = route.path === '/' ? 'home' : route.tool || route.page;
+  const files = SOURCES[key] || ['src'];
+  try {
+    const out = execFileSync('git', ['log', '-1', '--format=%cI', '--', ...files], { cwd: root, encoding: 'utf8' }).trim();
+    if (out) return out.slice(0, 10);
+  } catch {
+    // No git history (shallow or missing): fall back to the build date.
+  }
+  return new Date().toISOString().slice(0, 10);
+}
+
+export async function writeSitemap(routes, dist, siteUrl) {
+  const urls = routes
+    .filter((r) => !r.noindex)
+    .map((r) => {
+      const loc = r.path === '/' ? `${siteUrl}/` : `${siteUrl}${r.path}`;
+      return `  <url>\n    <loc>${loc}</loc>\n    <lastmod>${lastmod(r)}</lastmod>\n    <priority>${(r.priority ?? 0.5).toFixed(1)}</priority>\n  </url>`;
+    });
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join('\n')}\n</urlset>\n`;
+  await fs.writeFile(path.join(dist, 'sitemap.xml'), xml);
+  return urls.length;
+}
+
+export async function writeRobots(dist, siteUrl) {
+  await fs.writeFile(path.join(dist, 'robots.txt'), `User-agent: *\nAllow: /\nDisallow: /api/\n\nSitemap: ${siteUrl}/sitemap.xml\n`);
+}
