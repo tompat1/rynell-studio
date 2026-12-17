@@ -16,9 +16,10 @@ import DetailView from './components/DetailView'
 import CheckoutDrawer from './components/CheckoutDrawer'
 import ContactDrawer from './components/ContactDrawer'
 
-// AI Studio is loaded on demand. With the flag off this import is dead code, so none of
-// AI Studio (models list, pricing, UI) ships in the bundle; with it on, it gets its own chunk.
-const StudioLab = ENABLE_AI_STUDIO ? lazy(() => import('./components/StudioLab')) : null
+// AI Studio is loaded on demand. This line reads the build-time constant directly (not the
+// re-export from features.js) so the bundler sees a literal: with the flag off the import is
+// removed and no AI Studio chunk is built; with it on, AI Studio gets its own chunk.
+const StudioLab = __ENABLE_AI_STUDIO__ ? lazy(() => import('./components/StudioLab')) : null
 
 // Legacy anchor redirect map (trim.md Phase 2)
 const LEGACY_ANCHOR_MAP = {

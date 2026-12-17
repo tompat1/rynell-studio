@@ -109,7 +109,7 @@ Exported all removed agency/portfolio/editorial assets and copy to `/_moved-to-r
 
 ## AI Studio (step 6)
 
-Not restored. `ENABLE_AI_STUDIO = false` in `src/config/features.js` keeps it off the page, the nav, the footer and search. Its code is still in the repo, unused: `src/components/StudioLab.jsx`, `QwenStudio.jsx`, `StudioModelSelector.jsx`, `BeforeAfterSlider.jsx`, `PricingTable.jsx`, plus the AI routes in `execution/cloudflare_worker.ts`.
+Not restored. The `ENABLE_AI_STUDIO` build-time flag (off unless the build environment sets `ENABLE_AI_STUDIO=true`; see "AI Studio flag is build-time" below) keeps it off the page, the nav, the footer and search. Its code is still in the repo, unused: `src/components/StudioLab.jsx`, `QwenStudio.jsx`, `StudioModelSelector.jsx`, `BeforeAfterSlider.jsx`, `PricingTable.jsx`, plus the AI routes in `execution/cloudflare_worker.ts`.
 
 ~~`src/App.jsx` still imports `StudioLab` statically~~. Now lazy-loaded; see "AI Studio lazy-loaded" below.
 
@@ -212,6 +212,16 @@ The bolt was cropped in two places:
 Settles open question 4. `src/App.jsx` no longer imports `StudioLab` statically. It creates `lazy(() => import('./components/StudioLab'))` only when `ENABLE_AI_STUDIO` is on, and renders it inside `Suspense` within the existing error boundary.
 
 - **Flag off (live):** AI Studio's model list and copy are gone from `index-*.js`, which shrinks by about 0.75 kB. The rest of the component was already tree-shaken. The page loads only `index-*.js` and never requests the AI Studio chunk. `#ai-studio` still redirects to `#profile-pic`. Zero console errors.
-- **Note:** the bundler still writes `StudioLab-*.js` (115 kB, 23.5 kB gzip) to `dist/assets/`, because it doesn't fold the imported `false` flag. Nothing references it at runtime, so visitors never download it, but it is deployed. Removing it from the build entirely would mean switching the flag to a build-time constant (Vite `define` or an env var).
+- ~~**Note:** the bundler still writes `StudioLab-*.js` to `dist/assets/`.~~ Fixed: the flag is now build-time, so no AI Studio chunk is built while it is off (see below).
 - **Flag on (checked in a scratch build, flag restored):** the page fetches `StudioLab-*.js` on load, and AI Studio renders with its nav link and no errors.
 - `BeforeAfterSlider` stays in the main bundle because Convert uses it. "Deluxe" in the main bundle comes from the account context (`upgradeToDeluxe`, commerce), not AI Studio.
+
+## AI Studio flag is build-time (after Pass 2)
+
+`ENABLE_AI_STUDIO` is no longer edited in code. `vite.config.js` reads `ENABLE_AI_STUDIO` from `.env` or the build environment (`loadEnv`) and `define`s `__ENABLE_AI_STUDIO__` as a literal `true`/`false`. Only that boolean is injected; no other env values reach the app.
+
+- **To turn AI Studio on:** set `ENABLE_AI_STUDIO=true` in `.env` locally, or in the hosting provider's build environment variables, then rebuild (or restart `npm run dev`). Unset or anything else means off. Documented in `.env.example`.
+- `src/config/features.js` still exports `ENABLE_AI_STUDIO` (now `= __ENABLE_AI_STUDIO__`), so Navbar, Footer, Hero, search and the redirect map are unchanged. The lazy-import line in `src/App.jsx` reads `__ENABLE_AI_STUDIO__` directly: the bundler only removes the dynamic import when the condition is a literal in the same file, and an imported `const` isn't folded.
+- ESLint knows the global (`eslint.config.js`). `npm run lint` passes.
+- **Flag off (default):** `dist/` has no `StudioLab` chunk and no AI Studio text. `index-*.js` is 584.96 kB (was 585.58 kB). The page loads only `index-*.js`, `#ai-studio` redirects to `#profile-pic`, and there are zero console errors. The dev server works the same way.
+- **Flag on (`ENABLE_AI_STUDIO=true`, scratch build):** `StudioLab-*.js` is built and fetched on load, and AI Studio renders with its nav link. Zero console errors.
