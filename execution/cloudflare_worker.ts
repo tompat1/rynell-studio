@@ -7,6 +7,7 @@
  */
 
 import { Buffer } from 'node:buffer';
+import { EmailMessage } from 'cloudflare:email';
 
 export interface Env {
   R2_BUCKET?: R2Bucket;
@@ -15,6 +16,55 @@ export interface Env {
   TURNSTILE_SECRET_KEY?: string;
   PUBLIC_R2_URL?: string; // e.g. "https://storage.rynell.org"
   AI?: any; // Cloudflare Workers AI Binding
+  CONTACT_EMAIL?: SendEmail; // Email Routing send binding; destination fixed in wrangler.toml
+}
+
+// ---------------------------------------------------------------------------
+// Contact form (POST /api/contact)
+// ---------------------------------------------------------------------------
+
+const CONTACT_FROM = 'contact@rynell.org';
+const CONTACT_TO = 'thomasrynell@me.com'; // must match [[send_email]] destination_address
+const CONTACT_RATE_LIMIT = 5; // messages per IP per hour
+const CONTACT_LIMITS = { name: 100, email: 200, objective: 200, message: 5000 };
+
+// Strip line breaks so user input can never add mail headers.
+const oneLine = (value: unknown, max: number) =>
+  String(value ?? '').replace(/[\r\n]+/g, ' ').trim().slice(0, max);
+
+// RFC 2047 encoded-word, so names and subjects with non-ASCII characters survive.
+const encodeHeader = (value: string) =>
+  /^[\x20-\x7e]*$/.test(value) ? value : `=?UTF-8?B?${Buffer.from(value, 'utf8').toString('base64')}?=`;
+
+function buildContactMime(fields: { name: string; email: string; objective: string; message: string; ip: string; origin: string }) {
+  const subject = `Rynell Studio contact: ${fields.objective || 'New message'} (${fields.name})`;
+  const body = [
+    `Name: ${fields.name}`,
+    `Email: ${fields.email}`,
+    `Objective: ${fields.objective || '-'}`,
+    '',
+    fields.message,
+    '',
+    '--',
+    `Sent from the contact form on ${fields.origin || 'studio.rynell.org'}.`,
+    `Reply to this email to answer ${fields.name} directly.`,
+    `Sender IP: ${fields.ip}`
+  ].join('\r\n');
+  // Base64 body lines must be at most 76 characters.
+  const encodedBody = Buffer.from(body, 'utf8').toString('base64').replace(/.{1,76}/g, '$&\r\n');
+  return [
+    `From: ${encodeHeader('Rynell Studio contact form')} <${CONTACT_FROM}>`,
+    `To: <${CONTACT_TO}>`,
+    `Reply-To: ${encodeHeader(fields.name)} <${fields.email}>`,
+    `Subject: ${encodeHeader(subject)}`,
+    `Date: ${new Date().toUTCString()}`,
+    `Message-ID: <${crypto.randomUUID()}@rynell.org>`,
+    'MIME-Version: 1.0',
+    'Content-Type: text/plain; charset=utf-8',
+    'Content-Transfer-Encoding: base64',
+    '',
+    encodedBody
+  ].join('\r\n');
 }
 
 const ALLOWED_ORIGINS = [
@@ -64,6 +114,66 @@ export default {
         }),
         { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
+    }
+
+    // Contact form: validate, rate-limit per IP, keep a copy in KV, email it via Email Routing.
+    if (url.pathname === '/api/contact' && request.method === 'POST') {
+      const json = (status: number, data: Record<string, unknown>) =>
+        new Response(JSON.stringify(data), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+
+      const origin = request.headers.get('Origin') || '';
+      if (!ALLOWED_ORIGINS.includes(origin)) {
+        return json(403, { ok: false, error: 'This form can only be sent from rynell.org.' });
+      }
+
+      const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
+      if (!body) return json(400, { ok: false, error: 'Could not read the form.' });
+
+      // Honeypot field (hidden from people) and a minimum fill time catch most bots.
+      // Answer as if it worked, so bots get no signal.
+      const elapsed = Number(body.elapsedMs);
+      if (String(body.website ?? '').trim() || (Number.isFinite(elapsed) && elapsed < 2500)) {
+        return json(200, { ok: true });
+      }
+
+      const name = oneLine(body.name, CONTACT_LIMITS.name);
+      const email = oneLine(body.email, CONTACT_LIMITS.email);
+      const objective = oneLine(body.objective, CONTACT_LIMITS.objective);
+      const message = String(body.message ?? '').replace(/\r\n?/g, '\n').trim();
+
+      if (!name) return json(400, { ok: false, error: 'Add your name.' });
+      if (!/^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/.test(email)) return json(400, { ok: false, error: 'That email address does not look right.' });
+      if (message.length < 10) return json(400, { ok: false, error: 'Tell us a little more: at least 10 characters.' });
+      if (message.length > CONTACT_LIMITS.message) return json(400, { ok: false, error: `Keep the message under ${CONTACT_LIMITS.message} characters.` });
+
+      if (!env.CONTACT_EMAIL) return json(503, { ok: false, error: 'The contact form is not set up yet.' });
+
+      const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
+      if (env.CMS_KV) {
+        const rlKey = `contact-rl:${ip}`;
+        const count = Number((await env.CMS_KV.get(rlKey)) || 0);
+        if (count >= CONTACT_RATE_LIMIT) {
+          return json(429, { ok: false, error: 'Too many messages from here. Try again in an hour.' });
+        }
+        await env.CMS_KV.put(rlKey, String(count + 1), { expirationTtl: 3600 });
+      }
+
+      const record = { name, email, objective, message, ip, origin, receivedAt: new Date().toISOString() };
+      // Keep a copy for 90 days, so a message survives a failed send.
+      if (env.CMS_KV) {
+        await env.CMS_KV.put(`contact:${record.receivedAt}:${crypto.randomUUID().slice(0, 8)}`, JSON.stringify(record), {
+          expirationTtl: 90 * 24 * 3600
+        });
+      }
+
+      try {
+        const raw = buildContactMime(record);
+        await env.CONTACT_EMAIL.send(new EmailMessage(CONTACT_FROM, CONTACT_TO, raw));
+        return json(200, { ok: true });
+      } catch (err: any) {
+        console.error('Contact email failed:', err?.message || err);
+        return json(502, { ok: false, error: 'Your message could not be sent right now. Please try again in a few minutes.' });
+      }
     }
 
     // =========================================================================

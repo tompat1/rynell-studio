@@ -16,3 +16,9 @@ id = "241c9c85f40846cfab1d07f2da34f7e4"
 preview_id = "34ba0632631d4702a01e9b8d1cb68a95"
 
 
+
+# Contact form: send messages through Cloudflare Email Routing on rynell.org.
+# The destination must be a verified Email Routing destination address.
+[[send_email]]
+name = "CONTACT_EMAIL"
+destination_address = "thomasrynell@me.com"

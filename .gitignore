@@ -34,3 +34,6 @@ dist-ssr
 # Google OAuth credentials
 credentials.json
 token.json
+
+# Wrangler local dev state
+.wrangler/
