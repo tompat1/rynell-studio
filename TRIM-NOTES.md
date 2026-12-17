@@ -264,3 +264,20 @@ Work log, filled in step by step. The summary, Lighthouse results and acceptance
 - **On the device:** `src/pro/` (`ProContext`, `licenseStore`, `ProKeyForm`, `ProDialog`). The key and device ID are kept in `localStorage` (try/catch everywhere). Re-checked at most once every 7 days; only a definitive "invalid" removes Pro, so a network or server error never locks out a paying user.
 - **Device limit:** the provider's activation limit is respected. When it's reached the user sees "This key is already active on the maximum number of devices…", and the Pro panel has "Remove Pro from this device", which frees the slot.
 - **Tested** with `wrangler pages dev` against a local mock of the provider API (valid, unknown, malformed, other-product, limit-reached and provider-down keys; validate; deactivate), and in the browser: wrong key error, unlock, Pro survives reload, Pro survives an unreachable 7-day re-check, remove. The real API was also checked with a made-up key (`license_key not found.`). A purchase with a real test-mode key needs Thomas's store (see "Waiting on Thomas").
+
+## A3. Pro features (Profile Pic only)
+
+All five are built and working; nothing is marked "Coming soon".
+
+| Feature | What it does | Where |
+|---|---|---|
+| Premium frames | Halftone burst, comic panel, neon outline, split two-tone. They use the existing colour pickers; halftone, comic and split also get an accent/second colour | `src/pro/premiumFrames.jsx` (`drawPremiumFrame`), called from `renderFrameToCanvas` |
+| Premium badge fonts | Bangers, Anton, Bungee, Archivo Black. Self-hosted latin-subset WOFF2 files (14–24 KB each), loaded with `FontFace` only when someone picks one | `public/fonts/pro/` |
+| Animated export | GIF (480 px, 30 frames, 60 ms, loops) using GIF Maker's `encodeFramesToAnimatedGif`. Video (720 px, about 6 s) via `MediaRecorder`: MP4 where the browser records it (Chrome, Safari), otherwise WebM. Motion: Pulse or Spin; only the frame moves, never the photo | `src/pro/animatedExport.js` |
+| Batch export | Every uploaded photo (up to 6) × all 10 sizes in one ZIP, in `photo-N/` folders. Uses the existing `createZipArchive` | `exportBatchZip` in `LinkedInProfileMaker.jsx` |
+| Saved presets | Named presets (frame, font, badge text, colours, sizes, border) in `localStorage`, at most 12 | `src/pro/presetStore.js` |
+
+- **Font licences:** all four are SIL Open Font License 1.1, which allows embedding and self-hosting. The full licence texts ship next to the files in `public/fonts/pro/LICENSES.txt`.
+- **Gating:** Pro looks pass through `frameSettings`, which falls back to the free frame and font when Pro isn't active. So a free export can never contain a Pro frame, even if Pro is removed mid-session. Pro controls stay visible with a PRO mark; for free users they open the Pro panel and change nothing.
+- **Helpers:** the drawing helpers (`ensureHashtag`, `hexToRgba`, `drawCurvedText`, `drawRoundedRectPath`) moved unchanged to `src/utils/frameDrawing.js`. `drawCurvedText` gained optional font, outline and glow settings. Free frames render exactly as before.
+- **Tested in Chrome:** each frame and font renders; a free user's click opens the panel and leaves the frame unchanged; a preset saves and applies. Exports: GIF 2.7 MB, 30 frames, loops; MP4 1.7 MB; batch ZIP of 20 PNGs for 2 photos. No console errors.

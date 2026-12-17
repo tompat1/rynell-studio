@@ -2,16 +2,24 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import samplePortrait from '../assets/studio_portrait.jpg';
 import { createZipArchive } from '../utils/imageCompressor';
 import { triggerBlobDownload } from '../utils/downloadHelper';
+import { DEFAULT_BADGE_FONT, drawRoundedRectPath, drawCurvedText, ensureHashtag, hexToRgba } from '../utils/frameDrawing';
+import {
+  BADGE_FONTS,
+  PREMIUM_FRAME_IDS,
+  PREMIUM_FRAME_STYLES,
+  badgeFontSpec,
+  drawCredit,
+  drawPremiumFrame,
+  ensureBadgeFont,
+  isProBadgeFont
+} from '../pro/premiumFrames';
+import { ANIMATION_MOTIONS, pickVideoType, recordAnimatedVideo, renderAnimatedGif } from '../pro/animatedExport';
+import { usePro } from '../pro/ProContext';
+import ProBadge from '../pro/ProBadge';
+import { MAX_SAVED_PRESETS, readSavedPresets, writeSavedPresets } from '../pro/presetStore';
 
 const OUTPUT_SIZE = 1080;
 const MAX_PHOTOS = 6;
-
-const ensureHashtag = (raw = '') => {
-  const cleaned = String(raw ?? '')
-    .replace(/^#+/, '')
-    .toUpperCase();
-  return `#${cleaned}`;
-};
 
 const FRAME_STYLES = [
   { id: 'arc', label: 'Arc', icon: <i className="ph ph-circle-half" aria-hidden="true" />, desc: 'Tapered bottom arc with curved #badge copy' },
@@ -20,6 +28,8 @@ const FRAME_STYLES = [
   { id: 'gradient', label: 'Gradient', icon: <i className="ph ph-circle-dashed" aria-hidden="true" />, desc: 'Multi-stop gradient perimeter ring (no text)' },
   { id: 'none', label: 'None', icon: <i className="ph ph-prohibit" aria-hidden="true" />, desc: 'Clean portrait with no frame or text overlay' }
 ];
+
+const ALL_FRAME_STYLES = [...FRAME_STYLES, ...PREMIUM_FRAME_STYLES];
 
 const FRAME_PRESETS = [
   { id: 'open', label: '#OPEN TO WORK', text: '#OPEN TO WORK', color: '#18864B', secondaryColor: '#00E5FF', textColor: '#FFFFFF' },
@@ -461,63 +471,6 @@ const removeImageBackgroundLocal = (imageSrc, tolerance = 38) =>
     img.src = imageSrc;
   });
 
-const hexToRgba = (hex, alpha = 1) => {
-  const clean = String(hex || '#18864B').replace('#', '');
-  const full = clean.length === 3
-    ? clean.split('').map((c) => c + c).join('')
-    : clean.padEnd(6, '0').slice(0, 6);
-  const num = parseInt(full, 16);
-  const r = (num >> 16) & 255;
-  const g = (num >> 8) & 255;
-  const b = num & 255;
-  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
-};
-
-const drawCurvedText = (context, text, options) => {
-  const { centerX, centerY, radius, fontSize, color, centerAngle = Math.PI / 2 } = options;
-  const formatted = ensureHashtag(text).trim();
-  if (!formatted || formatted === '#') return;
-  const characters = [...formatted];
-
-  context.save();
-  context.fillStyle = color;
-  context.font = `800 ${fontSize}px Poppins, Arial, sans-serif`;
-  context.textAlign = 'center';
-  context.textBaseline = 'middle';
-
-  const tracking = fontSize * 0.13;
-  const characterWidths = characters.map((character) => context.measureText(character).width + tracking);
-  const totalAngle = characterWidths.reduce((total, width) => total + width, 0) / radius;
-  let angle = centerAngle + (totalAngle / 2);
-
-  characters.forEach((character, index) => {
-    const characterAngle = characterWidths[index] / radius;
-    angle -= characterAngle / 2;
-    context.save();
-    context.translate(
-      centerX + Math.cos(angle) * radius,
-      centerY + Math.sin(angle) * radius
-    );
-    context.rotate(angle - (Math.PI / 2));
-    context.fillText(character, 0, 0);
-    context.restore();
-    angle -= characterAngle / 2;
-  });
-
-  context.restore();
-};
-
-const drawRoundedRectPath = (ctx, x, y, width, height, radius) => {
-  const r = Math.min(radius, width / 2, height / 2);
-  ctx.beginPath();
-  ctx.moveTo(x + r, y);
-  ctx.arcTo(x + width, y, x + width, y + height, r);
-  ctx.arcTo(x + width, y + height, x, y + height, r);
-  ctx.arcTo(x, y + height, x, y, r);
-  ctx.arcTo(x, y, x + width, y, r);
-  ctx.closePath();
-};
-
 /**
  * Core deterministic frame & portrait renderer.
  * Supports all 5 frame styles (arc, ring, badge, gradient, none),
@@ -545,8 +498,13 @@ const renderFrameToCanvas = (canvas, imageElement, config) => {
     borderColor = '#FFFFFF',
     includeGuide = false,
     guideShape = 'circle',
-    safeScale = 1
+    safeScale = 1,
+    badgeFont = 'studio',
+    motion = null,
+    phase = 0,
+    credit = false
   } = config;
+  const font = badgeFontSpec(badgeFont);
 
   const ctx = canvas.getContext('2d');
   if (!ctx || !imageElement) return;
@@ -597,7 +555,35 @@ const renderFrameToCanvas = (canvas, imageElement, config) => {
   const formattedText = ensureHashtag(badgeText);
   const hasCopy = formattedText.length > 1;
 
-  if (frameStyle === 'arc') {
+  // Animated export (Pro): move the whole frame layer, never the photo.
+  ctx.save();
+  if (motion === 'spin' || motion === 'pulse') {
+    ctx.translate(center, center);
+    if (motion === 'spin') {
+      ctx.rotate(phase * Math.PI * 2);
+    } else {
+      const k = 1 - 0.03 * (1 - Math.cos(phase * Math.PI * 2)) / 2;
+      ctx.scale(k, k);
+    }
+    ctx.translate(-center, -center);
+  }
+
+  if (PREMIUM_FRAME_IDS.has(frameStyle)) {
+    drawPremiumFrame(ctx, {
+      frameStyle,
+      size,
+      scale: effectiveScale,
+      arcWidth: scaledArcWidth,
+      fontSize: scaledFontSize,
+      text: formattedText,
+      hasCopy,
+      arcColor,
+      secondaryColor,
+      textColor,
+      font,
+      phase: motion ? phase : 0
+    });
+  } else if (frameStyle === 'arc') {
     // Left-oriented bottom arc matching official creator frame + curved left-oriented #copy
     const arcRadius = 492 * effectiveScale - scaledArcWidth / 2;
     ctx.save();
@@ -640,7 +626,8 @@ const renderFrameToCanvas = (canvas, imageElement, config) => {
         radius: arcRadius,
         fontSize: scaledFontSize,
         color: textColor,
-        centerAngle: Math.PI * 0.63
+        centerAngle: Math.PI * 0.63,
+        font
       });
     }
   } else if (frameStyle === 'ring') {
@@ -662,7 +649,8 @@ const renderFrameToCanvas = (canvas, imageElement, config) => {
         centerY: center,
         radius: ringRadius,
         fontSize: scaledFontSize,
-        color: textColor
+        color: textColor,
+        font
       });
     }
   } else if (frameStyle === 'badge') {
@@ -679,7 +667,7 @@ const renderFrameToCanvas = (canvas, imageElement, config) => {
     if (hasCopy) {
       ctx.save();
       const pillFontSize = Math.round(scaledFontSize * 0.88);
-      ctx.font = `800 ${pillFontSize}px Poppins, Arial, sans-serif`;
+      ctx.font = (font || DEFAULT_BADGE_FONT)(pillFontSize);
       const textMetrics = ctx.measureText(formattedText);
       const padX = Math.max(44 * effectiveScale, scaledArcWidth * 0.45);
       const pillH = Math.max(88 * effectiveScale, scaledArcWidth * 0.78);
@@ -731,6 +719,8 @@ const renderFrameToCanvas = (canvas, imageElement, config) => {
     ctx.restore();
   }
 
+  ctx.restore();
+
   // 4. Optional inner/outer border accent ring
   if (borderWidth > 0) {
     const bw = borderWidth * effectiveScale;
@@ -748,6 +738,8 @@ const renderFrameToCanvas = (canvas, imageElement, config) => {
     }
     ctx.restore();
   }
+
+  if (credit) drawCredit(ctx, size);
 
   // 5. Optional Crop Guide (never included in exports)
   if (includeGuide) {
@@ -795,6 +787,27 @@ const LinkedInProfileMaker = () => {
   const [borderWidth, setBorderWidth] = useState(0);
   const [borderColor, setBorderColor] = useState('#FFFFFF');
   const [showGuide, setShowGuide] = useState(true);
+  const [badgeFont, setBadgeFont] = useState('studio');
+  const [addCredit, setAddCredit] = useState(false);
+  const [motion, setMotion] = useState('pulse');
+  const [proExporting, setProExporting] = useState(null); // null | 'gif' | 'video' | 'batch'
+  const [savedPresets, setSavedPresets] = useState(readSavedPresets);
+  const [presetName, setPresetName] = useState('');
+  const { isPro, openPanel } = usePro();
+
+  // Pro looks only apply while Pro is active, so a free export can never contain them.
+  const frameSettings = useMemo(() => ({
+    frameStyle: !isPro && PREMIUM_FRAME_IDS.has(frameStyle) ? 'arc' : frameStyle,
+    badgeFont: !isPro && isProBadgeFont(badgeFont) ? 'studio' : badgeFont,
+    badgeText,
+    arcColor,
+    secondaryColor,
+    textColor,
+    arcWidth,
+    fontSize,
+    borderWidth,
+    borderColor
+  }), [isPro, frameStyle, badgeFont, badgeText, arcColor, secondaryColor, textColor, arcWidth, fontSize, borderWidth, borderColor]);
 
   // Preview & Social optimization state
   const [previewTab, setPreviewTab] = useState('apps'); // 'apps' | 'compare' | 'profile'
@@ -884,43 +897,22 @@ const LinkedInProfileMaker = () => {
 
       renderFrameToCanvas(canvas, img, {
         size: OUTPUT_SIZE,
-        frameStyle,
-        badgeText,
-        arcColor,
-        secondaryColor,
-        textColor,
+        ...frameSettings,
         zoom: activePhoto.zoom,
         offsetX: activePhoto.offsetX,
         offsetY: activePhoto.offsetY,
         rotation: activePhoto.rotation,
         mirrorX: activePhoto.mirrorX,
         mirrorY: activePhoto.mirrorY,
-        arcWidth,
-        fontSize,
         bgColor: activePhoto.bgColor,
-        borderWidth,
-        borderColor,
         includeGuide: includeGuideOverride,
+        credit: addCredit,
         guideShape: selectedPlatform.shape,
         safeScale: selectedPlatform.safeScale
       });
       return true;
     },
-    [
-      activePhoto,
-      arcColor,
-      arcWidth,
-      badgeText,
-      borderColor,
-      borderWidth,
-      fontSize,
-      frameStyle,
-      loadImageElement,
-      secondaryColor,
-      selectedPlatform,
-      showGuide,
-      textColor
-    ]
+    [activePhoto, addCredit, frameSettings, loadImageElement, selectedPlatform, showGuide]
   );
 
   // Render clean preview thumbnails for all uploaded photos (used in slot bar, All Apps, Compare, and On a Profile)
@@ -934,6 +926,8 @@ const LinkedInProfileMaker = () => {
           // Proceed if font promise rejects
         }
       }
+      await ensureBadgeFont(frameSettings.badgeFont);
+      if (cancelled) return;
       await renderMainCanvas(showGuide);
 
       const offCanvas = document.createElement('canvas');
@@ -946,22 +940,14 @@ const LinkedInProfileMaker = () => {
 
         renderFrameToCanvas(offCanvas, img, {
           size: 512,
-          frameStyle,
-          badgeText,
-          arcColor,
-          secondaryColor,
-          textColor,
+          ...frameSettings,
           zoom: photo.zoom,
           offsetX: photo.offsetX,
           offsetY: photo.offsetY,
           rotation: photo.rotation,
           mirrorX: photo.mirrorX,
           mirrorY: photo.mirrorY,
-          arcWidth,
-          fontSize,
           bgColor: photo.bgColor,
-          borderWidth,
-          borderColor,
           includeGuide: false,
           guideShape: selectedPlatform.shape,
           safeScale: selectedPlatform.safeScale
@@ -980,15 +966,7 @@ const LinkedInProfileMaker = () => {
     };
   }, [
     photos,
-    frameStyle,
-    badgeText,
-    arcColor,
-    secondaryColor,
-    textColor,
-    arcWidth,
-    fontSize,
-    borderWidth,
-    borderColor,
+    frameSettings,
     selectedPlatform,
     showGuide,
     renderMainCanvas,
@@ -1177,34 +1155,28 @@ const LinkedInProfileMaker = () => {
   };
 
   const renderPlatformBlob = useCallback(
-    async (platform = selectedPlatform) => {
-      if (!activePhoto) return null;
-      const effectiveSrc = activePhoto.bgRemoved && activePhoto.cutoutSrc
-        ? activePhoto.cutoutSrc
-        : activePhoto.originalSrc;
+    async (platform = selectedPlatform, photo = activePhoto) => {
+      if (!photo) return null;
+      await ensureBadgeFont(frameSettings.badgeFont);
+      const effectiveSrc = photo.bgRemoved && photo.cutoutSrc
+        ? photo.cutoutSrc
+        : photo.originalSrc;
       const img = await loadImageElement(effectiveSrc);
       if (!img) return null;
 
       const exportCanvas = document.createElement('canvas');
       renderFrameToCanvas(exportCanvas, img, {
         size: platform.size,
-        frameStyle,
-        badgeText,
-        arcColor,
-        secondaryColor,
-        textColor,
-        zoom: activePhoto.zoom,
-        offsetX: activePhoto.offsetX,
-        offsetY: activePhoto.offsetY,
-        rotation: activePhoto.rotation,
-        mirrorX: activePhoto.mirrorX,
-        mirrorY: activePhoto.mirrorY,
-        arcWidth,
-        fontSize,
-        bgColor: activePhoto.bgColor,
-        borderWidth,
-        borderColor,
+        ...frameSettings,
+        zoom: photo.zoom,
+        offsetX: photo.offsetX,
+        offsetY: photo.offsetY,
+        rotation: photo.rotation,
+        mirrorX: photo.mirrorX,
+        mirrorY: photo.mirrorY,
+        bgColor: photo.bgColor,
         includeGuide: false,
+        credit: addCredit,
         guideShape: platform.shape,
         safeScale: platform.safeScale
       });
@@ -1213,20 +1185,7 @@ const LinkedInProfileMaker = () => {
         exportCanvas.toBlob((blob) => resolve(blob || null), 'image/png');
       });
     },
-    [
-      activePhoto,
-      arcColor,
-      arcWidth,
-      badgeText,
-      borderColor,
-      borderWidth,
-      fontSize,
-      frameStyle,
-      loadImageElement,
-      secondaryColor,
-      selectedPlatform,
-      textColor
-    ]
+    [activePhoto, addCredit, frameSettings, loadImageElement, selectedPlatform]
   );
 
   const exportPlatformImage = useCallback(
@@ -1271,6 +1230,149 @@ const LinkedInProfileMaker = () => {
       setNotice('ZIP export failed. Try again.');
     } finally {
       setIsExportingPack(false);
+    }
+  };
+
+  // ---- Pro features (Profile Pic) ----
+  const videoType = useMemo(() => pickVideoType(), []);
+
+  /** Pro features stay visible; for free users the control opens the Pro panel instead. */
+  const requirePro = (featureId) => {
+    if (isPro) return true;
+    openPanel('overview', featureId);
+    return false;
+  };
+
+  const selectFrameStyle = (style) => {
+    if (PREMIUM_FRAME_IDS.has(style.id) && !requirePro('frames')) return;
+    setFrameStyle(style.id);
+    setNotice(`${style.label} frame selected.`);
+  };
+
+  const selectBadgeFont = (font) => {
+    if (font.pro && !requirePro('fonts')) return;
+    setBadgeFont(font.id);
+    setNotice(`${font.label} badge font selected.`);
+  };
+
+  const saveCurrentPreset = () => {
+    if (!requirePro('presets')) return;
+    const name = presetName.trim().slice(0, 32) || `Preset ${savedPresets.length + 1}`;
+    const settings = { frameStyle, badgeFont, badgeText, arcColor, secondaryColor, textColor, arcWidth, fontSize, borderWidth, borderColor };
+    const next = [
+      { id: `p-${Date.now().toString(36)}`, name, settings },
+      ...savedPresets.filter((preset) => preset.name !== name)
+    ].slice(0, MAX_SAVED_PRESETS);
+    setSavedPresets(next);
+    setPresetName('');
+    setNotice(writeSavedPresets(next) ? `Preset “${name}” saved on this device.` : 'Couldn’t save: this browser blocks local storage.');
+  };
+
+  const applySavedPreset = (preset) => {
+    if (!requirePro('presets')) return;
+    const st = preset.settings || {};
+    const str = (v) => typeof v === 'string';
+    const num = (v) => typeof v === 'number' && Number.isFinite(v);
+    if (str(st.frameStyle) && ALL_FRAME_STYLES.some((f) => f.id === st.frameStyle)) setFrameStyle(st.frameStyle);
+    if (str(st.badgeFont) && BADGE_FONTS.some((f) => f.id === st.badgeFont)) setBadgeFont(st.badgeFont);
+    if (str(st.badgeText)) setBadgeText(ensureHashtag(st.badgeText).slice(0, 28));
+    if (str(st.arcColor)) setArcColor(st.arcColor);
+    if (str(st.secondaryColor)) setSecondaryColor(st.secondaryColor);
+    if (str(st.textColor)) setTextColor(st.textColor);
+    if (num(st.arcWidth)) setArcWidth(st.arcWidth);
+    if (num(st.fontSize)) setFontSize(st.fontSize);
+    if (num(st.borderWidth)) setBorderWidth(st.borderWidth);
+    if (str(st.borderColor)) setBorderColor(st.borderColor);
+    setNotice(`Preset “${preset.name}” applied.`);
+  };
+
+  const deleteSavedPreset = (preset) => {
+    const next = savedPresets.filter((item) => item.id !== preset.id);
+    setSavedPresets(next);
+    writeSavedPresets(next);
+    setNotice(`Preset “${preset.name}” deleted.`);
+  };
+
+  const buildAnimationDrawer = async () => {
+    if (!activePhoto) return null;
+    await ensureBadgeFont(frameSettings.badgeFont);
+    const photo = activePhoto;
+    const src = photo.bgRemoved && photo.cutoutSrc ? photo.cutoutSrc : photo.originalSrc;
+    const img = await loadImageElement(src);
+    if (!img) return null;
+    const settings = frameSettings;
+    return (canvas, phase) => renderFrameToCanvas(canvas, img, {
+      size: canvas.width,
+      ...settings,
+      zoom: photo.zoom,
+      offsetX: photo.offsetX,
+      offsetY: photo.offsetY,
+      rotation: photo.rotation,
+      mirrorX: photo.mirrorX,
+      mirrorY: photo.mirrorY,
+      // GIF and video have no transparency
+      bgColor: photo.bgColor && photo.bgColor !== 'transparent' ? photo.bgColor : '#FFFFFF',
+      includeGuide: false,
+      guideShape: 'circle',
+      safeScale: 1,
+      credit: addCredit,
+      motion,
+      phase
+    });
+  };
+
+  const exportAnimated = async (kind) => {
+    if (!requirePro('animated') || proExporting) return;
+    const draw = await buildAnimationDrawer();
+    if (!draw) {
+      setNotice('Add a photo first.');
+      return;
+    }
+    setProExporting(kind);
+    try {
+      if (kind === 'gif') {
+        setNotice('Rendering animated GIF…');
+        const blob = await renderAnimatedGif({ drawFrame: draw, size: 480, frameCount: 30, delayMs: 60 });
+        triggerBlobDownload(blob, `rynell-profile-animated-${motion}-480x480.gif`);
+        setNotice(`Animated GIF downloaded · 480 × 480 px · ${(blob.size / 1048576).toFixed(1)} MB`);
+      } else {
+        setNotice('Recording video (about 6 seconds)…');
+        const { blob, ext } = await recordAnimatedVideo({ drawFrame: draw, size: 720, loopMs: 2000, loops: 3 });
+        triggerBlobDownload(blob, `rynell-profile-animated-${motion}-720x720.${ext}`);
+        setNotice(`${ext.toUpperCase()} video downloaded · 720 × 720 px`);
+      }
+    } catch {
+      setNotice(kind === 'video' ? 'This browser couldn’t record the video. Try the GIF.' : 'Animated export failed. Try again.');
+    } finally {
+      setProExporting(null);
+    }
+  };
+
+  const exportBatchZip = async () => {
+    if (!requirePro('batch') || proExporting || isExportingPack) return;
+    setProExporting('batch');
+    try {
+      const entries = [];
+      for (const [index, photo] of photos.entries()) {
+        setNotice(`Rendering photo ${index + 1} of ${photos.length}…`);
+        for (const platform of SOCIAL_PLATFORMS) {
+          const blob = await renderPlatformBlob(platform, photo);
+          if (blob) {
+            entries.push({ name: `photo-${index + 1}/rynell-${platform.id}-profile-${platform.size}x${platform.size}.png`, blob });
+          }
+        }
+      }
+      if (!entries.length) {
+        setNotice('Export failed. No images are ready yet.');
+        return;
+      }
+      const zipBlob = await createZipArchive(entries);
+      triggerBlobDownload(zipBlob, `rynell-profile-batch-${photos.length}-photos.zip`);
+      setNotice(`${entries.length} profile pictures (${photos.length} photo${photos.length === 1 ? '' : 's'} × ${SOCIAL_PLATFORMS.length} sizes) downloaded as a ZIP.`);
+    } catch {
+      setNotice('Batch export failed. Try again.');
+    } finally {
+      setProExporting(null);
     }
   };
 
@@ -1465,25 +1567,27 @@ const LinkedInProfileMaker = () => {
               <div className="profile-control-block">
                 <div className="profile-control-label">
                   <span>FRAME STYLE</span>
-                  <span>{FRAME_STYLES.find((f) => f.id === frameStyle)?.label}</span>
+                  <span>{ALL_FRAME_STYLES.find((f) => f.id === frameSettings.frameStyle)?.label}</span>
                 </div>
                 <div className="profile-frame-tabs" role="radiogroup" aria-label="Frame style">
-                  {FRAME_STYLES.map((style) => (
-                    <button
-                      key={style.id}
-                      type="button"
-                      role="radio"
-                      aria-checked={frameStyle === style.id}
-                      className={`profile-frame-tab ${frameStyle === style.id ? 'active' : ''}`}
-                      onClick={() => {
-                        setFrameStyle(style.id);
-                        setNotice(`${style.label} frame selected.`);
-                      }}
-                    >
-                      <span className="profile-frame-tab-icon">{style.icon}</span>
-                      <span>{style.label}</span>
-                    </button>
-                  ))}
+                  {ALL_FRAME_STYLES.map((style) => {
+                    const premium = PREMIUM_FRAME_IDS.has(style.id);
+                    return (
+                      <button
+                        key={style.id}
+                        type="button"
+                        role="radio"
+                        aria-checked={frameSettings.frameStyle === style.id}
+                        className={`profile-frame-tab ${frameSettings.frameStyle === style.id ? 'active' : ''} ${premium ? 'is-pro' : ''}`}
+                        title={style.desc}
+                        onClick={() => selectFrameStyle(style)}
+                      >
+                        <span className="profile-frame-tab-icon">{style.icon}</span>
+                        <span>{style.label}</span>
+                        {premium && <ProBadge className="tiny" />}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 
@@ -1518,10 +1622,81 @@ const LinkedInProfileMaker = () => {
                 </div>
               )}
 
+              {frameSettings.frameStyle !== 'none' && frameSettings.frameStyle !== 'gradient' && (
+                <div className="profile-control-block">
+                  <div className="profile-control-label">
+                    <span>BADGE FONT</span>
+                    <span>{BADGE_FONTS.find((f) => f.id === frameSettings.badgeFont)?.label}</span>
+                  </div>
+                  <div className="profile-preset-row" role="radiogroup" aria-label="Badge font">
+                    {BADGE_FONTS.map((font) => (
+                      <button
+                        key={font.id}
+                        type="button"
+                        role="radio"
+                        aria-checked={frameSettings.badgeFont === font.id}
+                        className={`profile-preset-chip ${frameSettings.badgeFont === font.id ? 'active' : ''}`}
+                        onClick={() => selectBadgeFont(font)}
+                      >
+                        {font.label}
+                        {font.pro && <ProBadge className="tiny" />}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              <div className="profile-control-block">
+                <div className="profile-control-label">
+                  <span>SAVED PRESETS {!isPro && <ProBadge className="tiny" />}</span>
+                  <span>{isPro ? `${savedPresets.length}/${MAX_SAVED_PRESETS}` : ''}</span>
+                </div>
+                {isPro ? (
+                  <>
+                    <div className="profile-saved-preset-form">
+                      <input
+                        className="profile-text-input"
+                        value={presetName}
+                        maxLength={32}
+                        onChange={(event) => setPresetName(event.target.value)}
+                        onKeyDown={(event) => { if (event.key === 'Enter') saveCurrentPreset(); }}
+                        placeholder="Preset name"
+                        aria-label="Preset name"
+                      />
+                      <button type="button" className="profile-download-pack-btn" onClick={saveCurrentPreset}>SAVE</button>
+                    </div>
+                    {savedPresets.length > 0 && (
+                      <div className="profile-preset-row">
+                        {savedPresets.map((preset) => (
+                          <span key={preset.id} className="profile-saved-preset">
+                            <button type="button" className="profile-preset-chip" onClick={() => applySavedPreset(preset)}>
+                              <span style={{ background: preset.settings.arcColor }} />
+                              {preset.name}
+                            </button>
+                            <button
+                              type="button"
+                              className="profile-saved-preset-delete"
+                              onClick={() => deleteSavedPreset(preset)}
+                              aria-label={`Delete preset ${preset.name}`}
+                            >
+                              ×
+                            </button>
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                  </>
+                ) : (
+                  <button type="button" className="profile-pro-teaser" onClick={() => requirePro('presets')}>
+                    Save your frame, colours, badge text and font as named presets on this device.
+                  </button>
+                )}
+              </div>
+
               {/* Frame Color, Secondary Gradient Color & Text Color + Thickness/Type Size */}
               {frameStyle !== 'none' && (
                 <>
-                  <div className="profile-color-grid">
+                  <div className={`profile-color-grid ${['halftone', 'comic', 'split'].includes(frameSettings.frameStyle) ? 'three-cols' : ''}`}>
                     <label className="profile-color-control">
                       <span>{frameStyle === 'gradient' ? 'GRADIENT START' : 'FRAME COLOR'}</span>
                       <span className="profile-color-value">
@@ -1548,6 +1723,21 @@ const LinkedInProfileMaker = () => {
                         </span>
                       </label>
                     ) : (
+                      <>
+                      {['halftone', 'comic', 'split'].includes(frameSettings.frameStyle) && (
+                        <label className="profile-color-control">
+                          <span>{frameSettings.frameStyle === 'split' ? 'SECOND HALF' : 'ACCENT COLOR'}</span>
+                          <span className="profile-color-value">
+                            <input
+                              type="color"
+                              value={secondaryColor}
+                              onChange={(event) => setSecondaryColor(event.target.value)}
+                              aria-label="Accent color"
+                            />
+                            <strong>{secondaryColor.toUpperCase()}</strong>
+                          </span>
+                        </label>
+                      )}
                       <label className="profile-color-control">
                         <span>TEXT COLOR</span>
                         <span className="profile-color-value">
@@ -1560,6 +1750,7 @@ const LinkedInProfileMaker = () => {
                           <strong>{textColor.toUpperCase()}</strong>
                         </span>
                       </label>
+                      </>
                     )}
                   </div>
 
@@ -2413,6 +2604,34 @@ const LinkedInProfileMaker = () => {
                 DOWNLOAD {selectedPlatform.name.toUpperCase()} ({selectedPlatform.size}×{selectedPlatform.size}) <span>↓</span>
               </button>
             </div>
+            <label className="profile-credit-toggle">
+              <input type="checkbox" checked={addCredit} onChange={(event) => setAddCredit(event.target.checked)} />
+              Add a small “made with studio.rynell.org” credit
+            </label>
+            <div className="profile-pro-exports" aria-label="Pro exports">
+              <span className="profile-pro-exports-label">PRO EXPORTS {!isPro && <ProBadge className="tiny" />}</span>
+              <label className="profile-motion-select">
+                <span>MOTION</span>
+                <select value={motion} onChange={(event) => setMotion(event.target.value)}>
+                  {ANIMATION_MOTIONS.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
+                </select>
+              </label>
+              <button type="button" className="profile-download-pack-btn" onClick={() => exportAnimated('gif')} disabled={Boolean(proExporting)}>
+                {proExporting === 'gif' ? 'RENDERING GIF…' : 'ANIMATED GIF'}
+              </button>
+              <button
+                type="button"
+                className="profile-download-pack-btn"
+                onClick={() => exportAnimated('video')}
+                disabled={Boolean(proExporting) || (isPro && !videoType)}
+                title={videoType ? undefined : 'This browser can’t record video'}
+              >
+                {proExporting === 'video' ? 'RECORDING…' : `ANIMATED ${videoType ? videoType.ext.toUpperCase() : 'VIDEO'}`}
+              </button>
+              <button type="button" className="profile-download-pack-btn" onClick={exportBatchZip} disabled={Boolean(proExporting) || isExportingPack}>
+                {proExporting === 'batch' ? 'PACKING…' : `ALL ${photos.length} PHOTO${photos.length === 1 ? '' : 'S'} × 10 SIZES`}
+              </button>
+            </div>
           </div>
         </div>
 
@@ -2777,6 +2996,24 @@ const LinkedInProfileMaker = () => {
         .profile-download-btn { display: flex; align-items: center; gap: .8rem; min-height: 46px; padding: .65rem 1rem; border: 2px solid var(--black); background: var(--primary-orange); color: var(--black); box-shadow: 4px 4px 0 var(--secondary-blue); font: .96rem var(--font-heading); letter-spacing: 1.2px; cursor: pointer; transition: transform .18s ease, box-shadow .18s ease; }
         .profile-download-btn:hover { transform: translate(-2px, -2px); box-shadow: 6px 6px 0 var(--secondary-blue); }
         .profile-download-btn span { font-size: 1.2rem; }
+
+        .profile-frame-tab .pro-badge, .profile-preset-chip .pro-badge, .profile-control-label .pro-badge, .profile-pro-exports-label .pro-badge { margin-left: .25rem; }
+        .pro-badge.tiny { padding: 0 .25rem; border-width: 1px; font-size: .58rem; letter-spacing: 1px; box-shadow: 1px 1px 0 var(--secondary-blue); }
+        .profile-frame-tab.is-pro:not(.active) .profile-frame-tab-icon { color: var(--primary-orange); }
+        .profile-saved-preset-form { display: grid; grid-template-columns: 1fr auto; gap: .5rem; }
+        .profile-saved-preset-form .profile-text-input { text-transform: none; }
+        .profile-saved-preset { display: inline-flex; }
+        .profile-saved-preset-delete { width: 26px; border: 1px solid var(--studio-border); border-left: 0; background: var(--studio-surface-soft); color: var(--studio-text-muted); cursor: pointer; font-size: .95rem; }
+        .profile-saved-preset-delete:hover { color: var(--studio-text); }
+        .profile-pro-teaser { width: 100%; padding: .65rem .8rem; border: 1px dashed var(--studio-border); background: transparent; color: var(--studio-text-muted); font: 500 .8rem/1.4 var(--font-body); text-align: left; cursor: pointer; }
+        .profile-pro-teaser:hover { color: var(--studio-text); border-color: var(--primary-orange); }
+        .profile-credit-toggle { display: flex; align-items: center; gap: .45rem; flex-basis: 100%; color: var(--studio-text-muted); font: 500 .78rem/1.3 var(--font-body); letter-spacing: normal; cursor: pointer; }
+        .profile-pro-exports { display: flex; align-items: center; gap: .55rem; flex-wrap: wrap; flex-basis: 100%; padding-top: .75rem; border-top: 1px dashed var(--studio-border); }
+        .profile-pro-exports-label { color: var(--studio-text-muted); font: .78rem var(--font-heading); letter-spacing: 1.4px; }
+        .profile-pro-exports .profile-download-pack-btn { min-height: 40px; font-size: .8rem; }
+        .profile-pro-exports .profile-download-pack-btn:disabled { opacity: .5; cursor: not-allowed; }
+        .profile-motion-select { display: flex; align-items: center; gap: .35rem; color: var(--studio-text-muted); font: .7rem var(--font-heading); letter-spacing: 1px; }
+        .profile-motion-select select { height: 40px; border: 2px solid var(--studio-border); border-radius: 0; background: var(--studio-field); color: var(--studio-text); padding: 0 .5rem; font: 500 .8rem var(--font-body); }
 
         .profile-steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin-top: 2.8rem; }
         .profile-steps span { display: flex; align-items: center; gap: .8rem; padding: .8rem 1rem; border-top: 2px solid var(--border-color); color: var(--text-secondary); font: .72rem var(--font-heading); letter-spacing: 1px; }
