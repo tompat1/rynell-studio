@@ -161,7 +161,7 @@ const SOCIAL_PLATFORMS = [
     safeScale: 0.94,
     statusDot: '#23A55A',
     accent: '#5865F2',
-    bio: 'DESIGN LAB LEAD // Sharing shaders, vectors & UI kits in #showcase',
+    bio: 'Design lab lead · Sharing shaders, vectors & UI kits in #showcase',
     meta: 'Online · Playing Figma / Vite',
     actionPrimary: 'Send Message',
     actionSecondary: 'Add Friend'
@@ -802,7 +802,7 @@ const LinkedInProfileMaker = () => {
   const [selectedPlatformId, setSelectedPlatformId] = useState('linkedin');
   const [isRemovingBg, setIsRemovingBg] = useState(false);
   const [isExportingPack, setIsExportingPack] = useState(false);
-  const [notice, setNotice] = useState('READY // 100% LOCAL BROWSER ENGINE');
+  const [notice, setNotice] = useState('Ready · runs in your browser');
   const [isDragging, setIsDragging] = useState(false);
 
   // Add the second sample variation on initial mount so the user can immediately test Compare
@@ -878,7 +878,7 @@ const LinkedInProfileMaker = () => {
         : activePhoto.originalSrc;
       const img = await loadImageElement(effectiveSrc);
       if (!img) {
-        setNotice('COULD NOT READ THAT IMAGE');
+        setNotice('Could not read that image.');
         return false;
       }
 
@@ -1001,11 +1001,11 @@ const LinkedInProfileMaker = () => {
 
     incomingFiles.forEach((file) => {
       if (!file.type.startsWith('image/')) {
-        setNotice('CHOOSE A JPG, PNG, WEBP OR AVIF IMAGE');
+        setNotice('Choose a JPG, PNG, WebP or AVIF image.');
         return;
       }
       if (file.size > 20 * 1024 * 1024) {
-        setNotice('IMAGE IS OVER THE 20 MB LIMIT');
+        setNotice('That image is over the 20 MB limit.');
         return;
       }
 
@@ -1029,9 +1029,9 @@ const LinkedInProfileMaker = () => {
           return [...prev, newEntry];
         });
         setActivePhotoId((prevId) => (photos.length >= MAX_PHOTOS ? prevId : newId));
-        setNotice(`UPLOADED ${file.name.toUpperCase()} // COMPARE OR TUNE FRAME`);
+        setNotice(`Added ${file.name}. Compare it or tune the frame.`);
       };
-      reader.onerror = () => setNotice('COULD NOT READ THAT IMAGE');
+      reader.onerror = () => setNotice('Could not read that image.');
       reader.readAsDataURL(file);
     });
   };
@@ -1039,7 +1039,7 @@ const LinkedInProfileMaker = () => {
   const removePhotoSlot = (photoId, event) => {
     event.stopPropagation();
     if (photos.length <= 1) {
-      setNotice('KEEP AT LEAST ONE PHOTO IN WORKBENCH');
+      setNotice('Keep at least one photo.');
       return;
     }
     setPhotos((prev) => {
@@ -1049,12 +1049,12 @@ const LinkedInProfileMaker = () => {
       }
       return filtered;
     });
-    setNotice('PHOTO REMOVED FROM COMPARISON');
+    setNotice('Photo removed.');
   };
 
   const addSamplePhoto = async () => {
     if (photos.length >= MAX_PHOTOS) {
-      setNotice(`MAX ${MAX_PHOTOS} PHOTOS LOADED`);
+      setNotice(`You can compare up to ${MAX_PHOTOS} photos.`);
       return;
     }
     const newId = `photo-sample-${Date.now()}`;
@@ -1069,19 +1069,19 @@ const LinkedInProfileMaker = () => {
       })
     ]);
     setActivePhotoId(newId);
-    setNotice('SAMPLE PORTRAIT ADDED TO SLOTS');
+    setNotice('Sample portrait added.');
   };
 
   const handleToggleRemoveBg = async () => {
     if (!activePhoto) return;
     if (activePhoto.bgRemoved) {
       updateActivePhoto({ bgRemoved: false });
-      setNotice('ORIGINAL PHOTO BACKGROUND RESTORED');
+      setNotice('Original background restored.');
       return;
     }
 
     setIsRemovingBg(true);
-    setNotice('RUNNING LOCAL AI PORTRAIT BACKGROUND REMOVAL...');
+    setNotice('Removing the background in your browser…');
     const cutout = await removeImageBackgroundLocal(activePhoto.originalSrc, activePhoto.bgTolerance);
     setIsRemovingBg(false);
     if (cutout) {
@@ -1090,9 +1090,9 @@ const LinkedInProfileMaker = () => {
         cutoutSrc: cutout,
         bgColor: photo.bgColor === 'transparent' ? '#FF6A00' : photo.bgColor
       }));
-      setNotice('BACKGROUND REMOVED LOCALLY // PICK ANY BACKGROUND COLOR');
+      setNotice('Background removed. Pick any background color.');
     } else {
-      setNotice('COULD NOT SEGMENT BACKGROUND');
+      setNotice('Could not remove the background from this photo.');
     }
   };
 
@@ -1111,7 +1111,7 @@ const LinkedInProfileMaker = () => {
     if (!activePhoto) return;
     if (colorValue !== 'transparent' && !activePhoto.bgRemoved) {
       setIsRemovingBg(true);
-      setNotice('ISOLATING PORTRAIT TO APPLY BACKGROUND COLOR...');
+      setNotice('Separating the portrait to apply the color…');
       const cutout = activePhoto.cutoutSrc || (await removeImageBackgroundLocal(activePhoto.originalSrc, activePhoto.bgTolerance));
       setIsRemovingBg(false);
       updateActivePhoto({
@@ -1119,13 +1119,13 @@ const LinkedInProfileMaker = () => {
         cutoutSrc: cutout,
         bgColor: colorValue
       });
-      setNotice(`BACKGROUND COLOR ${colorValue.toUpperCase()} APPLIED`);
+      setNotice(`Background color ${colorValue.toUpperCase()} applied.`);
     } else {
       updateActivePhoto({ bgColor: colorValue });
       setNotice(
         colorValue === 'transparent'
-          ? 'TRANSPARENT BACKGROUND SELECTED'
-          : `BACKGROUND COLOR ${colorValue.toUpperCase()} APPLIED`
+          ? 'Transparent background selected.'
+          : `Background color ${colorValue.toUpperCase()} applied.`
       );
     }
   };
@@ -1136,7 +1136,7 @@ const LinkedInProfileMaker = () => {
     if (preset.secondaryColor) setSecondaryColor(preset.secondaryColor);
     setTextColor(preset.textColor);
     if (frameStyle === 'none') setFrameStyle('arc');
-    setNotice(`${ensureHashtag(preset.label)} PRESET APPLIED`);
+    setNotice(`${ensureHashtag(preset.label)} preset applied.`);
   };
 
   const resetPhotoTransform = () => {
@@ -1148,7 +1148,7 @@ const LinkedInProfileMaker = () => {
       mirrorX: false,
       mirrorY: false
     });
-    setNotice('PHOTO POSITION, ROTATION & MIRROR RESET');
+    setNotice('Position, rotation and mirror reset.');
   };
 
   const resetDesign = () => {
@@ -1173,7 +1173,7 @@ const LinkedInProfileMaker = () => {
       bgColor: 'transparent',
       bgTolerance: 38
     });
-    setNotice('ALL FRAME & PHOTO SETTINGS RESET');
+    setNotice('All frame and photo settings reset.');
   };
 
   const renderPlatformBlob = useCallback(
@@ -1234,11 +1234,11 @@ const LinkedInProfileMaker = () => {
       if (!activePhoto) return false;
       const blob = await renderPlatformBlob(platform);
       if (!blob) {
-        setNotice('EXPORT FAILED // IMAGE NOT READY');
+        setNotice('Export failed. The image isn’t ready yet.');
         return false;
       }
       triggerBlobDownload(blob, `rynell-${platform.id}-profile-${platform.size}x${platform.size}.png`);
-      setNotice(`${platform.name.toUpperCase()} OPTIMIZED ${platform.size}×${platform.size} PNG DOWNLOADED`);
+      setNotice(`${platform.name} PNG downloaded · ${platform.size} × ${platform.size} px`);
       return true;
     },
     [activePhoto, renderPlatformBlob, selectedPlatform]
@@ -1247,7 +1247,7 @@ const LinkedInProfileMaker = () => {
   const downloadAllSocialsPack = async () => {
     if (isExportingPack || !activePhoto) return;
     setIsExportingPack(true);
-    setNotice('PACKING ALL 10 SOCIAL PROFILE PNGS INTO A SINGLE ZIP...');
+    setNotice('Packing all 10 profile pictures into one ZIP…');
     try {
       const zipEntries = [];
       for (let i = 0; i < SOCIAL_PLATFORMS.length; i++) {
@@ -1261,14 +1261,14 @@ const LinkedInProfileMaker = () => {
         }
       }
       if (!zipEntries.length) {
-        setNotice('EXPORT FAILED // NO IMAGES READY');
+        setNotice('Export failed. No images are ready yet.');
         return;
       }
       const zipBlob = await createZipArchive(zipEntries);
       triggerBlobDownload(zipBlob, 'rynell-all-10-socials-1080x1080.zip');
-      setNotice(`ALL ${zipEntries.length} SOCIAL PROFILE PICTURES EXPORTED AS ZIP`);
+      setNotice(`All ${zipEntries.length} profile pictures downloaded as a ZIP.`);
     } catch {
-      setNotice('ZIP EXPORT FAILED // TRY AGAIN');
+      setNotice('ZIP export failed. Try again.');
     } finally {
       setIsExportingPack(false);
     }
@@ -1323,9 +1323,9 @@ const LinkedInProfileMaker = () => {
         <div className="profile-workbench">
           <div className="profile-workbench-bar">
             <span className="profile-status-dot" />
-            <span>PROFILE FRAME ENGINE // MULTI-SOCIAL STUDIO</span>
+            <span>Preview for 10 apps</span>
             <span className="profile-workbench-meta">
-              ACTIVE TARGET: {selectedPlatform.name.toUpperCase()} ({selectedPlatform.size} × {selectedPlatform.size} PX)
+              Exporting for {selectedPlatform.name} · {selectedPlatform.size} × {selectedPlatform.size} px
             </span>
           </div>
 
@@ -1361,7 +1361,7 @@ const LinkedInProfileMaker = () => {
                           className="profile-slot-thumb-btn"
                           onClick={() => {
                             setActivePhotoId(photo.id);
-                            setNotice(`SELECTED PHOTO #${index + 1} (${photo.name})`);
+                            setNotice(`Photo ${index + 1} selected (${photo.name}).`);
                           }}
                           title={`Select photo ${index + 1}: ${photo.name}`}
                         >
@@ -1425,7 +1425,7 @@ const LinkedInProfileMaker = () => {
                   <span className="profile-upload-icon">↥</span>
                   <span>
                     <strong>ADD / COMPARE PORTRAITS</strong>
-                    <small>{activePhoto?.name} // UPLOAD UP TO {MAX_PHOTOS} PHOTOS</small>
+                    <small>Upload up to {MAX_PHOTOS} photos to compare</small>
                   </span>
                   <span className="profile-upload-action">ADD PHOTO</span>
                 </div>
@@ -1477,7 +1477,7 @@ const LinkedInProfileMaker = () => {
                       className={`profile-frame-tab ${frameStyle === style.id ? 'active' : ''}`}
                       onClick={() => {
                         setFrameStyle(style.id);
-                        setNotice(`${style.label} FRAME SELECTED`);
+                        setNotice(`${style.label} frame selected.`);
                       }}
                     >
                       <span className="profile-frame-tab-icon">{style.icon}</span>
@@ -1850,7 +1850,7 @@ const LinkedInProfileMaker = () => {
                           onClick={() => {
                             setSelectedPlatformId(app.id);
                             setPreviewTab('profile');
-                            setNotice(`SWITCHED TO ${app.label.toUpperCase()} MOBILE PROFILE PREVIEW`);
+                            setNotice(`Showing the ${app.label} profile preview.`);
                           }}
                           title={`Preview on ${app.label} mobile profile`}
                         >
@@ -1912,7 +1912,7 @@ const LinkedInProfileMaker = () => {
                         className={`profile-social-pill ${isCurrent ? 'active' : ''} ${platform.id}`}
                         onClick={() => {
                           setSelectedPlatformId(platform.id);
-                          setNotice(`OPTIMIZED TARGET SET TO ${platform.name.toUpperCase()} (${platform.size}×${platform.size} PX)`);
+                          setNotice(`Exporting for ${platform.name} · ${platform.size} × ${platform.size} px`);
                         }}
                       >
                         <span
@@ -2070,7 +2070,7 @@ const LinkedInProfileMaker = () => {
                                 className={`profile-compare-choose-btn ${isChosen ? 'chosen' : ''}`}
                                 onClick={() => {
                                   setActivePhotoId(photo.id);
-                                  setNotice(`PHOTO #${idx + 1} SELECTED AS ACTIVE`);
+                                  setNotice(`Photo ${idx + 1} selected.`);
                                 }}
                               >
                                 {isChosen ? 'CHOSEN' : `USE PHOTO ${idx + 1}`}
@@ -2394,7 +2394,7 @@ const LinkedInProfileMaker = () => {
           <div className="profile-export-bar">
             <span className="profile-notice" aria-live="polite">{notice}</span>
             <div className="profile-privacy-note">
-              <span>●</span> YOUR PHOTOS NEVER LEAVE THIS DEVICE
+              <span>●</span> Your photos never leave this device
             </div>
             <div className="profile-export-buttons">
               <button

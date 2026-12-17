@@ -749,8 +749,8 @@ const AnimatedGifMaker = () => {
 
       setOptimizationNotice(
         savedPercent > 0 
-          ? `📉 CRUSHED ${savedPercent}%: SAVED ${savedKb} KB (${origKb} KB → ${newKb} KB)!`
-          : `✨ RE-ENCODED AT ${newKb} KB`
+          ? `Saved ${savedPercent}% (${savedKb} KB): ${origKb} KB → ${newKb} KB.`
+          : `Re-encoded at ${newKb} KB.`
       );
     } catch (err) {
       console.error('In-maker optimization failed:', err);
@@ -780,11 +780,9 @@ const AnimatedGifMaker = () => {
         {/* Studio Specs & Privacy Notice Bar */}
         <div className="studio-specs-banner">
           <div className="spec-item format-spec">
-            <span className="spec-glyph">🎞️</span>
             <div className="spec-text-block">
-              <span className="spec-title">SUPPORTED FORMATS & ARCHIVES</span>
               <span className="spec-desc">
-                GIF, JPG, PNG, APNG, HEIC, HEIF, MNG, JP2, AVIF, JXL, BMP, PDF, ANIM, CDXL, FLI, FLC, BPG, WebP, Aseprite or other images • ZIP, 7z, TAR, RAR archives
+                Works with JPG, PNG, WebP, GIF and more. You can also drop in a ZIP of frames.
               </span>
             </div>
           </div>
@@ -807,7 +805,7 @@ const AnimatedGifMaker = () => {
 
         {/* Demo Sequences & Quick Starters */}
         <div className="demo-starter-bar">
-          <span className="starter-label">LOAD READY-TO-TEST DEMO SEQUENCE:</span>
+          <span className="starter-label">Try a demo:</span>
           <div className="starter-buttons-row">
             {DEMO_SEQUENCES.map((demo) => (
               <button
@@ -838,14 +836,14 @@ const AnimatedGifMaker = () => {
 
             <div className="timeline-quick-actions">
               <button type="button" className="action-pill-btn" onClick={handleReverseFrames}>
-                ⇄ REVERSE ORDER
+                Reverse order
               </button>
               <button 
                 type="button" 
                 className="action-pill-btn add-btn"
                 onClick={() => fileInputRef.current?.click()}
               >
-                + ADD MORE IMAGES / ARCHIVE
+                Add images
               </button>
             </div>
           </div>
@@ -869,7 +867,7 @@ const AnimatedGifMaker = () => {
           >
             {frames.length === 0 ? (
               <div className="dropzone-empty-hero" onClick={() => fileInputRef.current?.click()}>
-                <span className="drop-icon">📦</span>
+                <span className="drop-icon"><i className="ph ph-images" aria-hidden="true" /></span>
                 <span className="drop-text">DROP MULTIPLE IMAGES OR ZIP/TAR ARCHIVE HERE</span>
                 <span className="drop-sub">Select multiple files, animated sequences, or archives up to 200 MB</span>
               </div>
@@ -913,8 +911,9 @@ const AnimatedGifMaker = () => {
                             className="mini-btn"
                             onClick={(e) => { e.stopPropagation(); handleDuplicateFrame(index); }}
                             title="Duplicate Frame"
+                            aria-label="Duplicate frame"
                           >
-                            📋
+                            <i className="ph ph-copy" aria-hidden="true" />
                           </button>
                           <button
                             type="button"
@@ -973,7 +972,7 @@ const AnimatedGifMaker = () => {
 
             <div className="workbench-quick-actions">
               <button type="button" className="clear-all-link" onClick={handleClearAll}>
-                🗑️ CLEAR ALL
+                Clear all
               </button>
             </div>
           </div>
@@ -1000,7 +999,7 @@ const AnimatedGifMaker = () => {
 
               {frames.length === 0 && (
                 <div className="empty-player-overlay">
-                  <span>⚡ NO FRAMES LOADED</span>
+                  <span>No frames yet</span>
                   <small>Drop images or choose a sample sequence above</small>
                 </div>
               )}
@@ -1068,7 +1067,7 @@ const AnimatedGifMaker = () => {
             <div className="pane-header">
               <span className="pane-title">ANIMATION CONTROLS</span>
               <button type="button" className="clear-all-link" onClick={handleClearAll}>
-                🗑️ CLEAR ALL
+                Clear all
               </button>
             </div>
 
@@ -1125,7 +1124,7 @@ const AnimatedGifMaker = () => {
                     }}
                     title="128x128 Avatar standard (Discord, Steam, GitHub)"
                   >
-                    👤 AVATAR 128×128
+                    AVATAR 128×128
                   </button>
                   <button
                     type="button"
@@ -1192,7 +1191,7 @@ const AnimatedGifMaker = () => {
 
                     {/* Presets Group 1: Avatars & Micro Sizes */}
                     <div className="custom-presets-group">
-                      <span className="presets-category-label">👤 AVATARS & MICRO SIZES (RECOMMENDED FOR TINY GIF BYTES):</span>
+                      <span className="presets-category-label">AVATARS & MICRO SIZES (RECOMMENDED FOR TINY GIF BYTES):</span>
                       <div className="custom-presets-row">
                         {AVATAR_CANVAS_PRESETS.map(p => (
                           <button
@@ -1212,7 +1211,7 @@ const AnimatedGifMaker = () => {
 
                     {/* Presets Group 2: Standard & Social */}
                     <div className="custom-presets-group">
-                      <span className="presets-category-label">📐 STANDARD & SOCIAL SIZES:</span>
+                      <span className="presets-category-label">STANDARD & SOCIAL SIZES:</span>
                       <div className="custom-presets-row">
                         {STANDARD_CANVAS_PRESETS.map(p => (
                           <button
@@ -1359,7 +1358,7 @@ const AnimatedGifMaker = () => {
                       checked={isPingPong}
                       onChange={(e) => setIsPingPong(e.target.checked)}
                     />
-                    <span>🔀 PING-PONG LOOP (FORWARD THEN REVERSE)</span>
+                    <span>PING-PONG LOOP (FORWARD THEN REVERSE)</span>
                   </label>
                   <label className="checkbox-label">
                     <input
@@ -1367,7 +1366,7 @@ const AnimatedGifMaker = () => {
                       checked={loopCount === 0}
                       onChange={(e) => setLoopCount(e.target.checked ? 0 : 3)}
                     />
-                    <span>♾️ INFINITE LOOP (STANDARD)</span>
+                    <span>INFINITE LOOP (STANDARD)</span>
                   </label>
                 </div>
               </div>
@@ -1382,7 +1381,7 @@ const AnimatedGifMaker = () => {
                 >
                   {isGenerating 
                     ? `⏳ COMPOSING GIF (${generationProgress}%)...` 
-                    : `⚡ GENERATE ANIMATED GIF (${transitionType !== 'none' && frames.length > 1 ? frames.length * (transitionSteps + 1) : frames.length} FRAMES${transitionType !== 'none' ? ` // ${transitionType.toUpperCase()}` : ''})`}
+                    : `GENERATE ANIMATED GIF (${transitionType !== 'none' && frames.length > 1 ? frames.length * (transitionSteps + 1) : frames.length} FRAMES${transitionType !== 'none' ? ` // ${transitionType.toUpperCase()}` : ''})`}
                 </button>
               </div>
 
@@ -1443,7 +1442,7 @@ const AnimatedGifMaker = () => {
                 {/* Quick In-Maker GIF Compression / Palette Squeezer */}
                 <div className="gif-compress-box">
                   <div className="compress-box-header">
-                    <span className="compress-box-title">🗜️ QUICK GIF COMPRESSION & SQUEEZE</span>
+                    <span className="compress-box-title">QUICK GIF COMPRESSION & SQUEEZE</span>
                     <span className="compress-box-sub">
                       GIF is ideal for smaller canvases and inflates quickly on large sizes. Squeeze palette depth to crush file size instantly:
                     </span>
@@ -1457,7 +1456,7 @@ const AnimatedGifMaker = () => {
                       disabled={isOptimizing}
                       title="Quantize to 128 colors (saves ~30-40% file size)"
                     >
-                      {isOptimizing ? '⏳ SQUEEZING...' : '📉 128 COLORS (-35%)'}
+                      {isOptimizing ? 'SQUEEZING…' : '128 COLORS (-35%)'}
                     </button>
                     <button
                       type="button"
@@ -1466,7 +1465,7 @@ const AnimatedGifMaker = () => {
                       disabled={isOptimizing}
                       title="Quantize to 64 colors (saves ~55% file size)"
                     >
-                      {isOptimizing ? '⏳ SQUEEZING...' : '📉 64 COLORS (-55%)'}
+                      {isOptimizing ? 'SQUEEZING…' : '64 COLORS (-55%)'}
                     </button>
                     <button
                       type="button"
@@ -1475,7 +1474,7 @@ const AnimatedGifMaker = () => {
                       disabled={isOptimizing}
                       title="Reuses one unified color table across all frames"
                     >
-                      {isOptimizing ? '⏳ SQUEEZING...' : '🌐 UNIFIED PALETTE (-40%)'}
+                      {isOptimizing ? 'SQUEEZING…' : 'UNIFIED PALETTE (-40%)'}
                     </button>
                     <button
                       type="button"
@@ -1484,7 +1483,7 @@ const AnimatedGifMaker = () => {
                       disabled={isOptimizing}
                       title="Restore full 256 colors maximum quality"
                     >
-                      🛡️ FULL 256
+                      FULL 256
                     </button>
                   </div>
 
@@ -1527,7 +1526,7 @@ const AnimatedGifMaker = () => {
                       onClick={handleSendToCompressor}
                       title="Send this GIF directly to Convert to shrink or transcode it"
                     >
-                      ⚡ SEND TO STUDIO COMPRESSOR
+                      SEND TO CONVERT
                     </button>
                     <button
                       type="button"
@@ -1537,14 +1536,14 @@ const AnimatedGifMaker = () => {
                         w?.document.write(`<img src="${outputGifUrl}" style="background:#000;display:block;margin:auto;" />`);
                       }}
                     >
-                      🔍 OPEN IN NEW TAB
+                      OPEN IN NEW TAB
                     </button>
                   </div>
                 </div>
 
                 {sentNotice && (
                   <div className="sent-compressor-pill">
-                    ⚡ GIF SENT TO STUDIO COMPRESSOR! SCROLLED TO OPTIMIZER QUEUE.
+                    GIF sent to Convert.
                   </div>
                 )}
               </div>
@@ -1617,11 +1616,6 @@ const AnimatedGifMaker = () => {
           gap: 0.85rem;
         }
 
-        .spec-glyph {
-          font-size: 1.5rem;
-          line-height: 1;
-          flex-shrink: 0;
-        }
 
         .spec-text-block {
           display: flex;
@@ -1629,13 +1623,6 @@ const AnimatedGifMaker = () => {
           gap: 0.2rem;
         }
 
-        .spec-title {
-          font-family: var(--font-heading);
-          font-size: 0.85rem;
-          letter-spacing: 1.2px;
-          font-weight: 800;
-          color: var(--primary-orange);
-        }
 
         .spec-desc {
           font-family: var(--font-body);

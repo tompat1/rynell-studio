@@ -161,12 +161,12 @@ export async function extractArchive(archiveFile) {
 
   // 3. 7z signature (0x37 0x7A 0xBC 0xAF 0x27 0x1C)
   if (header[0] === 0x37 && header[1] === 0x7a) {
-    throw new Error('7z archives require pre-unzipping or converting to standard ZIP/TAR before upload.');
+    throw new Error('7z archives aren’t supported. Unpack it first, or repack the frames as a ZIP or TAR.');
   }
 
   // 4. RAR signature (Rar!\x1A\x07)
   if (header[0] === 0x52 && header[1] === 0x61 && header[2] === 0x72) {
-    throw new Error('RAR archives are proprietary. Please upload files in standard ZIP or TAR format.');
+    throw new Error('RAR archives aren’t supported. Unpack it first, or repack the frames as a ZIP or TAR.');
   }
 
   // Fallback: try ZIP extraction anyway
