@@ -5,6 +5,7 @@ import PricingTable from './PricingTable';
 import heroClean from '../assets/hero_page_rynell_studio_clean.webp';
 import { useAuth } from '../contexts/AuthContext';
 import { useCms } from '../contexts/CmsContext';
+import { ENABLE_COMMERCE } from '../config/features';
 import { triggerBlobDownload, triggerUrlDownload } from '../utils/downloadHelper';
 import { traceRasterToSVG } from '../utils/vectorize';
 
@@ -1049,15 +1050,8 @@ const StudioLab = () => {
             </button>
           )}
 
-          {/* Member Registration Reward Strip / Admin Status Banner */}
-          {isAdmin ? (
-            <div className="admin-status-strip">
-              <span className="admin-status-badge">👑 ROOT ADMIN ACTIVE</span>
-              <span className="admin-status-text">
-                Full administrative privileges enabled. <strong>Unlimited renders & zero rate limits</strong> across all 3 workbenches.
-              </span>
-            </div>
-          ) : isRegistered ? null : (
+          {/* Member Registration Reward Strip (hidden when commerce is disabled) */}
+          {ENABLE_COMMERCE && !isRegistered && (
             <div className="guest-reward-strip" onClick={openRegister}>
               <span className="guest-badge">MEMBER BONUS</span>
               <span className="guest-text">
@@ -1072,9 +1066,11 @@ const StudioLab = () => {
         <StudioModelSelector 
           selectedModel={selectedModel}
           onModelChange={setSelectedModel}
-          isPremiumUser={isPremiumUser}
-          isAdmin={isAdmin}
+          isPremiumUser={ENABLE_COMMERCE && isPremiumUser}
+          isAdmin={false}
+          isRegistered={ENABLE_COMMERCE && isRegistered}
           onOpenUpgrade={() => {
+            if (!ENABLE_COMMERCE) return;
             if (selectedModel === 'qwen_edit' && !isRegistered && (usage.imageStudioRendersLeft ?? 5) <= 0) {
               openRegister();
             } else {
@@ -1922,9 +1918,9 @@ const StudioLab = () => {
                       boxShadow: '0 4px 15px rgba(255, 85, 0, 0.3)'
                     }}
                   >
-                    {!isPremiumUser && (usage.vectorineTrialsLeft ?? 1) <= 0
-                      ? '🔒 VECTORINE TRIAL USED — UPGRADE TO DELUXE'
-                      : (isAdmin ? '⚡ TRACE SVG VECTOR (👑 ADMIN UNLIMITED)' : (!isPremiumUser && (usage.vectorineTrialsLeft ?? 1) > 0 ? '⚡ TRACE SVG VECTOR (1 FREE TRIAL)' : '⚡ TRACE SVG VECTOR (BEZIER CURVES)'))}
+                    {!(ENABLE_COMMERCE && isPremiumUser) && (usage.vectorineTrialsLeft ?? 1) <= 0
+                      ? 'Free vector trace limit reached'
+                      : 'Trace SVG vector'}
                   </button>
                   {status === 'ERROR' && statusMessage && (
                     <p style={{ margin: 0, color: '#ff4d6d', fontSize: '11px', lineHeight: 1.45 }}>{statusMessage}</p>
@@ -2379,20 +2375,18 @@ const StudioLab = () => {
                     disabled={selectedModel === 'qwen_edit' && !qwenPrompt.trim()}
                   >
                     {selectedModel === 'qwen_edit' && !qwenPrompt.trim()
-                      ? '✍️ ENTER A PROMPT TO GENERATE'
-                      : !isPremiumUser && selectedModel === 'qwen_edit' && (usage.imageStudioRendersLeft ?? 5) <= 0
-                      ? (isRegistered 
-                          ? '🔒 ALL FREE RENDERS USED — UPGRADE TO DELUXE' 
-                          : '🎁 5 FREE RENDERS USED — REGISTER FREE FOR +10 MORE')
-                      : !isPremiumUser && selectedModel === 'upscale' && (usage.upscalerTrialsLeft ?? 1) <= 0
-                      ? '🔒 4K UPSCALE TRIAL USED — UPGRADE TO DELUXE'
-                      : !isPremiumUser && selectedModel === 'logo' && (usage.vectorineTrialsLeft ?? 1) <= 0
-                      ? '🔒 VECTORINE TRIAL USED — UPGRADE TO DELUXE'
-                      : selectedModel === 'logo' 
-                      ? (isAdmin ? '⚡ TRACE SVG VECTOR (👑 ADMIN UNLIMITED)' : (!isPremiumUser && (usage.vectorineTrialsLeft ?? 1) > 0 ? '⚡ TRACE SVG VECTOR (1 FREE TRIAL)' : '⚡ TRACE SVG VECTOR (RUNPOD GPU)'))
+                      ? 'Enter a prompt to generate'
+                      : !(ENABLE_COMMERCE && isPremiumUser) && selectedModel === 'qwen_edit' && (usage.imageStudioRendersLeft ?? 5) <= 0
+                      ? 'Free renders used for this session'
+                      : !(ENABLE_COMMERCE && isPremiumUser) && selectedModel === 'upscale' && (usage.upscalerTrialsLeft ?? 1) <= 0
+                      ? 'Free 4K upscale trial used'
+                      : !(ENABLE_COMMERCE && isPremiumUser) && selectedModel === 'logo' && (usage.vectorineTrialsLeft ?? 1) <= 0
+                      ? 'Free vector trace trial used'
+                      : selectedModel === 'logo'
+                      ? 'Trace SVG vector'
                       : selectedModel === 'upscale'
-                      ? (isAdmin ? '⚡ RUN 4K UPSCALE (👑 ADMIN UNLIMITED)' : (!isPremiumUser && (usage.upscalerTrialsLeft ?? 1) > 0 ? '⚡ RUN 4K UPSCALE (1 FREE TRIAL)' : '⚡ EXECUTE 4K UPSCALE'))
-                      : (isAdmin ? '⚡ EXECUTE AI STUDIO (👑 ADMIN UNLIMITED)' : (isPremiumUser ? `⚡ EXECUTE AI STUDIO` : `⚡ EXECUTE AI RENDER (${usage.imageStudioRendersLeft ?? 5}/5 FREE LEFT)`))}
+                      ? 'Upscale image to 4K'
+                      : `Generate image (${usage.imageStudioRendersLeft ?? 5}/5 free left)`}
                   </button>
 
                   {status === 'SUCCESS' && (
@@ -2550,8 +2544,8 @@ const StudioLab = () => {
           )}
         </div>
 
-        {/* Deluxe Upgrade CTA Banner */}
-        {!isPremiumUser && (
+        {/* Deluxe Upgrade CTA Banner (gated by ENABLE_COMMERCE) */}
+        {ENABLE_COMMERCE && !isPremiumUser && (
           <div className="deluxe-cta-banner">
             <div className="cta-content">
               <h3>NEED UNLIMITED 8K & PRINT-READY PDF VECTOR EXPORTS?</h3>
@@ -2563,8 +2557,8 @@ const StudioLab = () => {
           </div>
         )}
 
-        {/* Pricing Modal */}
-        {isPricingOpen && (
+        {/* Pricing Modal (gated by ENABLE_COMMERCE) */}
+        {ENABLE_COMMERCE && isPricingOpen && (
           <div className="pricing-modal-overlay" onClick={() => setIsPricingOpen(false)}>
             <div className="pricing-modal-content" onClick={(e) => e.stopPropagation()}>
               <button className="modal-close-btn" onClick={() => setIsPricingOpen(false)}>✕</button>

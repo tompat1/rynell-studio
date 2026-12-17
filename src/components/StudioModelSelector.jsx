@@ -1,4 +1,6 @@
 
+import { ENABLE_COMMERCE } from '../config/features';
+
 export const STUDIO_MODES = [
   {
     id: 'qwen_edit',
@@ -61,43 +63,41 @@ const StudioModelSelector = ({
   selectedModel, 
   onModelChange, 
   isPremiumUser, 
-  isAdmin,
   isRegistered = false,
   onOpenUpgrade,
   usage = { imageStudioRendersLeft: 5, upscalerTrialsLeft: 1, vectorineTrialsLeft: 1 }
 }) => {
   const getModeStatus = (modeId) => {
-    if (isAdmin) return { isLocked: false, tag: '👑 ADMIN UNLIMITED', type: 'admin' };
-    if (isPremiumUser) return { isLocked: false, tag: 'PRO UNLIMITED', type: 'pro' };
+    if (ENABLE_COMMERCE && isPremiumUser) return { isLocked: false, tag: 'PRO UNLIMITED', type: 'pro' };
 
     if (modeId === 'history') {
-      return isRegistered || isAdmin || isPremiumUser
-        ? { isLocked: false, tag: 'SAVED RENDERS', type: 'pro' }
-        : { isLocked: false, tag: 'MEMBERS ONLY 🔒', type: 'locked' };
+      return isRegistered || (ENABLE_COMMERCE && isPremiumUser)
+        ? { isLocked: false, tag: 'Saved renders', type: 'pro' }
+        : { isLocked: false, tag: 'Local session', type: 'free' };
     }
 
     if (modeId === 'qwen_edit') {
       const left = usage.imageStudioRendersLeft ?? 5;
       return left > 0 
-        ? { isLocked: false, tag: `${left}/5 FREE RENDERS`, type: 'free' }
-        : { isLocked: true, tag: '0/5 • UPGRADE 🔒', type: 'locked' };
+        ? { isLocked: false, tag: `${left}/5 free renders`, type: 'free' }
+        : { isLocked: true, tag: ENABLE_COMMERCE ? '0/5 • Upgrade' : '0/5 free limit reached', type: 'locked' };
     }
 
     if (modeId === 'upscale') {
       const trials = usage.upscalerTrialsLeft ?? 1;
       return trials > 0
-        ? { isLocked: false, tag: 'TRY FREE (1 TRIAL)', type: 'trial' }
-        : { isLocked: true, tag: 'TRIAL USED • LOCK 🔒', type: 'locked' };
+        ? { isLocked: false, tag: '1 free trial', type: 'trial' }
+        : { isLocked: true, tag: 'Free limit reached', type: 'locked' };
     }
 
     if (modeId === 'logo') {
       const trials = usage.vectorineTrialsLeft ?? 1;
       return trials > 0
-        ? { isLocked: false, tag: 'TRY FREE (1 TRIAL)', type: 'trial' }
-        : { isLocked: true, tag: 'TRIAL USED • LOCK 🔒', type: 'locked' };
+        ? { isLocked: false, tag: '1 free trial', type: 'trial' }
+        : { isLocked: true, tag: 'Free limit reached', type: 'locked' };
     }
 
-    return { isLocked: false, tag: 'FREE', type: 'free' };
+    return { isLocked: false, tag: 'Free', type: 'free' };
   };
 
   const handleSelectMode = (mode) => {
@@ -121,15 +121,9 @@ const StudioModelSelector = ({
           <span className="engine-name-label">UNIFIED AI STUDIO // 3 WORKBENCH MODES</span>
         </div>
         <div className="quota-strip-summary">
-          {isAdmin ? (
-            <span className="quota-text admin">👑 ROOT ADMIN ACCESS • UNLIMITED RENDERS (CF & RUNPOD)</span>
-          ) : !isPremiumUser ? (
-            <span className="quota-text">
-              ✨ <strong>{usage.imageStudioRendersLeft ?? 5}/5</strong> Free Studio Renders • ⚡ <strong>{usage.upscalerTrialsLeft ?? 1}</strong> 4K Upscale Trial • 📐 <strong>{usage.vectorineTrialsLeft ?? 1}</strong> Vector Trial
-            </span>
-          ) : (
-            <span className="quota-text pro">💎 DELUXE PRO ACCESS • UNLIMITED USAGE</span>
-          )}
+          <span className="quota-text">
+            <strong>{usage.imageStudioRendersLeft ?? 5}/5</strong> free renders · <strong>{usage.upscalerTrialsLeft ?? 1}</strong> 4K upscale · <strong>{usage.vectorineTrialsLeft ?? 1}</strong> vector trace
+          </span>
         </div>
       </div>
 

@@ -3,20 +3,43 @@ import { synthesizeSpeech } from '../services/elevenlabs';
 
 const AudioContext = createContext();
 
+const VOICE_MUTED_STORAGE_KEY = 'rynell_voice_muted';
+
 export const AudioProvider = ({ children }) => {
-  const [isMuted, setIsMuted] = useState(false);
+  // Default voice to OFF; remember user's choice in localStorage (wrapped in try/catch).
+  const [isMuted, setIsMuted] = useState(() => {
+    try {
+      const saved = localStorage.getItem(VOICE_MUTED_STORAGE_KEY);
+      if (saved === 'false') return false;
+      return true;
+    } catch {
+      return true;
+    }
+  });
   const [isPlaying, setIsPlaying] = useState(false);
   const [isSynthesizing, setIsSynthesizing] = useState(false);
   const audioRef = useRef(null);
 
   useEffect(() => {
     audioRef.current = new Audio();
-  }, []);
+    audioRef.current.muted = isMuted;
+  }, [isMuted]);
 
   const toggleMute = () => {
     setIsMuted(prev => {
       const newMuted = !prev;
-      if (audioRef.current) audioRef.current.muted = newMuted;
+      if (audioRef.current) {
+        audioRef.current.muted = newMuted;
+        if (newMuted) {
+          audioRef.current.pause();
+          setIsPlaying(false);
+        }
+      }
+      try {
+        localStorage.setItem(VOICE_MUTED_STORAGE_KEY, String(newMuted));
+      } catch {
+        // Ignore storage errors in restricted browsers
+      }
       return newMuted;
     });
   };

@@ -1,8 +1,8 @@
 import { useState, useEffect } from 'react';
 import boltSvg from '../assets/lightning_bolt_sticker_vector.svg';
-import { useAudio } from '../contexts/AudioContext';
 import { useAuth } from '../contexts/AuthContext';
 import { useCms } from '../contexts/CmsContext';
+import { ENABLE_COMMERCE } from '../config/features';
 
 // Images for Mobile Menu
 import adImg from '../assets/campaigns/campaign_02.webp';
@@ -16,9 +16,8 @@ import journalImg from '../assets/journal/neon_nights.png';
 const Navbar = ({ cartCount, onCartClick, onSearchClick, onAccountClick, onContactClick, theme, setTheme }) => {
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const { isMuted, toggleMute } = useAudio();
-  const { user, isRegistered, isAdmin } = useAuth();
-  const { content, openCms, isCmsAdmin, removeNavItem, isLiveEditMode } = useCms();
+  const { user, isRegistered } = useAuth();
+  const { content } = useCms();
 
   const imageMap = {
     'AI LABS': aiLabImg,
@@ -68,71 +67,20 @@ const Navbar = ({ cartCount, onCartClick, onSearchClick, onAccountClick, onConta
           </div>
 
           {/* Desktop Links */}
-          <div className={`navbar-links-desktop ${isLiveEditMode ? 'live-edit-active' : ''}`}>
+          <div className="navbar-links-desktop">
             {navItems.map((item) => (
               <div key={item.id || item.name} className="nav-link-wrapper">
                 <a href={item.link || `#${item.name.toLowerCase()}`} className="nav-link">
                   {item.name}
                 </a>
-                {isLiveEditMode && (
-                  <button
-                    type="button"
-                    className="nav-inline-remove-btn"
-                    title={`Remove "${item.name}" from top menu`}
-                    aria-label={`Remove ${item.name}`}
-                    onClick={(e) => {
-                      e.preventDefault();
-                      e.stopPropagation();
-                      if (window.confirm(`Remove "${item.name}" from top navigation menu?`)) {
-                        removeNavItem(item.id || item.name);
-                      }
-                    }}
-                  >
-                    ×
-                  </button>
-                )}
               </div>
             ))}
-
-            {isLiveEditMode && (
-              <button
-                type="button"
-                className="nav-inline-add-btn"
-                title="Add new item to top menu"
-                onClick={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  openCms('nav');
-                }}
-              >
-                + ADD ITEM
-              </button>
-            )}
           </div>
 
           {/* Right Side: Icons, CTA & Mobile Toggle */}
           <div className="navbar-actions">
             
             <div className="nav-icons">
-              <button 
-                className="icon-btn mute-toggle-btn" 
-                aria-label={isMuted ? "Unmute Voice" : "Mute Voice"}
-                onClick={toggleMute}
-              >
-                {isMuted ? (
-                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
-                    <line x1="23" y1="9" x2="17" y2="15"></line>
-                    <line x1="17" y1="9" x2="23" y2="15"></line>
-                  </svg>
-                ) : (
-                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
-                    <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"></path>
-                  </svg>
-                )}
-              </button>
-
               <button 
                 className="icon-btn theme-toggle-btn" 
                 aria-label="Toggle Theme"
@@ -164,44 +112,33 @@ const Navbar = ({ cartCount, onCartClick, onSearchClick, onAccountClick, onConta
                 </svg>
               </button>
               
-              <button 
-                className={`icon-btn account-icon-btn ${isRegistered ? 'active-user' : ''} ${isAdmin ? 'admin-user' : ''}`} 
-                aria-label="Account" 
-                onClick={onAccountClick}
-                title={isAdmin ? "👑 Signed in as ROOT ADMIN (Unlimited Renders)" : (isRegistered ? `Signed in as ${user?.name || user?.email}` : "Sign In or Register")}
-              >
-                {isAdmin ? (
-                  <span className="nav-admin-crown">👑</span>
-                ) : (
+              {ENABLE_COMMERCE && (
+                <button 
+                  className={`icon-btn account-icon-btn ${isRegistered ? 'active-user' : ''}`} 
+                  aria-label="Account" 
+                  onClick={onAccountClick}
+                  title={isRegistered ? `Signed in as ${user?.name || user?.email}` : "Sign In or Register"}
+                >
                   <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                     <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
                     <circle cx="12" cy="7" r="4"></circle>
                   </svg>
-                )}
-                {isRegistered && <span className={`nav-account-dot ${isAdmin ? 'admin' : ''}`} />}
-              </button>
-
-              {isCmsAdmin && (
-                <button
-                  className="icon-btn cms-header-btn"
-                  onClick={() => openCms('nav')}
-                  aria-label="Admin CMS"
-                  title="👑 Open Admin CMS: Edit Top-Nav & Page Copy"
-                >
-                  <span className="cms-btn-icon">🛠️</span>
+                  {isRegistered && <span className="nav-account-dot" />}
                 </button>
               )}
 
-              <button className="icon-btn cart-icon-btn" aria-label="Cart" onClick={onCartClick}>
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <circle cx="9" cy="21" r="1"></circle>
-                  <circle cx="20" cy="21" r="1"></circle>
-                  <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
-                </svg>
-                {cartCount > 0 && (
-                  <span className="cart-badge">{cartCount}</span>
-                )}
-              </button>
+              {ENABLE_COMMERCE && (
+                <button className="icon-btn cart-icon-btn" aria-label="Cart" onClick={onCartClick}>
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <circle cx="9" cy="21" r="1"></circle>
+                    <circle cx="20" cy="21" r="1"></circle>
+                    <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
+                  </svg>
+                  {cartCount > 0 && (
+                    <span className="cart-badge">{cartCount}</span>
+                  )}
+                </button>
+              )}
             </div>
 
             <button onClick={onContactClick} className="cta-button">LET'S TALK</button>
@@ -260,38 +197,8 @@ const Navbar = ({ cartCount, onCartClick, onSearchClick, onAccountClick, onConta
                 </div>
                 <span className="mobile-nav-link-text">{item.name}</span>
               </a>
-              {isLiveEditMode && (
-                <button
-                  type="button"
-                  className="mobile-nav-remove-btn"
-                  title={`Remove "${item.name}"`}
-                  aria-label={`Remove ${item.name}`}
-                  onClick={(e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    if (window.confirm(`Remove "${item.name}" from top menu?`)) {
-                      removeNavItem(item.id || item.name);
-                    }
-                  }}
-                >
-                  ✕ REMOVE
-                </button>
-              )}
             </div>
           ))}
-
-          {isLiveEditMode && (
-            <button 
-              type="button"
-              className="mobile-nav-add-btn"
-              onClick={() => {
-                setIsMobileMenuOpen(false);
-                openCms('nav');
-              }}
-            >
-              + ADD NEW MENU ITEM
-            </button>
-          )}
 
           <button onClick={() => { setIsMobileMenuOpen(false); onContactClick(); }} className="mobile-cta-button" style={{ border: 'none', cursor: 'pointer' }}>LET'S TALK</button>
         </div>

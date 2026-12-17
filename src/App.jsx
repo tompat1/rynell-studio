@@ -13,7 +13,7 @@ import SearchDrawer from './components/SearchDrawer'
 import AccountDrawer from './components/AccountDrawer'
 import DetailView from './components/DetailView'
 import CheckoutDrawer from './components/CheckoutDrawer'
-import Loader from './components/Loader'
+import { ENABLE_COMMERCE } from './config/features'
 import ContactDrawer from './components/ContactDrawer'
 import StudioLab from './components/StudioLab'
 import StudioConverter from './components/StudioConverter'
@@ -33,7 +33,6 @@ function App() {
   const [isShopArchiveOpen, setIsShopArchiveOpen] = useState(false)
   const [activeDetailView, setActiveDetailView] = useState(null)
   const [theme, setTheme] = useState('dark')
-  const [isLoading, setIsLoading] = useState(true)
   const [showScroll, setShowScroll] = useState(false)
 
   useEffect(() => {
@@ -121,7 +120,6 @@ function App() {
         <span>↑</span>
       </button>
 
-      {isLoading && <Loader onComplete={() => setIsLoading(false)} />}
       <Navbar 
         cartCount={cart.reduce((total, item) => total + (item.quantity || 1), 0)} 
         onCartClick={() => setIsCartOpen(true)} 
@@ -140,24 +138,32 @@ function App() {
       <AnimatedGifMaker />
       <JsonTransformer />
       <Collections />
-      <Shop addToCart={addToCart} isArchiveOpen={isShopArchiveOpen} setIsArchiveOpen={setIsShopArchiveOpen} />
+      {ENABLE_COMMERCE && (
+        <Shop addToCart={addToCart} isArchiveOpen={isShopArchiveOpen} setIsArchiveOpen={setIsShopArchiveOpen} />
+      )}
       <Ads />
       <About />
       <Services />
       <Journal />
       <Footer />
-      <CartDrawer 
-        cart={cart} 
-        isCartOpen={isCartOpen} 
-        setIsCartOpen={setIsCartOpen} 
-        removeFromCart={removeFromCart} 
-        updateCartQuantity={updateCartQuantity}
-        onCheckout={handleCheckout}
-      />
+      {ENABLE_COMMERCE && (
+        <CartDrawer 
+          cart={cart} 
+          isCartOpen={isCartOpen} 
+          setIsCartOpen={setIsCartOpen} 
+          removeFromCart={removeFromCart} 
+          updateCartQuantity={updateCartQuantity}
+          onCheckout={handleCheckout}
+        />
+      )}
       <SearchDrawer isOpen={isSearchOpen} setIsOpen={setIsSearchOpen} onSelect={handleSearchSelect} />
-      <AccountDrawer isOpen={isAccountOpen} setIsOpen={setIsAccountOpen} />
+      {ENABLE_COMMERCE && (
+        <AccountDrawer isOpen={isAccountOpen} setIsOpen={setIsAccountOpen} />
+      )}
       <ContactDrawer isOpen={isContactOpen} setIsOpen={setIsContactOpen} />
-      <CheckoutDrawer isOpen={isCheckoutOpen} setIsOpen={setIsCheckoutOpen} cart={cart} clearCart={clearCart} />
+      {ENABLE_COMMERCE && (
+        <CheckoutDrawer isOpen={isCheckoutOpen} setIsOpen={setIsCheckoutOpen} cart={cart} clearCart={clearCart} />
+      )}
       <DetailView 
         item={activeDetailView} 
         onClose={() => setActiveDetailView(null)} 
