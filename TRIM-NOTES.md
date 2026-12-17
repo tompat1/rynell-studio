@@ -311,3 +311,25 @@ All five are built and working; nothing is marked "Coming soon".
 - Reads `TIP_URL` at build time. While it's empty, nothing renders: no link and no empty space.
 - When set, it shows "Buy me a coffee ↗" as a quiet text link after "Let's talk" in the About strip, and "Tip jar ↗" in the footer's Pro/legal row. Both open in a new tab.
 - Verified with two builds: an empty `TIP_URL` renders no link; `TIP_URL=https://example.com/tip` shows both. The label is generic so it fits Ko-fi, Buy Me a Coffee, Stripe or PayPal; Thomas picks the service.
+
+## B1. Real HTML before JavaScript
+
+- **How:** `npm run build` now runs three steps:
+  1. `vite build` (the browser bundle, as before);
+  2. `vite build --ssr src/entry-server.jsx --outDir dist-ssr` (a renderer for Node);
+  3. `node scripts/prerender.mjs`, which renders every route in `src/site/routes.js` with React's `renderToString` and writes `dist/<path>.html`, plus `dist/404.html`.
+- **What's in each file:** its own `<title>`, meta description, canonical link, H1 and all page copy, inside `<div id="root" data-route="…">`. Cloudflare Pages serves `/pro` from `pro.html`, redirects `/pro/` and `/pro.html` to `/pro` (308), and serves `404.html` with a real 404 status for unknown paths. That also turns off the old "every URL returns the home page with 200" fallback.
+- **Hydration:** the browser hydrates the pre-rendered HTML (`hydrateRoot`) when the page's `data-route` matches the URL; otherwise it renders fresh (for example in `npm run dev`). Anything that depends on the device renders the same as on the server during hydration and switches right after, with no mismatch:
+  - the Pro state: a `useSyncExternalStore` license store whose server snapshot is "free";
+  - the tools: `useIsClient`;
+  - the footer year: `suppressHydrationWarning`.
+  Uppercase paths are sent to the lowercase URL.
+- **Tools:** tools run only in the browser. Each one is its own lazy chunk mounted through `ToolSlot`. The pre-rendered HTML has a placeholder that keeps the section id, so `/#convert` links work. Once a tool mounts, `settleHash` re-aligns a `/#section` target until the visitor scrolls. A Convert mode request made before Convert loads (old `#pdf-compressor`-style links) is kept by `utils/convertModeBus.js` and applied on mount.
+- **Tested with `wrangler pages dev dist`** (same routing as Pages):
+  - every route is 200 with its own H1;
+  - `/nope` is a real 404;
+  - `/pro/` and `/pro.html` give a 308 to `/pro`;
+  - `/PRO` is forwarded to `/pro`;
+  - no hydration warnings, including with Pro stored;
+  - `/#pdf-compressor` opens Convert in PDF mode at the right scroll position.
+- **For Thomas:** the Pages project must build with `npm run build` and output `dist` (see Open questions). If the dashboard runs `vite build` directly, the pre-render step won't run.

@@ -7,6 +7,7 @@ const QUOTA_STORAGE_KEY = 'rynell_studio_quota_v1';
 
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(() => {
+    if (typeof window === 'undefined') return null; // pre-rendering
     try {
       const stored = localStorage.getItem(USER_STORAGE_KEY);
       return stored ? JSON.parse(stored) : null;

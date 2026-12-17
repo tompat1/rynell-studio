@@ -4,6 +4,10 @@
 const STORAGE_KEY = 'rynell_pro_v1';
 export const REVALIDATE_AFTER_MS = 7 * 24 * 60 * 60 * 1000;
 
+const listeners = new Set();
+let cache; // undefined = not read yet
+
+/** Reads storage; prefer the cached `getLicenseSnapshot` inside React. */
 export const readLicense = () => {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
@@ -21,7 +25,31 @@ export const writeLicense = (data) => {
   } catch {
     // Storage unavailable: Pro still works for this visit.
   }
+  cache = data || null;
+  listeners.forEach((fn) => fn());
 };
+
+// useSyncExternalStore plumbing. The server snapshot is "no license", so pre-rendered HTML
+// always shows the free state and the browser switches to Pro right after hydration.
+export const subscribeLicense = (fn) => {
+  listeners.add(fn);
+  const onStorage = (e) => {
+    if (e.key === STORAGE_KEY) {
+      cache = readLicense();
+      fn();
+    }
+  };
+  window.addEventListener('storage', onStorage);
+  return () => {
+    listeners.delete(fn);
+    window.removeEventListener('storage', onStorage);
+  };
+};
+export const getLicenseSnapshot = () => {
+  if (cache === undefined) cache = readLicense();
+  return cache;
+};
+export const getServerLicenseSnapshot = () => null;
 
 /** Short, human device label for the provider's activation list. */
 export const deviceName = () => {

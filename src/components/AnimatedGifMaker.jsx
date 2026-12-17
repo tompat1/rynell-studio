@@ -38,7 +38,8 @@ const STANDARD_CANVAS_PRESETS = [
   { label: '720×1280 Reel (9:16)', w: 720, h: 1280 }
 ];
 
-const AnimatedGifMaker = () => {
+// convertOnPage: false on pages without Convert, where "Send to Convert" would have nowhere to go.
+const AnimatedGifMaker = ({ convertOnPage = true }) => {
   // Frame sequence state
   const [frames, setFrames] = useState(getDefaultFrames);
   const [globalDelayMs, setGlobalDelayMs] = useState(250);
@@ -1557,6 +1558,7 @@ const AnimatedGifMaker = () => {
                   </a>
 
                   <div className="results-secondary-actions">
+                    {convertOnPage && (
                     <button
                       type="button"
                       className="action-secondary-btn compress-cta"
@@ -1565,6 +1567,7 @@ const AnimatedGifMaker = () => {
                     >
                       Send to Convert
                     </button>
+                    )}
                     <button
                       type="button"
                       className="action-secondary-btn tab-cta"

@@ -1,12 +1,20 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { callLicenseApi, deviceName, readLicense, REVALIDATE_AFTER_MS, writeLicense } from './licenseStore';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import {
+  callLicenseApi,
+  deviceName,
+  getLicenseSnapshot,
+  getServerLicenseSnapshot,
+  readLicense,
+  REVALIDATE_AFTER_MS,
+  subscribeLicense,
+  writeLicense
+} from './licenseStore';
 import { track } from '../utils/analytics';
 
 const ProContext = createContext(null);
 
 export const ProProvider = ({ children }) => {
-  // Pre-rendered HTML has no storage (readLicense returns null there); the client renders over it.
-  const [license, setLicense] = useState(() => readLicense());
+  const license = useSyncExternalStore(subscribeLicense, getLicenseSnapshot, getServerLicenseSnapshot);
   const [panel, setPanel] = useState(null); // null | { view: 'overview' | 'key', feature?: string }
 
   useEffect(() => {
@@ -19,12 +27,9 @@ export const ProProvider = ({ children }) => {
     callLicenseApi({ action: 'validate', key: stored.key, instanceId: stored.instanceId })
       .then((res) => {
         if (res.valid) {
-          const next = { ...stored, checkedAt: Date.now() };
-          writeLicense(next);
-          setLicense(next);
+          writeLicense({ ...stored, checkedAt: Date.now() });
         } else if (res.reason === 'invalid') {
           writeLicense(null);
-          setLicense(null);
         }
       })
       .catch(() => {});
@@ -44,7 +49,6 @@ export const ProProvider = ({ children }) => {
     }
     const next = { key, instanceId: res.instanceId, activatedAt: Date.now(), checkedAt: Date.now() };
     writeLicense(next);
-    setLicense(next);
     track('License activated');
     return { ok: true };
   }, []);
@@ -58,7 +62,6 @@ export const ProProvider = ({ children }) => {
       return { ok: false, message: 'Could not reach the license server, so Pro is still active here. Try again when you are online.' };
     }
     writeLicense(null);
-    setLicense(null);
     return { ok: true };
   }, [license]);
 

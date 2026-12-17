@@ -192,6 +192,7 @@ export const CmsProvider = ({ children }) => {
   const isCmsAdmin = false;
 
   const [content, setContent] = useState(() => {
+    if (typeof window === 'undefined') return DEFAULT_CMS_CONTENT; // pre-rendering
     try {
       const stored = localStorage.getItem(STORAGE_KEY);
       if (stored) {

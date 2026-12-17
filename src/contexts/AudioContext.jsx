@@ -8,6 +8,7 @@ const VOICE_MUTED_STORAGE_KEY = 'rynell_voice_muted';
 export const AudioProvider = ({ children }) => {
   // Default voice to OFF; remember user's choice in localStorage (wrapped in try/catch).
   const [isMuted, setIsMuted] = useState(() => {
+    if (typeof window === 'undefined') return true; // pre-rendering
     try {
       const saved = localStorage.getItem(VOICE_MUTED_STORAGE_KEY);
       if (saved === 'false') return false;

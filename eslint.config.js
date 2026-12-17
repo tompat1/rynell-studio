@@ -32,7 +32,7 @@ export default defineConfig([
   {
     files: [
       'src/contexts/**/*.{js,jsx}',
-      'src/pro/**/*.{js,jsx}',
+      'src/pro/**/*.{js,jsx}', 'src/entry-server.jsx',
       'src/components/{Journal,QwenStudio,Services,Shop,StudioLab,StudioModelSelector}.jsx',
     ],
     rules: {

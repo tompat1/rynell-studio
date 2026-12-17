@@ -1,12 +1,9 @@
-import { lazy, Suspense, useState, useEffect } from 'react'
+import { lazy, useState, useEffect } from 'react'
 import { ENABLE_COMMERCE, ENABLE_AI_STUDIO } from './config/features'
 import Navbar from './components/Navbar'
 import Hero from './components/Hero'
-import LinkedInProfileMaker from './components/LinkedInProfileMaker'
-import SectionErrorBoundary from './components/SectionErrorBoundary'
-import ConvertAnything from './components/ConvertAnything'
-import AnimatedGifMaker from './components/AnimatedGifMaker'
-import VectorTool from './components/VectorTool'
+import ToolSlot from './components/ToolSlot'
+import { requestConvertMode } from './utils/convertModeBus'
 import MadeByStrip from './components/MadeByStrip'
 import Footer from './components/Footer'
 import Shop from './components/Shop'
@@ -28,6 +25,12 @@ const CONTENT_PAGE_COMPONENTS = { pro: ProPage, terms: TermsPage, privacy: Priva
 // re-export from features.js) so the bundler sees a literal: with the flag off the import is
 // removed and no AI Studio chunk is built; with it on, AI Studio gets its own chunk.
 const StudioLab = __ENABLE_AI_STUDIO__ ? lazy(() => import('./components/StudioLab')) : null
+
+// Each tool is its own chunk and only runs in the browser (see ToolSlot).
+const LinkedInProfileMaker = lazy(() => import('./components/LinkedInProfileMaker'))
+const ConvertAnything = lazy(() => import('./components/ConvertAnything'))
+const VectorTool = lazy(() => import('./components/VectorTool'))
+const AnimatedGifMaker = lazy(() => import('./components/AnimatedGifMaker'))
 
 // Legacy anchor redirect map (trim.md Phase 2)
 const LEGACY_ANCHOR_MAP = {
@@ -76,9 +79,7 @@ function App({ path = '/' }) {
 
       window.history.replaceState(null, '', mapping.target)
       if (mapping.convertMode) {
-        window.dispatchEvent(new CustomEvent('rynell:convert-mode', {
-          detail: { mode: mapping.convertMode, compress: Boolean(mapping.compress) }
-        }))
+        requestConvertMode({ mode: mapping.convertMode, compress: Boolean(mapping.compress) })
       }
       window.setTimeout(() => {
         const dest = document.querySelector(mapping.target)
@@ -103,13 +104,18 @@ function App({ path = '/' }) {
     const mapped = LEGACY_ANCHOR_MAP[rawAnchor.toLowerCase()]
     const finalAnchor = mapped ? mapped.target : rawAnchor
 
+    // Sections live on the home page: from any other page, go there (legacy anchors still set Convert's mode).
+    if (!isHome) {
+      const modePage = { pdf: '/compress-pdf', data: '/json-to-csv' }[item.convertMode]
+      window.location.href = modePage || (item.compress ? '/compress-image' : `/${rawAnchor === '#top' ? '' : rawAnchor}`)
+      return
+    }
+
     if (mapped?.convertMode || item.convertMode) {
-      window.dispatchEvent(new CustomEvent('rynell:convert-mode', {
-        detail: {
-          mode: item.convertMode || mapped.convertMode,
-          compress: Boolean(item.compress || mapped?.compress)
-        }
-      }))
+      requestConvertMode({
+        mode: item.convertMode || mapped.convertMode,
+        compress: Boolean(item.compress || mapped?.compress)
+      })
     }
 
     window.setTimeout(() => {
@@ -204,25 +210,23 @@ function App({ path = '/' }) {
       {isHome && (
       <main id="main">
         <Hero />
-        <SectionErrorBoundary id="profile-pic" name="Profile Pic">
+        <ToolSlot id="profile-pic" name="Profile Pic">
           <LinkedInProfileMaker />
-        </SectionErrorBoundary>
+        </ToolSlot>
         {ENABLE_AI_STUDIO && (
-          <SectionErrorBoundary id="ai-studio" name="AI Studio">
-            <Suspense fallback={null}>
-              <StudioLab />
-            </Suspense>
-          </SectionErrorBoundary>
+          <ToolSlot id="ai-studio" name="AI Studio">
+            <StudioLab />
+          </ToolSlot>
         )}
-        <SectionErrorBoundary id="convert" name="Convert">
+        <ToolSlot id="convert" name="Convert">
           <ConvertAnything />
-        </SectionErrorBoundary>
-        <SectionErrorBoundary id="vector" name="Vector">
+        </ToolSlot>
+        <ToolSlot id="vector" name="Vector">
           <VectorTool />
-        </SectionErrorBoundary>
-        <SectionErrorBoundary id="gif" name="GIF Maker">
+        </ToolSlot>
+        <ToolSlot id="gif" name="GIF Maker">
           <AnimatedGifMaker />
-        </SectionErrorBoundary>
+        </ToolSlot>
         <MadeByStrip onContactClick={() => setIsContactOpen(true)} />
         {ENABLE_COMMERCE && (
           <Shop addToCart={addToCart} isArchiveOpen={isShopArchiveOpen} setIsArchiveOpen={setIsShopArchiveOpen} />

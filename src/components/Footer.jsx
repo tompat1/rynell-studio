@@ -48,7 +48,7 @@ const Footer = ({ onContactClick }) => {
               </a>
             )}
           </nav>
-          <p className="footer-copy">
+          <p className="footer-copy" suppressHydrationWarning>
             © {new Date().getFullYear()} Rynell Studio.{' '}
             <button type="button" className="footer-restore-pro" onClick={() => openPanel(isPro ? 'overview' : 'key')}>
               {isPro ? 'Pro active' : 'Restore Pro'}

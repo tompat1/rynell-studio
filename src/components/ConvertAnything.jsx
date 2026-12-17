@@ -18,6 +18,7 @@ import { triggerBlobDownload, stripFileExtension } from '../utils/downloadHelper
 
 import sampleSvgUrl from '../assets/lightning_bolt_sticker_vector.svg';
 import sampleJpgUrl from '../assets/studio_portrait.jpg';
+import { clearPendingConvertMode, peekPendingConvertMode } from '../utils/convertModeBus';
 
 // Primary image outputs (shown as main buttons)
 const PRIMARY_IMAGE_FORMATS = [
@@ -99,8 +100,10 @@ const escapeCsvValue = (value, separator) => {
   return stringValue;
 };
 
-const ConvertAnything = () => {
-  const [activeMode, setActiveMode] = useState('image'); // 'image' | 'pdf' | 'data'
+const ConvertAnything = ({ preset = null }) => {
+  // Start-up mode: a request made before this chunk loaded (old anchors), else the page's preset.
+  const [startup] = useState(() => peekPendingConvertMode() || preset || {});
+  const [activeMode, setActiveMode] = useState(['image', 'pdf', 'data'].includes(startup.mode) ? startup.mode : 'image'); // 'image' | 'pdf' | 'data'
   const [isDragging, setIsDragging] = useState(false);
   const [globalNotice, setGlobalNotice] = useState('Drop an image, SVG, PDF or JSON file to start.');
   const [errorNotice, setErrorNotice] = useState(null);
@@ -109,8 +112,8 @@ const ConvertAnything = () => {
   const [imgFile, setImgFile] = useState(null);
   const [imgSourceUrl, setImgSourceUrl] = useState(null);
   const [imgMeta, setImgMeta] = useState(null);
-  const [targetFormatId, setTargetFormatId] = useState('webp');
-  const [compressEnabled, setCompressEnabled] = useState(true);
+  const [targetFormatId, setTargetFormatId] = useState(startup.format || 'webp');
+  const [compressEnabled, setCompressEnabled] = useState(startup.compress ?? true);
   const [compressPresetId, setCompressPresetId] = useState('visually-lossless');
   const [imgQuality, setImgQuality] = useState(85);
   const [bgColor, setBgColor] = useState('transparent');
@@ -176,6 +179,8 @@ const ConvertAnything = () => {
     },
     [trackUrl]
   );
+
+  useEffect(() => clearPendingConvertMode(), []);
 
   // Listen for legacy anchor redirect events (#converter-tools, #image-compressor, #pdf-compressor, #json-lab)
   useEffect(() => {
