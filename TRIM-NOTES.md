@@ -106,3 +106,9 @@ Exported all removed agency/portfolio/editorial assets and copy to `/_moved-to-r
 - Added the same "Runs in your browser" badge as Convert (reuses the `convert-local-badge` class; the GIF section defines the same `--cv-green` values).
 - Removed the 1-hour purge timer itself. It only existed to back the vault claim, and it would otherwise wipe a user's frames after an hour with a "privacy window expired" message. Blob URLs are still released when the section unmounts and on "Clear all".
 - Hero subline left as "Everything runs right in your browser" — true for GIF Maker.
+
+## AI Studio (step 6)
+
+Not restored. `ENABLE_AI_STUDIO = false` in `src/config/features.js` keeps it off the page, the nav, the footer and search. Its code is still in the repo, unused: `src/components/StudioLab.jsx`, `QwenStudio.jsx`, `StudioModelSelector.jsx`, `BeforeAfterSlider.jsx`, `PricingTable.jsx`, plus the AI routes in `execution/cloudflare_worker.ts`.
+
+`src/App.jsx` still imports `StudioLab` statically. The component never renders, but the bundler keeps `StudioModelSelector`'s top-level `MODELS` data (model titles and placeholder copy, about 1 KB) in `dist/assets/index-*.js`. It is not visible on the page. Left as is per "leave it in place, unused" (see open questions).
