@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useCms } from '../contexts/CmsContext';
 import samplePortrait from '../assets/studio_portrait.jpg';
+import { createZipArchive } from '../utils/imageCompressor';
+import { triggerBlobDownload } from '../utils/downloadHelper';
 
 const OUTPUT_SIZE = 1080;
 const MAX_PHOTOS = 6;
@@ -1176,17 +1178,14 @@ const LinkedInProfileMaker = () => {
     setNotice('ALL FRAME & PHOTO SETTINGS RESET');
   };
 
-  const exportPlatformImage = useCallback(
+  const renderPlatformBlob = useCallback(
     async (platform = selectedPlatform) => {
-      if (!activePhoto) return;
+      if (!activePhoto) return null;
       const effectiveSrc = activePhoto.bgRemoved && activePhoto.cutoutSrc
         ? activePhoto.cutoutSrc
         : activePhoto.originalSrc;
       const img = await loadImageElement(effectiveSrc);
-      if (!img) {
-        setNotice('EXPORT FAILED // IMAGE NOT READY');
-        return;
-      }
+      if (!img) return null;
 
       const exportCanvas = document.createElement('canvas');
       renderFrameToCanvas(exportCanvas, img, {
@@ -1213,21 +1212,7 @@ const LinkedInProfileMaker = () => {
       });
 
       return new Promise((resolve) => {
-        exportCanvas.toBlob((blob) => {
-          if (!blob) {
-            setNotice('EXPORT FAILED // TRY AGAIN');
-            resolve(false);
-            return;
-          }
-          const objectUrl = URL.createObjectURL(blob);
-          const link = document.createElement('a');
-          link.href = objectUrl;
-          link.download = `rynell-${platform.id}-profile-${platform.size}x${platform.size}.png`;
-          link.click();
-          setTimeout(() => URL.revokeObjectURL(objectUrl), 1500);
-          setNotice(`${platform.name.toUpperCase()} OPTIMIZED ${platform.size}×${platform.size} PNG DOWNLOADED`);
-          resolve(true);
-        }, 'image/png');
+        exportCanvas.toBlob((blob) => resolve(blob || null), 'image/png');
       });
     },
     [
@@ -1246,17 +1231,49 @@ const LinkedInProfileMaker = () => {
     ]
   );
 
+  const exportPlatformImage = useCallback(
+    async (platform = selectedPlatform) => {
+      if (!activePhoto) return false;
+      const blob = await renderPlatformBlob(platform);
+      if (!blob) {
+        setNotice('EXPORT FAILED // IMAGE NOT READY');
+        return false;
+      }
+      triggerBlobDownload(blob, `rynell-${platform.id}-profile-${platform.size}x${platform.size}.png`);
+      setNotice(`${platform.name.toUpperCase()} OPTIMIZED ${platform.size}×${platform.size} PNG DOWNLOADED`);
+      return true;
+    },
+    [activePhoto, renderPlatformBlob, selectedPlatform]
+  );
+
   const downloadAllSocialsPack = async () => {
-    if (isExportingPack) return;
+    if (isExportingPack || !activePhoto) return;
     setIsExportingPack(true);
-    setNotice('GENERATING OPTIMIZED PNGS FOR ALL 10 SOCIAL PLATFORMS...');
-    for (let i = 0; i < SOCIAL_PLATFORMS.length; i++) {
-      const platform = SOCIAL_PLATFORMS[i];
-      await exportPlatformImage(platform);
-      await new Promise((r) => setTimeout(r, 140));
+    setNotice('PACKING ALL 10 SOCIAL PROFILE PNGS INTO A SINGLE ZIP...');
+    try {
+      const zipEntries = [];
+      for (let i = 0; i < SOCIAL_PLATFORMS.length; i++) {
+        const platform = SOCIAL_PLATFORMS[i];
+        const blob = await renderPlatformBlob(platform);
+        if (blob) {
+          zipEntries.push({
+            name: `rynell-${platform.id}-profile-${platform.size}x${platform.size}.png`,
+            blob
+          });
+        }
+      }
+      if (!zipEntries.length) {
+        setNotice('EXPORT FAILED // NO IMAGES READY');
+        return;
+      }
+      const zipBlob = await createZipArchive(zipEntries);
+      triggerBlobDownload(zipBlob, 'rynell-all-10-socials-1080x1080.zip');
+      setNotice(`ALL ${zipEntries.length} SOCIAL PROFILE PICTURES EXPORTED AS ZIP`);
+    } catch {
+      setNotice('ZIP EXPORT FAILED // TRY AGAIN');
+    } finally {
+      setIsExportingPack(false);
     }
-    setIsExportingPack(false);
-    setNotice('ALL 10 SOCIAL PROFILE PICTURES EXPORTED');
   };
 
   const handlePointerDown = (event) => {

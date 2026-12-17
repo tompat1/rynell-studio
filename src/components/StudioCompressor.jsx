@@ -7,6 +7,7 @@ import {
   createZipArchive, 
   MAX_COMPRESS_FILE_SIZE 
 } from '../utils/imageCompressor';
+import { triggerBlobDownload, stripFileExtension } from '../utils/downloadHelper';
 
 // Sample assets for 1-click test drive
 import sampleSvgUrl from '../assets/lightning_bolt_sticker_vector.svg';
@@ -391,27 +392,25 @@ const StudioCompressor = () => {
 
   // Download all as ZIP archive
   const handleDownloadZip = async () => {
-    const doneItems = filesQueue.filter(item => item.status === 'done' && item.result);
+    const doneItems = filesQueue.filter(item => item.status === 'done' && item.result?.blob);
     if (doneItems.length === 0) return;
 
     try {
+      const seenNames = new Map();
       const filesForZip = doneItems.map(item => {
-        const baseName = item.name.substring(0, item.name.lastIndexOf('.')) || item.name;
+        const baseName = stripFileExtension(item.name);
         const ext = item.result.formatExt;
+        const key = `${baseName}.${ext}`.toLowerCase();
+        const count = seenNames.get(key) || 0;
+        seenNames.set(key, count + 1);
         return {
-          name: `${baseName}_optimized.${ext}`,
+          name: count === 0 ? `${baseName}_optimized.${ext}` : `${baseName}_optimized_${count + 1}.${ext}`,
           blob: item.result.blob
         };
       });
 
       const zipBlob = await createZipArchive(filesForZip);
-      const zipUrl = registerUrl(URL.createObjectURL(zipBlob));
-      const a = document.createElement('a');
-      a.href = zipUrl;
-      a.download = `RYNELL_STUDIO_OPTIMIZED_IMAGES_${Date.now()}.zip`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
+      triggerBlobDownload(zipBlob, `RYNELL_STUDIO_OPTIMIZED_IMAGES_${Date.now()}.zip`);
     } catch (err) {
       console.error('ZIP generation error:', err);
       setErrorNotice('Failed to generate ZIP archive.');
@@ -770,7 +769,7 @@ const StudioCompressor = () => {
 
                 <a
                   href={activeItem.result.url}
-                  download={`${activeItem.name.substring(0, activeItem.name.lastIndexOf('.'))}_optimized.${activeItem.result.formatExt}`}
+                  download={`${stripFileExtension(activeItem.name)}_optimized.${activeItem.result.formatExt}`}
                   className="studio-btn-primary download-single-btn"
                 >
                   📥 DOWNLOAD
@@ -1348,7 +1347,7 @@ const StudioCompressor = () => {
                           {item.status === 'done' && item.result && (
                             <a
                               href={item.result.url}
-                              download={`${item.name.substring(0, item.name.lastIndexOf('.'))}_optimized.${item.result.formatExt}`}
+                              download={`${stripFileExtension(item.name)}_optimized.${item.result.formatExt}`}
                               className="mini-dl-btn"
                               title="Download Optimized File"
                             >

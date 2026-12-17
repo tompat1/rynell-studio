@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useCms } from '../contexts/CmsContext';
+import { triggerBlobDownload } from '../utils/downloadHelper';
 
 const SAMPLE_JSON = JSON.stringify([
   {
@@ -75,12 +76,7 @@ const JsonTransformer = () => {
   const handleDownload = () => {
     if (!result.csv) return;
     const blob = new Blob([result.csv], { type: 'text/csv;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = 'rynell-json-export.csv';
-    link.click();
-    URL.revokeObjectURL(url);
+    triggerBlobDownload(blob, 'rynell-json-export.csv');
     setNotice('CSV DOWNLOAD READY');
   };
 

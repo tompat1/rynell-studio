@@ -5,6 +5,7 @@ import PricingTable from './PricingTable';
 import heroClean from '../assets/hero_page_rynell_studio_clean.webp';
 import { useAuth } from '../contexts/AuthContext';
 import { useCms } from '../contexts/CmsContext';
+import { triggerBlobDownload, triggerUrlDownload } from '../utils/downloadHelper';
 import { traceRasterToSVG } from '../utils/vectorize';
 
 export const UPSCALE_PRESETS = [
@@ -1253,9 +1254,14 @@ const StudioLab = () => {
                           </div>
 
                           <div style={{ display: 'flex', gap: '0.5rem', marginTop: 'auto' }}>
-                            <a
-                              href={item.outputUrl}
-                              download={item.modelType === 'logo' ? `VECTORINE_${item.id}.svg` : `RYNELL_AI_${item.id}.png`}
+                            <button
+                              type="button"
+                              onClick={() =>
+                                triggerUrlDownload(
+                                  item.outputUrl,
+                                  item.modelType === 'logo' ? `VECTORINE_${item.id}.svg` : `RYNELL_AI_${item.id}.png`
+                                )
+                              }
                               style={{
                                 flex: 1,
                                 textAlign: 'center',
@@ -1266,12 +1272,12 @@ const StudioLab = () => {
                                 fontFamily: 'var(--font-heading)',
                                 fontSize: '0.8rem',
                                 padding: '0.6rem 0.4rem',
-                                textDecoration: 'none',
+                                cursor: 'pointer',
                                 letterSpacing: '0.5px'
                               }}
                             >
                               📥 DOWNLOAD
-                            </a>
+                            </button>
 
                             <button
                               type="button"
@@ -1371,7 +1377,6 @@ const StudioLab = () => {
                     className="vectorine-download-btn"
                     onClick={() => {
                       if (!outputUrl && !vectorMeta.svgString) return;
-                      const element = document.createElement('a');
                       let svgContent = vectorMeta.svgString;
                       if (!svgContent && outputUrl) {
                         try {
@@ -1381,11 +1386,7 @@ const StudioLab = () => {
                         }
                       }
                       const blob = new Blob([svgContent], { type: 'image/svg+xml' });
-                      element.href = URL.createObjectURL(blob);
-                      element.download = 'VECTORINE_GRAPHIC.svg';
-                      document.body.appendChild(element);
-                      element.click();
-                      document.body.removeChild(element);
+                      triggerBlobDownload(blob, 'VECTORINE_GRAPHIC.svg');
                     }}
                   >
                     📥 DOWNLOAD SVG
@@ -1935,7 +1936,6 @@ const StudioLab = () => {
                         type="button"
                         className="action-btn download-btn"
                         onClick={() => {
-                          const element = document.createElement('a');
                           let svgContent = vectorMeta.svgString;
                           if (!svgContent && outputUrl) {
                             try {
@@ -1945,11 +1945,7 @@ const StudioLab = () => {
                             }
                           }
                           const blob = new Blob([svgContent], { type: 'image/svg+xml' });
-                          element.href = URL.createObjectURL(blob);
-                          element.download = 'VECTORINE_GRAPHIC.svg';
-                          document.body.appendChild(element);
-                          element.click();
-                          document.body.removeChild(element);
+                          triggerBlobDownload(blob, 'VECTORINE_GRAPHIC.svg');
                         }}
                         style={{
                           padding: '10px',
@@ -2400,13 +2396,18 @@ const StudioLab = () => {
                   </button>
 
                   {status === 'SUCCESS' && (
-                    <a 
-                      href={outputUrl} 
-                      download={selectedModel === 'logo' ? 'VECTORINE_GRAPHIC.svg' : 'RYNELL_STUDIO_AI_ASSET.png'} 
+                    <button
+                      type="button"
+                      onClick={() =>
+                        triggerUrlDownload(
+                          outputUrl,
+                          selectedModel === 'logo' ? 'VECTORINE_GRAPHIC.svg' : 'RYNELL_STUDIO_AI_ASSET.png'
+                        )
+                      }
                       className="action-btn download-btn"
                     >
                       {selectedModel === 'logo' ? '📥 DOWNLOAD SVG VECTOR GRAPHIC' : '📥 DOWNLOAD GENERATED ASSET'}
-                    </a>
+                    </button>
                   )}
 
                   {status === 'SUCCESS' && selectedModel === 'logo' && (

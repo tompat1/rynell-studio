@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import BeforeAfterSlider from './BeforeAfterSlider';
 import heroClean from '../assets/hero_page_rynell_studio_clean.webp';
+import { triggerUrlDownload } from '../utils/downloadHelper';
 
 export const QWEN_USE_CASES = [
   {
@@ -358,9 +359,13 @@ const QwenStudio = () => {
 
             {outputUrl && (
               <div className="result-action-bar">
-                <a href={outputUrl} download="qwen-edited-asset.png" className="download-result-btn">
+                <button
+                  type="button"
+                  onClick={() => triggerUrlDownload(outputUrl, 'qwen-edited-asset.png')}
+                  className="download-result-btn"
+                >
                   ⬇ DOWNLOAD ULTRA-HIGH RES RESULT
-                </a>
+                </button>
               </div>
             )}
           </div>
