@@ -6,6 +6,7 @@ import LinkedInProfileMaker from './components/LinkedInProfileMaker'
 import SectionErrorBoundary from './components/SectionErrorBoundary'
 import ConvertAnything from './components/ConvertAnything'
 import AnimatedGifMaker from './components/AnimatedGifMaker'
+import VectorTool from './components/VectorTool'
 import MadeByStrip from './components/MadeByStrip'
 import Footer from './components/Footer'
 import Shop from './components/Shop'
@@ -31,6 +32,7 @@ const LEGACY_ANCHOR_MAP = {
   '#pdf-compressor': { target: '#convert', convertMode: 'pdf' },
   '#json-lab': { target: '#convert', convertMode: 'data' },
   '#gif-maker': { target: '#gif' },
+  '#vectorine': { target: '#vector' },
   '#collections': { target: '#made-by' },
   '#shop': { target: '#made-by' },
   '#ads': { target: '#made-by' },
@@ -198,6 +200,9 @@ function App() {
         )}
         <SectionErrorBoundary id="convert" name="Convert">
           <ConvertAnything />
+        </SectionErrorBoundary>
+        <SectionErrorBoundary id="vector" name="Vector">
+          <VectorTool />
         </SectionErrorBoundary>
         <SectionErrorBoundary id="gif" name="GIF Maker">
           <AnimatedGifMaker />

@@ -14,7 +14,7 @@ const searchableText = (item) => normalize([
 
 const rankResults = (query) => {
   const cleanQuery = normalize(query);
-  if (!cleanQuery) return TOOL_SEARCH_DATA.filter((item) => ['converter-image-to-favicon', 'tool-optimizer', 'tool-gif', 'converter-svg-to-webp', 'ai-upscale', 'tool-json'].includes(item.id));
+  if (!cleanQuery) return TOOL_SEARCH_DATA.filter((item) => ['converter-image-to-favicon', 'tool-optimizer', 'tool-vector', 'tool-gif', 'converter-svg-to-webp', 'ai-upscale', 'tool-json'].includes(item.id));
   const terms = cleanQuery.split(' ').filter(Boolean);
 
   return SEARCH_DATA
