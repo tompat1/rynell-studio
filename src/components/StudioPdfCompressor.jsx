@@ -482,7 +482,7 @@ const StudioPdfCompressor = () => {
             <div className="pdf-controls-panel">
               {/* Dropzone */}
               <div
-                className={`pdf-dropzone ${isDragging ? 'active' : ''}`}
+                className={`pdf-dropzone ${isDragging ? 'active' : ''} ${filesQueue.length === 0 ? 'is-empty' : ''}`}
                 role="button"
                 tabIndex={0}
                 onClick={() => fileInputRef.current?.click()}
@@ -1134,6 +1134,7 @@ const StudioPdfCompressor = () => {
 
         /* Dropzone */
         .pdf-dropzone {
+          position: relative;
           display: grid;
           grid-template-columns: auto 1fr auto;
           align-items: center;
@@ -1142,7 +1143,35 @@ const StudioPdfCompressor = () => {
           border: 2px dashed var(--pdf-border);
           background: var(--pdf-surface-soft);
           cursor: pointer;
-          transition: border-color .18s ease, transform .18s ease;
+          transition: border-color .18s ease, transform .18s ease, box-shadow .18s ease, background .18s ease;
+        }
+        .pdf-dropzone.is-empty {
+          border-color: var(--primary-orange);
+          animation: pdfDropzoneFlash 1.6s ease-in-out infinite;
+        }
+        .pdf-dropzone.is-empty:hover,
+        .pdf-dropzone.is-empty:focus-visible {
+          animation-play-state: paused;
+          box-shadow: 0 0 0 3px rgba(255, 106, 0, 0.35), inset 0 0 22px rgba(255, 106, 0, 0.16);
+        }
+        @keyframes pdfDropzoneFlash {
+          0%, 100% {
+            border-color: rgba(255, 106, 0, 0.45);
+            background: var(--pdf-surface-soft);
+            box-shadow: 0 0 0 0 rgba(255, 106, 0, 0), inset 0 0 0 rgba(255, 106, 0, 0);
+          }
+          50% {
+            border-color: var(--primary-orange);
+            background: color-mix(in srgb, var(--primary-orange) 14%, var(--pdf-surface-soft));
+            box-shadow: 0 0 18px rgba(255, 106, 0, 0.55), inset 0 0 18px rgba(255, 106, 0, 0.18);
+          }
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .pdf-dropzone.is-empty {
+            animation: none;
+            border-color: var(--primary-orange);
+            box-shadow: 0 0 0 2px rgba(255, 106, 0, 0.25);
+          }
         }
         .pdf-dropzone:hover, .pdf-dropzone:focus-visible, .pdf-dropzone.active {
           border-color: var(--primary-orange);
