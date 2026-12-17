@@ -4,7 +4,7 @@
  * and compressed SVGZ.
  */
 
-import { traceRasterToSVG } from './vectorize.js';
+import { sharpPresets, defaultSharpSettings, sharpTraceDataUrl } from './sharpTrace.js';
 import { encodeImageDataToGif } from './gifEncoder.js';
 import { encodeToJxlBlob } from './jxlEncoder.js';
 import { encodeCanvasToApng } from './apngEncoder.js';
@@ -411,9 +411,7 @@ export async function executeConversion({
     scale = 2,
     quality = 0.92,
     bgColor = 'transparent',
-    vectorPreset = 'flat',
-    vectorColors = 8,
-    vectorDetail = 0.3
+    vectorPreset = 'flat'
   } = options;
 
   let resultBlob;
@@ -459,15 +457,13 @@ export async function executeConversion({
   }
   // Branch D: Raster to SVG (PNG->SVG, JPG->SVG, WebP->SVG, AVIF->SVG, GIF->SVG)
   else if (tool.direction === 'raster-to-svg') {
-    const traceResult = await traceRasterToSVG(sourceUrl, {
-      preset: vectorPreset,
-      numberOfColors: vectorColors,
-      detail: vectorDetail,
-      engineMode: 'sharp'
-    });
+    // Sharp trace (the Vector section's default engine): one smooth path per colour.
+    // Convert's style chips (flat, detailed, poster, lineart, bw) are all Sharp presets.
+    const sharpSettings = sharpPresets.find((p) => p.id === vectorPreset)?.settings || defaultSharpSettings;
+    const svgString = await sharpTraceDataUrl(sourceUrl, sharpSettings);
 
-    resultText = traceResult.svgString;
-    resultBlob = new Blob([traceResult.svgString], { type: 'image/svg+xml' });
+    resultText = svgString;
+    resultBlob = new Blob([svgString], { type: 'image/svg+xml' });
     resultUrl = URL.createObjectURL(resultBlob);
     
     // Quick dimension read
