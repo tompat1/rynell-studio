@@ -15,6 +15,7 @@ const Footer = ({ onContactClick }) => {
             <a href="#profile-pic">Profile Pic</a>
             {ENABLE_AI_STUDIO && <a href="#ai-studio">AI Studio</a>}
             <a href="#convert">Convert</a>
+            <a href="#vector">Vector</a>
             <a href="#gif">GIF Maker</a>
             <a href="https://rynell.org" target="_blank" rel="noopener noreferrer" className="footer-ext">
               rynell.org ↗

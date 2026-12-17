@@ -9,6 +9,7 @@ const FIXED_NAV_ITEMS = [
   { id: 'profile-pic', name: 'Profile Pic', link: '#profile-pic', image: aboutImg },
   ...(ENABLE_AI_STUDIO ? [{ id: 'ai-studio', name: 'AI Studio', link: '#ai-studio', image: boltSvg }] : []),
   { id: 'convert', name: 'Convert', link: '#convert', image: boltSvg },
+  { id: 'vector', name: 'Vector', link: '#vector', image: boltSvg },
   { id: 'gif', name: 'GIF Maker', link: '#gif', image: boltSvg },
   { id: 'made-by', name: 'About', link: '#made-by', image: aboutImg }
 ];

@@ -52,7 +52,7 @@ const Hero = () => {
           <p className="hero-description">
             {ENABLE_AI_STUDIO
               ? 'Make a profile picture that stands out, generate images, and convert or compress files. Most of it runs right in your browser, with no sign-up.'
-              : 'Make a profile picture that stands out, convert or compress files, and build animated GIFs. Everything runs right in your browser, with no sign-up.'}
+              : 'Make a profile picture that stands out, convert or compress files, turn logos into vectors and build animated GIFs. Everything runs right in your browser, with no sign-up.'}
           </p>
 
           <div className="hero-cta-row">

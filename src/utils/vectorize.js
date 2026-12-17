@@ -66,11 +66,35 @@ export const traceRasterToSVG = (imageSrc, customConfig = {}) => {
         }
         ctx.drawImage(img, 0, 0, scaleW, scaleH);
 
-        // Optional grayscale or high-contrast B&W canvas pre-processing
+        // Snap every pixel to fully opaque or fully transparent. Semi-transparent
+        // anti-aliased edges otherwise take palette slots of their own and pull
+        // the real colours off (an orange logo on transparency traced as brown).
+        {
+          const alphaData = ctx.getImageData(0, 0, scaleW, scaleH);
+          const a = alphaData.data;
+          let changed = false;
+          for (let i = 3; i < a.length; i += 4) {
+            if (a[i] === 255) continue;
+            changed = true;
+            if (a[i] < 128) {
+              a[i - 3] = 0;
+              a[i - 2] = 0;
+              a[i - 1] = 0;
+              a[i] = 0;
+            } else {
+              a[i] = 255;
+            }
+          }
+          if (changed) ctx.putImageData(alphaData, 0, 0);
+        }
+
+        // Optional grayscale or high-contrast B&W canvas pre-processing.
+        // Transparent pixels are left alone so the background stays transparent.
         if (isGrayscale || isPureBW || preset === 'bw' || preset === 'grayscale') {
           const imgDataPre = ctx.getImageData(0, 0, scaleW, scaleH);
           const d = imgDataPre.data;
           for (let i = 0; i < d.length; i += 4) {
+            if (d[i + 3] === 0) continue;
             const avg = (d[i] * 0.299 + d[i + 1] * 0.587 + d[i + 2] * 0.114);
             if (isPureBW || preset === 'bw') {
               const bw = avg > 128 ? 255 : 0;
@@ -116,6 +140,19 @@ export const traceRasterToSVG = (imageSrc, customConfig = {}) => {
           blurdelta: noiseCleanup
         };
 
+        // Black & white pixels are already exactly transparent, black or white, so give the
+        // tracer that palette. Clustering two colours over three values merges transparent
+        // with black and leaves the black shapes semi-transparent.
+        if (isPureBW || preset === 'bw') {
+          options.pal = [
+            { r: 0, g: 0, b: 0, a: 0 },
+            { r: 0, g: 0, b: 0, a: 255 },
+            { r: 255, g: 255, b: 255, a: 255 }
+          ];
+          options.numberofcolors = options.pal.length;
+          options.colorquantcycles = 1;
+        }
+
         if (engineMode === 'sharp') {
           options.ltres = Math.min(detail, 0.2);
           options.qtres = Math.min(detail, 0.2);
@@ -137,10 +174,16 @@ export const traceRasterToSVG = (imageSrc, customConfig = {}) => {
         }
 
         // Execute vector tracing
-        const svgString = ImageTracer.imagedataToSVG(imgData, options);
+        let svgString = ImageTracer.imagedataToSVG(imgData, options);
 
         if (!svgString || typeof svgString !== 'string') {
           throw new Error("Failed to generate SVG vector paths.");
+        }
+
+        // The tracer writes only width and height. Add a viewBox so the SVG
+        // scales with its box when it is resized in a browser or design tool.
+        if (!/<svg[^>]*\sviewBox=/i.test(svgString)) {
+          svgString = svgString.replace(/<svg\b/i, `<svg viewBox="0 0 ${scaleW} ${scaleH}"`);
         }
 
         // Count <path elements in the generated SVG

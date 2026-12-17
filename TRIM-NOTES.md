@@ -225,3 +225,11 @@ Settles open question 4. `src/App.jsx` no longer imports `StudioLab` statically.
 - ESLint knows the global (`eslint.config.js`). `npm run lint` passes.
 - **Flag off (default):** `dist/` has no `StudioLab` chunk and no AI Studio text. `index-*.js` is 584.96 kB (was 585.58 kB). The page loads only `index-*.js`, `#ai-studio` redirects to `#profile-pic`, and there are zero console errors. The dev server works the same way.
 - **Flag on (`ENABLE_AI_STUDIO=true`, scratch build):** `StudioLab-*.js` is built and fetched on load, and AI Studio renders with its nav link. Zero console errors.
+
+## Vector section (standalone vector tool)
+
+A new `#vector` section between Convert and GIF Maker brings back vector tracing on its own, without AI Studio. It runs entirely in the browser. Nav, footer, search (`vector`, `vectorize`, `png to svg`…) and the hero copy link to it; the old `#vectorine` anchor redirects there.
+
+- `src/components/VectorTool.jsx`: the section. Two engines, Sharp trace (default) and Classic; six styles; per-engine fine-tune sliders; Auto-pick (traces with both, scores each against the source, keeps the winner); Vector / Compare / Original / SVG code views; zoom 50–400% with drag-to-pan; C flips engines in Compare; a colour panel to recolour or remove each colour layer; editable SVG code with a restore; copy SVG, download SVG, download PNG (2048 px).
+- `src/utils/sharpTrace.js` and `src/utils/scoreSvg.js`: ported unchanged (types removed) from Vectorine (`~/proj/vectorine/src/lib`, live at vectorine.rynell.org). Sharp trace gives one smooth path per colour: the sample bolt traces to 5 paths and 47 KB, against about 1,100 paths and 260 KB with Classic.
+- `src/utils/vectorize.js` (Classic, also used by Convert's "SVG (trace)" output): adds a `viewBox` so traced SVGs scale; snaps semi-transparent pixels to opaque or transparent, which stopped an orange logo on transparency tracing as brown; Black & white uses a fixed transparent/black/white palette, so black shapes are no longer 28% opaque.
