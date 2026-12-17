@@ -366,3 +366,16 @@ Plus `/pro`, `/terms`, `/privacy` and `/refunds` (A5).
 - **Tool header on tool pages:** each tool's own home-page header (its big H2 and badge) is hidden there, so the page keeps one H1. Placeholders reserve each tool's measured height so nothing jumps when it mounts.
 - **"Send to Convert":** GIF Maker hides the button on `/gif-maker`, because Convert isn't on that page.
 - **Home anchors:** all old home anchors still work (B1).
+
+## B3. Copy rules
+
+- **True claims only:** audited the visible copy of the hero, the four tools, footer, nav and About strip for claims.
+  - "Runs in your browser" (Convert, Vector, GIF Maker badges; Profile Pic kicker), "Your photos never leave this device" and the footer's "your files never leave your device" are all true: no tool sends files anywhere. Pro sends only the license key, and the copy says so.
+  - Removed "AI" from Profile Pic's background removal (B2). It's edge-colour sampling.
+  - Profile Pic no longer says "Upload" for adding photos (subtitle, add-photo button, its tooltip and two screen-reader labels), because nothing is uploaded. Pass 2 did the same in GIF Maker.
+  - The "AI workflows" / "AI creative tooling" text in the phone mock-ups is sample bio text for the preview, not a claim about the tool.
+- **Tone:**
+  - New pages are written for the person's task first ("Got a logo only as a PNG?"). Keywords appear naturally in the title, H1 and first line, without stuffing.
+  - Headings keep the brand voice (Bebas caps via CSS); body copy is sentence case.
+  - UI labels inside the tools stay in their existing caps style.
+- **Home H1:** "FREE CREATIVE TOOLS. LOUD BY DESIGN." stays. The keyword-led line is the home `<title>`, and each tool now has a keyword H1 on its own page.

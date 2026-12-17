@@ -1417,7 +1417,7 @@ const LinkedInProfileMaker = ({ initialPreset = null }) => {
               MAKE YOUR PROFILE HIT HARDER.
             </h2>
             <p className="profile-maker-subtitle">
-              Upload a portrait, add a badge, and export the right size for 10 apps. Your photo never leaves your browser.
+              Add a portrait and a badge, then export the right size for 10 apps. Your photo never leaves your browser.
             </p>
           </div>
           <div className="profile-local-stamp">100%<br />LOCAL</div>
@@ -1449,7 +1449,7 @@ const LinkedInProfileMaker = ({ initialPreset = null }) => {
 
               {/* Multi-Photo Upload Slot Bar */}
               <div className="profile-slots-bar">
-                <div className="profile-slots-list" role="list" aria-label="Uploaded photos">
+                <div className="profile-slots-list" role="list" aria-label="Your photos">
                   {photos.map((photo, index) => {
                     const isSelected = photo.id === activePhoto?.id;
                     const thumb = renderedThumbs[photo.id] || photo.originalSrc;
@@ -1491,7 +1491,7 @@ const LinkedInProfileMaker = ({ initialPreset = null }) => {
                       type="button"
                       className="profile-slot-add"
                       onClick={() => fileInputRef.current?.click()}
-                      title="Upload another portrait to compare"
+                      title="Add another portrait to compare"
                       aria-label="Add another photo"
                     >
                       <span>+</span>
@@ -1512,7 +1512,7 @@ const LinkedInProfileMaker = ({ initialPreset = null }) => {
                   onKeyDown={(event) => {
                     if (event.key === 'Enter' || event.key === ' ') fileInputRef.current?.click();
                   }}
-                  aria-label="Upload portrait images"
+                  aria-label="Add portrait images"
                 >
                   <input
                     ref={fileInputRef}
@@ -1528,7 +1528,7 @@ const LinkedInProfileMaker = ({ initialPreset = null }) => {
                   <span className="profile-upload-icon">↥</span>
                   <span>
                     <strong>ADD / COMPARE PORTRAITS</strong>
-                    <small>Upload up to {MAX_PHOTOS} photos to compare</small>
+                    <small>Add up to {MAX_PHOTOS} photos to compare</small>
                   </span>
                   <span className="profile-upload-action">ADD PHOTO</span>
                 </div>
