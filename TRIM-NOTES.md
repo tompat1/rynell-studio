@@ -196,4 +196,13 @@ Settles open question 3. The bolt SVGs have no fixed pixel size, so "Fit source"
 
 **Verified:** Pulse bolt → "Square 600×600" active, 600×600 GIF with 4 frames. Studio portrait → "Fit source", 681×1024. Studio brand → "Fit source", 1024×1024. Users can still pick any size after loading.
 
-**Note:** frames 2–4 scale the bolt up (1.08×, 1.22×, 1.02×) for the surge effect, so the bolt runs off the top and bottom, heavily on frame 3. That is unchanged from before (the 122×150 output cropped the same way) and was left as designed.
+~~**Note:** frames 2–4 ran off the top and bottom.~~ Fixed, see "Pulse bolt stays in frame" below.
+
+## Pulse bolt stays in frame (after Pass 2)
+
+The bolt was cropped in two places:
+
+1. **Inside the SVGs.** `src/assets/pulse_bolt_frame{1..4}.svg` already draw the pulse (bolt group at 0.91 / 1.10 / 1.24 / 1.02, rings up to rx 610 / ry 670), and that art overflowed the files' own `viewBox="0 0 1122 1376"`. The browser clipped it before GIF Maker drew it, which left straight cut edges. All four now use `viewBox="-159 -112 1440 1600"`: same centre (561, 688), covering the largest measured extent (frame 3: ±699 × ±778 units, glow included) plus a 20-unit margin. The artwork itself is unchanged, and the shared box keeps the frames aligned. These SVGs are used only by this demo.
+2. **On top of that, the preset zoomed in again** (0.95 / 1.08 / 1.22 / 1.02). Since the pulse lives in the art, the preset now uses one scale, `0.95`, for every frame, and keeps the tilts (0°, −4°, 4°, −1°).
+
+**Verified** on the generated 600×600 GIF: all four frames are fully inside the canvas, with no cut edges. The smallest clearance is 19 px (frame 2, top). The pulse runs from the small frame 1 bolt to the large frame 3 bolt (about +36%), as drawn in the art. The other demos are unaffected.
