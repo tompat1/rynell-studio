@@ -2438,6 +2438,7 @@ const LinkedInProfileMaker = () => {
         .profile-local-stamp { padding: 1rem 1.15rem .85rem; border: 3px solid var(--primary-orange); color: var(--primary-orange); box-shadow: 6px 6px 0 var(--secondary-blue); font: 2rem/.8 var(--font-heading); letter-spacing: 1px; text-align: center; transform: rotate(4deg); }
         .profile-workbench { border: 3px solid var(--studio-text); background: var(--studio-surface); color: var(--studio-text); box-shadow: 12px 12px 0 var(--primary-orange); }
         .profile-workbench-bar, .profile-panel-heading, .profile-export-bar { display: flex; align-items: center; gap: .7rem; font: .82rem/1 var(--font-heading); letter-spacing: 1.6px; }
+        .profile-workbench-bar > span:not(.profile-status-dot), .profile-notice, .profile-privacy-note { font: 500 .82rem/1.3 var(--font-body); letter-spacing: normal; }
         .profile-workbench-bar { min-height: 48px; padding: .8rem 1.1rem; border-bottom: 2px solid var(--studio-border); background: var(--studio-surface-raised); }
         .profile-status-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--studio-accent-green); box-shadow: 0 0 0 4px color-mix(in srgb, var(--studio-accent-green) 18%, transparent); }
         .profile-workbench-meta { margin-left: auto; color: var(--studio-text-muted); }
