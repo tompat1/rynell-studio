@@ -16,6 +16,7 @@ import AccountDrawer from './components/AccountDrawer'
 import DetailView from './components/DetailView'
 import CheckoutDrawer from './components/CheckoutDrawer'
 import ContactDrawer from './components/ContactDrawer'
+import ProDialog from './pro/ProDialog'
 
 // AI Studio is loaded on demand. This line reads the build-time constant directly (not the
 // re-export from features.js) so the bundler sees a literal: with the flag off the import is
@@ -233,6 +234,7 @@ function App() {
       {ENABLE_COMMERCE && (
         <CheckoutDrawer isOpen={isCheckoutOpen} setIsOpen={setIsCheckoutOpen} cart={cart} clearCart={clearCart} />
       )}
+      <ProDialog />
       <DetailView 
         item={activeDetailView} 
         onClose={() => setActiveDetailView(null)} 

@@ -1,7 +1,9 @@
 import boltSvg from '../assets/lightning_bolt_sticker_vector.svg';
 import { ENABLE_AI_STUDIO } from '../config/features';
+import { usePro } from '../pro/ProContext';
 
 const Footer = ({ onContactClick }) => {
+  const { isPro, openPanel } = usePro();
   return (
     <footer className="global-footer">
       <div className="container footer-container">
@@ -34,11 +36,27 @@ const Footer = ({ onContactClick }) => {
               ? 'Most tools run locally in your browser; files you upload to AI Studio are processed on our servers.'
               : 'All tools run locally in your browser — your files never leave your device.'}
           </p>
-          <p className="footer-copy">© {new Date().getFullYear()} Rynell Studio.</p>
+          <p className="footer-copy">
+            © {new Date().getFullYear()} Rynell Studio.{' '}
+            <button type="button" className="footer-restore-pro" onClick={() => openPanel(isPro ? 'overview' : 'key')}>
+              {isPro ? 'Pro active' : 'Restore Pro'}
+            </button>
+          </p>
         </div>
       </div>
 
       <style>{`
+        .footer-restore-pro {
+          margin-left: 0.35rem;
+          padding: 0;
+          border: 0;
+          background: none;
+          color: inherit;
+          font: inherit;
+          text-decoration: underline;
+          cursor: pointer;
+        }
+        .footer-restore-pro:hover { color: var(--primary-orange); }
         .global-footer {
           background-color: var(--bg-secondary);
           color: var(--text-primary);

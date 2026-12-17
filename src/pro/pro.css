@@ -1,0 +1,100 @@
+/* Rynell Studio Pro: badge, panel and key form. Studio style: hard edges, orange, offset shadows. */
+.pro-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.05rem 0.4rem;
+  border: 2px solid #000;
+  background: var(--primary-orange);
+  color: #000;
+  font: 400 0.8rem/1.2 var(--font-heading);
+  letter-spacing: 1.5px;
+  box-shadow: 2px 2px 0 var(--secondary-blue);
+  transform: skewX(-8deg);
+  vertical-align: middle;
+}
+.pro-badge.large { font-size: 1.4rem; padding: 0.1rem 0.6rem; box-shadow: 3px 3px 0 var(--secondary-blue); }
+
+.pro-dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 2100;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: rgba(0, 0, 0, 0.65);
+  backdrop-filter: blur(4px);
+}
+.pro-dialog {
+  width: min(560px, 100%);
+  max-height: calc(100vh - 2rem);
+  overflow-y: auto;
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  border: 3px solid var(--text-primary);
+  box-shadow: 10px 10px 0 var(--primary-orange);
+}
+.pro-dialog-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding: 1.1rem 1.4rem;
+  border-bottom: 2px solid var(--border-color);
+}
+.pro-dialog-head h2 { margin: 0; font: 400 2rem/1 var(--font-heading); letter-spacing: 1px; }
+.pro-dialog-close {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--border-color);
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 1.2rem;
+  cursor: pointer;
+}
+.pro-dialog-close:hover { border-color: var(--primary-orange); color: var(--primary-orange); }
+.pro-dialog-body { padding: 1.3rem 1.4rem 1.6rem; display: flex; flex-direction: column; gap: 1rem; }
+.pro-lead, .pro-free-note, .pro-callout, .pro-status { margin: 0; font-family: var(--font-body); line-height: 1.55; }
+.pro-callout { padding: 0.6rem 0.8rem; border-left: 4px solid var(--primary-orange); background: color-mix(in srgb, var(--primary-orange) 10%, transparent); }
+.pro-free-note { color: var(--text-secondary); font-size: 0.88rem; }
+.pro-status { display: flex; align-items: center; gap: 0.5rem; font-weight: 700; color: #00C46A; }
+.pro-feature-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.55rem; }
+.pro-feature-list li { display: grid; gap: 0.1rem; padding: 0.6rem 0.75rem; border: 1px solid var(--border-color); font-family: var(--font-body); }
+.pro-feature-list strong { font-size: 0.95rem; }
+.pro-feature-list span { font-size: 0.84rem; color: var(--text-secondary); line-height: 1.45; }
+.pro-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.pro-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0.6rem 1.1rem;
+  font: 700 0.9rem var(--font-body);
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.pro-btn.primary { border: 2px solid #000; background: var(--primary-orange); color: #000; box-shadow: 4px 4px 0 var(--secondary-blue); }
+.pro-btn.primary:hover:not(:disabled) { transform: translate(-2px, -2px); box-shadow: 6px 6px 0 var(--secondary-blue); }
+.pro-btn.ghost { border: 2px solid var(--border-color); background: transparent; color: var(--text-primary); }
+.pro-btn.ghost:hover { border-color: var(--primary-orange); color: var(--primary-orange); }
+.pro-btn:disabled { opacity: 0.55; cursor: not-allowed; box-shadow: none; }
+.pro-key-section { padding-top: 1rem; border-top: 2px solid var(--border-color); }
+.pro-key-section h3 { margin: 0 0 0.6rem; font: 400 1.4rem var(--font-heading); letter-spacing: 1px; }
+.pro-key-form { display: flex; flex-direction: column; gap: 0.45rem; font-family: var(--font-body); }
+.pro-key-form label { font-weight: 700; font-size: 0.85rem; }
+.pro-key-row { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.pro-key-row input {
+  flex: 1 1 240px;
+  min-height: 44px;
+  padding: 0.6rem 0.8rem;
+  border: 2px solid var(--border-color);
+  background: transparent;
+  color: var(--text-primary);
+  font: 0.9rem ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+.pro-key-row input:focus { outline: none; border-color: var(--primary-orange); box-shadow: 3px 3px 0 var(--primary-orange); }
+.pro-key-error { margin: 0; padding: 0.55rem 0.75rem; border: 2px solid #FF4D4F; background: rgba(255, 77, 79, 0.12); color: #FF7875; font-weight: 600; font-size: 0.86rem; }
+.pro-key-help { margin: 0; font-size: 0.8rem; color: var(--text-secondary); line-height: 1.45; }
+.pro-remove { display: flex; flex-direction: column; gap: 0.4rem; align-items: flex-start; }

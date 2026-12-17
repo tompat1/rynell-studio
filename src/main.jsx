@@ -5,13 +5,16 @@ import App from './App.jsx'
 import { AudioProvider } from './contexts/AudioContext.jsx'
 import { AuthProvider } from './contexts/AuthContext.jsx'
 import { CmsProvider } from './contexts/CmsContext.jsx'
+import { ProProvider } from './pro/ProContext.jsx'
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <AuthProvider>
       <CmsProvider>
         <AudioProvider>
-          <App />
+          <ProProvider>
+            <App />
+          </ProProvider>
         </AudioProvider>
       </CmsProvider>
     </AuthProvider>
