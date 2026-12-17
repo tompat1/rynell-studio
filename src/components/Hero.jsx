@@ -59,8 +59,8 @@ const Hero = () => {
             <a href="#profile-pic" className="hero-cta-primary">
               Make a profile pic
             </a>
-            <a href={ENABLE_AI_STUDIO ? "#ai-studio" : "#convert"} className="hero-cta-secondary">
-              See all tools
+            <a href="#convert" className="hero-cta-secondary">
+              Convert a file
             </a>
           </div>
         </div>
