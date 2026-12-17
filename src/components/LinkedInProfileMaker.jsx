@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useCms } from '../contexts/CmsContext';
 import samplePortrait from '../assets/studio_portrait.jpg';
 import { createZipArchive } from '../utils/imageCompressor';
 import { triggerBlobDownload } from '../utils/downloadHelper';
@@ -771,7 +770,6 @@ const renderFrameToCanvas = (canvas, imageElement, config) => {
 };
 
 const LinkedInProfileMaker = () => {
-  const { t, isLiveEditMode, handleLiveEditClick } = useCms();
   const canvasRef = useRef(null);
   const fileInputRef = useRef(null);
   const imageCacheRef = useRef(new Map());
@@ -1306,31 +1304,17 @@ const LinkedInProfileMaker = () => {
 
   return (
     <section id="profile-pic" className="profile-maker-section bg-halftone">
-      <div
-        className={`section-label ${isLiveEditMode ? 'cms-editable-target' : ''}`}
-        onClick={(event) => handleLiveEditClick(event, 'studioTools.profileMaker.sectionLabel')}
-      >
-        {t('studioTools.profileMaker.sectionLabel', 'PROFILE PHOTO LAB')}
-      </div>
+      <div className="section-label">PROFILE PIC</div>
 
       <div className="container profile-maker-container">
         <header className="profile-maker-header">
           <div>
-            <div className="profile-kicker"><span /> FREE CREATOR TOOL // 10 SOCIAL PLATFORMS // NO SIGN-UP</div>
-            <h2
-              className={`profile-maker-title ${isLiveEditMode ? 'cms-editable-target' : ''}`}
-              onClick={(event) => handleLiveEditClick(event, 'studioTools.profileMaker.title')}
-            >
-              {t('studioTools.profileMaker.title', 'MAKE YOUR PROFILE PICTURE HIT HARDER.')}
+            <div className="profile-kicker"><span /> Free tool · 10 social apps · Runs in your browser</div>
+            <h2 className="profile-maker-title">
+              MAKE YOUR PROFILE HIT HARDER.
             </h2>
-            <p
-              className={`profile-maker-subtitle ${isLiveEditMode ? 'cms-editable-target' : ''}`}
-              onClick={(event) => handleLiveEditClick(event, 'studioTools.profileMaker.subDescription')}
-            >
-              {t(
-                'studioTools.profileMaker.subDescription',
-                'Upload multiple portraits, remove backgrounds locally, test Arc, Ring, Badge & Gradient frames, and export optimized avatars for LinkedIn, Instagram, TikTok, Slack, Facebook, X, Threads, Discord, WhatsApp, and YouTube.'
-              )}
+            <p className="profile-maker-subtitle">
+              Upload a portrait, add a badge, and export the right size for 10 apps. Your photo never leaves your browser.
             </p>
           </div>
           <div className="profile-local-stamp">100%<br />LOCAL</div>

@@ -1,5 +1,4 @@
 import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
-import { useCms } from '../contexts/CmsContext';
 import { encodeFramesToAnimatedGif } from '../utils/gifEncoder';
 import { extractArchive } from '../utils/archiveExtractor';
 import { BG_COLOR_MAP, DEMO_SEQUENCES, getDefaultFrames } from '../utils/gifSequencePresets';
@@ -30,7 +29,6 @@ const STANDARD_CANVAS_PRESETS = [
 ];
 
 const AnimatedGifMaker = () => {
-  const { t, isLiveEditMode, isCmsAdmin, openCms } = useCms();
   // Frame sequence state
   const [frames, setFrames] = useState(getDefaultFrames);
   const [globalDelayMs, setGlobalDelayMs] = useState(250);
@@ -797,18 +795,11 @@ const AnimatedGifMaker = () => {
       <div className="gif-maker-container">
         
         {/* Section Header */}
-        <div 
-          className={`gif-header-row ${isLiveEditMode && isCmsAdmin ? 'cms-editable-target' : ''}`}
-          onClick={() => isLiveEditMode && isCmsAdmin && openCms('studioTools')}
-        >
-          <div className="section-label">
-            {t('studioTools.gifMaker.sectionLabel', 'ANIMATED GIF MAKER // STUDIO TIMELINE')}
-          </div>
-          <h2 className="gif-main-title comic-text">
-            {t('studioTools.gifMaker.title', 'STUDIO ANIMATED GIF MAKER & COMPOSER')}
-          </h2>
+        <div className="gif-header-row">
+          <div className="section-label">GIF MAKER</div>
+          <h2 className="gif-main-title comic-text">GIF MAKER</h2>
           <p className="gif-sub-desc">
-            {t('studioTools.gifMaker.subDescription', 'Ultra-responsive multi-file animation suite. Assemble multiple photos, vector SVGs, PNGs, and archive bundles into studio-grade animated GIFs with frame-accurate delays, live canvas scrubbing, and instant 1-click export.')}
+            Turn frames into an animated GIF or WebP. Set the timing, add transitions, preview as you go.
           </p>
         </div>
 
@@ -1572,7 +1563,7 @@ const AnimatedGifMaker = () => {
                       type="button"
                       className="action-secondary-btn compress-cta"
                       onClick={handleSendToCompressor}
-                      title="Send this GIF directly into Studio Compressor for MozJPEG/WebP transcoding & advanced optimization"
+                      title="Send this GIF directly to Convert to shrink or transcode it"
                     >
                       ⚡ SEND TO STUDIO COMPRESSOR
                     </button>

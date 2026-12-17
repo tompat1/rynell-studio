@@ -6,10 +6,10 @@ export const STUDIO_MODES = [
     id: 'qwen_edit',
     icon: '✨',
     title: 'AI IMAGE STUDIO',
-    subtitle: 'CLOUDFLARE WORKERS AI (FLUX / SDXL)',
-    desc: 'Generate, restyle, and edit images using Cloudflare edge diffusion models (5 free renders).',
+    subtitle: 'Generate & edit images',
+    desc: 'Generate, restyle, and edit images from a text prompt or uploaded photo (5 free renders).',
     isPaid: false,
-    placeholder: "Describe prompt or edit instructions (e.g., 'fashion portrait with rim lighting', 'brutalist poster', 'add sunglasses')...",
+    placeholder: "Describe an image or edit instructions (e.g., 'studio portrait with rim lighting', 'bold graphic poster')...",
     recipes: [
       'Studio portrait with dramatic rim lighting',
       'Brutalist graphic typography poster',
@@ -21,10 +21,10 @@ export const STUDIO_MODES = [
     id: 'upscale',
     icon: '⚡',
     title: '4K UPSCALER',
-    subtitle: 'CLOUDFLARE PRUNA AI & ESRGAN',
-    desc: 'Super-resolution AI upscaling to crisp 4K. Try before you buy with 1 free trial.',
+    subtitle: 'Super-resolution up to 4K',
+    desc: 'Enhance resolution and sharpen fine details up to crisp 4K (1 free trial).',
     isPaid: true,
-    placeholder: "Upscale mode (enhances resolution up to 4K)...",
+    placeholder: "Upscale mode enhances resolution up to 4K...",
     recipes: [
       '4K photorealistic edge upscale',
       'High-clarity texture reconstruction',
@@ -34,11 +34,11 @@ export const STUDIO_MODES = [
   {
     id: 'logo',
     icon: '📐',
-    title: 'VECTORINE',
-    subtitle: 'RUNPOD GPU VECTOR ENGINE',
-    desc: 'Converts raster logos and graphic elements into clean, scalable SVG vector paths. Try before you buy.',
+    title: 'VECTOR TRACE',
+    subtitle: 'Turn images into SVG vectors',
+    desc: 'Convert logos and graphics into clean, scalable SVG vector paths (1 free trial).',
     isPaid: true,
-    placeholder: "Vector tracing parameters (e.g., 'color stacked', 'monochrome high contrast')...",
+    placeholder: "Vector tracing parameters...",
     recipes: [
       'Trace stacked color vector paths',
       'High-contrast monochrome vector',
@@ -48,9 +48,9 @@ export const STUDIO_MODES = [
   {
     id: 'history',
     icon: '📜',
-    title: 'ASSET LIBRARY',
-    subtitle: 'SAVED RENDERS & HISTORY',
-    desc: 'View, re-download, and reload all your saved AI generations (registered members only).',
+    title: 'SAVED RENDERS',
+    subtitle: 'Session history',
+    desc: 'View and re-download your generated images from this session.',
     isPaid: false
   }
 ];
@@ -116,9 +116,9 @@ const StudioModelSelector = ({
       <div className="selector-top-header">
         <div className="header-meta-group">
           <span className="live-engine-indicator">
-            <span className="pulse-dot" /> LIVE ENGINE
+            <span className="pulse-dot" /> Live
           </span>
-          <span className="engine-name-label">UNIFIED AI STUDIO // 3 WORKBENCH MODES</span>
+          <span className="engine-name-label">AI Studio modes</span>
         </div>
         <div className="quota-strip-summary">
           <span className="quota-text">

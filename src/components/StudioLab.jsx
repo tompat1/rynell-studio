@@ -4,7 +4,6 @@ import BeforeAfterSlider from './BeforeAfterSlider';
 import PricingTable from './PricingTable';
 import heroClean from '../assets/hero_page_rynell_studio_clean.webp';
 import { useAuth } from '../contexts/AuthContext';
-import { useCms } from '../contexts/CmsContext';
 import { ENABLE_COMMERCE } from '../config/features';
 import { triggerBlobDownload, triggerUrlDownload } from '../utils/downloadHelper';
 import { traceRasterToSVG } from '../utils/vectorize';
@@ -38,7 +37,6 @@ export const UPSCALE_PRESETS = [
 
 const StudioLab = () => {
   const { user, isRegistered, isAdmin, isPremiumUser, openRegister } = useAuth();
-  const { t, isLiveEditMode, handleLiveEditClick } = useCms();
   const [selectedModel, setSelectedModel] = useState('qwen_edit');
   const activeModelConfig = MODELS.find(m => m.id === selectedModel) || FREE_MODELS[0];
   const [upscaleEngine, setUpscaleEngine] = useState('pruna'); // 'pruna' | 'esrgan'
@@ -261,8 +259,7 @@ const StudioLab = () => {
   const saveToHistory = (outputAssetUrl, modelKey = selectedModel, promptText = qwenPrompt, previewSourceUrl = previewUrl) => {
     if (!outputAssetUrl) return;
     const userKey = user ? (user.email || user.id || 'registered') : 'guest';
-    const isTextMode = (/"[^"]+"/.test(promptText) || prioritizeText);
-    const modelTitle = modelKey === 'logo' ? 'Vectorine SVG' : (modelKey === 'upscale' ? `4K ${upscaleEngine.toUpperCase()}` : (isTextMode ? 'FLUX.1 / Phoenix' : 'AI Studio'));
+    const modelTitle = modelKey === 'logo' ? 'Vector SVG' : (modelKey === 'upscale' ? '4K Upscale' : 'AI Image Studio');
     const newItem = {
       id: `asset_${Date.now()}_${Math.random().toString(36).substr(2, 5)}`,
       timestamp: new Date().toISOString(),
@@ -575,7 +572,7 @@ const StudioLab = () => {
           ctx.font = 'bold 16px monospace';
           ctx.fillStyle = 'rgba(255, 106, 0, 0.85)';
           ctx.fillText(
-            `${engine === 'pruna' ? '4K PRUNA AI' : '4K REAL-ESRGAN'} // ${preset.toUpperCase()} // ${targetW}x${targetH}`,
+            `4K UPSCALE • ${preset.toUpperCase()} • ${targetW}x${targetH}`,
             24,
             targetH - 24
           );
@@ -599,7 +596,7 @@ const StudioLab = () => {
     }
 
     setStatus('UPLOADING');
-    setStatusMessage('UPLOADING FILE TO CLOUDFLARE R2 STORAGE (0 KB EGRESS)...');
+    setStatusMessage('Uploading source image...');
 
     setTimeout(() => {
       setStatus('QUEUED');
@@ -608,11 +605,11 @@ const StudioLab = () => {
       setTimeout(async () => {
         setStatus('PROCESSING');
         if (selectedModel === 'logo') {
-          setStatusMessage('RUNPOD GPU ENGINE: TRACING VECTOR CURVES (VTRACER SVG)...');
+          setStatusMessage('Tracing vector paths...');
         } else if (selectedModel === 'upscale') {
-          setStatusMessage(`CLOUDFLARE AI WORKER: RUNNING ${upscaleEngine === 'pruna' ? 'PRUNA AI SUPER-RESOLUTION' : 'REAL-ESRGAN RESTORATION'}...`);
+          setStatusMessage('Upscaling image to 4K...');
         } else {
-          setStatusMessage('CLOUDFLARE WORKERS AI GPU: GENERATING VISUAL ASSET...');
+          setStatusMessage('Generating image...');
         }
 
         setTimeout(async () => {
@@ -745,13 +742,13 @@ const StudioLab = () => {
 
         setTimeout(() => {
           setStatus('PROCESSING');
-          setStatusMessage(`APPLYING ${upscaleEngine === 'pruna' ? 'PRUNA AI' : 'REAL-ESRGAN'} (${activePresetObj.name} — 4K RESOLUTION)...`);
+          setStatusMessage(`Upscaling (${activePresetObj.name} — 4K resolution)...`);
 
           setTimeout(async () => {
             const upscaled = await generateUpscaled4KImage(rawImage, upscaleEngine, 4, upscalePreset);
             setStatus('SUCCESS');
             deductQuota(selectedModel);
-            setStatusMessage(`PROCESS COMPLETE: 4K ${upscaleEngine === 'pruna' ? 'PRUNA AI' : 'REAL-ESRGAN'} READY.`);
+            setStatusMessage('4K upscale ready.');
             handleSetOutputUrl(upscaled, 'upscale', qwenPrompt, rawImage);
           }, 1400);
         }, 800);
@@ -834,8 +831,8 @@ const StudioLab = () => {
     try {
       setStatus('UPLOADING');
       setStatusMessage(rawImage
-        ? 'UPLOADING SOURCE TO CLOUDFLARE AI (0 KB EGRESS)...'
-        : 'SUBMITTING PROMPT TO CLOUDFLARE AI GENERATION...');
+        ? 'Uploading source image...'
+        : 'Generating image...');
 
       // Optimize image payload size to 1024px for edge AI processing
       const activeImage = await compressImageForAI(rawImage, 1024);
@@ -896,9 +893,9 @@ const StudioLab = () => {
           if (statusData.status === 'processing' || statusData.status === 'in_progress') {
             setStatus('PROCESSING');
             if (selectedModel === 'logo') {
-              setStatusMessage('RUNPOD GPU ENGINE: TRACING VECTOR CURVES (VTRACER SVG)...');
+              setStatusMessage('Tracing vector paths...');
             } else {
-              setStatusMessage(`CLOUDFLARE AI EDGE GPU: EXECUTING ${activeModelConfig.title}...`);
+              setStatusMessage(`Running ${activeModelConfig.title}...`);
             }
           } else if (statusData.status === 'succeeded' || statusData.status === 'completed') {
             clearInterval(pollInterval);
@@ -1014,28 +1011,14 @@ const StudioLab = () => {
 
   return (
     <section id="ai-studio" className="studio-lab-section">
-      <div 
-        className={`section-label ${isLiveEditMode ? 'cms-editable-target' : ''}`}
-        onClick={(e) => handleLiveEditClick(e, 'studioTools.lab.sectionLabel')}
-      >
-        {t('studioTools.lab.sectionLabel', 'AI LABS & VECTORINE')}
-      </div>
+      <div className="section-label">AI STUDIO</div>
 
       <div className="container">
         {/* Section Header */}
         <div className="lab-header">
-          <div className="headline-badge">NEW FUNCTIONALITY</div>
-          <h2 
-            className={`lab-title ${isLiveEditMode ? 'cms-editable-target' : ''}`}
-            onClick={(e) => handleLiveEditClick(e, 'studioTools.lab.title')}
-          >
-            {t('studioTools.lab.title', 'RYNELL AI CREATIVE SUITE')}
-          </h2>
-          <p 
-            className={`lab-subtitle ${isLiveEditMode ? 'cms-editable-target' : ''}`}
-            onClick={(e) => handleLiveEditClick(e, 'studioTools.lab.subDescription')}
-          >
-            {t('studioTools.lab.subDescription', 'Cloudflare Workers AI edge generation and RunPod GPU Vector Tracing.')}
+          <h2 className="lab-title">AI IMAGE STUDIO</h2>
+          <p className="lab-subtitle">
+            Describe an image and get it in seconds. Add your own photo to edit it, upscale it to 4K, or turn it into a vector.
           </p>
 
           {isAdmin && (
@@ -2117,8 +2100,8 @@ const StudioLab = () => {
                       >
                         <div className="engine-card-head">
                           <span className="engine-card-icon">⚡</span>
-                          <strong className="engine-card-name">PRUNA AI (P-IMAGE-UPSCALE)</strong>
-                          {upscaleEngine === 'pruna' && <span className="engine-active-badge">SELECTED</span>}
+                          <strong className="engine-card-name">Detail Synthesis</strong>
+                          {upscaleEngine === 'pruna' && <span className="engine-active-badge">Selected</span>}
                         </div>
                         <p className="engine-card-desc">
                           High-frequency micro-texture synthesis. Best for AI artwork, digital illustrations & stylized portraits.
@@ -2132,8 +2115,8 @@ const StudioLab = () => {
                       >
                         <div className="engine-card-head">
                           <span className="engine-card-icon">🎯</span>
-                          <strong className="engine-card-name">REAL-ESRGAN</strong>
-                          {upscaleEngine === 'esrgan' && <span className="engine-active-badge">SELECTED</span>}
+                          <strong className="engine-card-name">Edge Restoration</strong>
+                          {upscaleEngine === 'esrgan' && <span className="engine-active-badge">Selected</span>}
                         </div>
                         <p className="engine-card-desc">
                           Faithful structural restoration & clean de-noising. Best for sharp text, line art & authentic camera photos.
@@ -2219,7 +2202,7 @@ const StudioLab = () => {
                                 </span>
                               ) : (
                                 <span style={{ fontSize: '10px', color: 'var(--studio-text-muted)', fontFamily: 'monospace' }}>
-                                  ROUTES TO FLUX.1 & PHOENIX 1.0
+                                  Crisp typography mode
                                 </span>
                               )}
                               <button
@@ -2251,7 +2234,7 @@ const StudioLab = () => {
                               🔤 PROMPTING TECHNIQUES FOR CRISP TEXT RENDERING
                             </strong>
                             <span style={{ fontSize: '10px', color: 'var(--studio-text-muted)', fontFamily: 'monospace' }}>
-                              FLUX.1 & PHOENIX 1.0 T5-ENCODER GUIDELINES
+                              Tips for crisp text in generated images
                             </span>
                           </div>
 
@@ -2352,7 +2335,7 @@ const StudioLab = () => {
                     <span className="spinner-status-title">
                       {status === 'UPLOADING'
                         ? (selectedModel === 'qwen_edit' && !previewUrl ? '✨ SUBMITTING PROMPT...' : '⚡ UPLOADING TO GPU MATRIX...')
-                        : status === 'QUEUED' ? '⏳ GPU ALLOCATED - IN QUEUE' : '⚙️ CLOUDFLARE EDGE GPU EXECUTING...'}
+                        : status === 'QUEUED' ? 'In queue...' : 'Generating...' }
                     </span>
                     <span className="spinner-status-desc">{statusMessage}</span>
                   </div>
@@ -2456,7 +2439,7 @@ const StudioLab = () => {
                         handleStartProcess();
                       }}
                     >
-                      ✨ TEXT LOOK FUNKY? RE-RUN WITH CRISP TEXT PRIORITY (FLUX.1 / PHOENIX)
+                      Text look off? Re-run with crisp text priority
                     </button>
                   )}
 
@@ -2497,7 +2480,7 @@ const StudioLab = () => {
               {['UPLOADING', 'QUEUED', 'PROCESSING'].includes(status) && (
                 <div className="display-loading-overlay">
                   <div className="spinner-ring large"></div>
-                  <span className="overlay-pulse-text">{statusMessage || 'CLOUDFLARE EDGE GPU PROCESSING...'}</span>
+                  <span className="overlay-pulse-text">{statusMessage || 'Generating image...'}</span>
                 </div>
               )}
 
@@ -2506,7 +2489,7 @@ const StudioLab = () => {
                   beforeImage={previewUrl}
                   afterImage={outputUrl}
                   beforeLabel={selectedModel === 'logo' ? 'RASTER SOURCE' : (previewUrl ? 'ORIGINAL SOURCE' : 'INPUT')}
-                  afterLabel={selectedModel === 'logo' ? 'VECTOR SVG' : (selectedModel === 'upscale' ? (upscaleEngine === 'pruna' ? '4K PRUNA AI' : '4K REAL-ESRGAN') : 'AI OUTPUT')}
+                  afterLabel={selectedModel === 'logo' ? 'Vector SVG' : (selectedModel === 'upscale' ? '4K Upscale' : 'AI Output')}
                 />
               ) : outputUrl ? (
                 <div className="single-preview-wrapper prompt-output-preview">
@@ -2532,7 +2515,7 @@ const StudioLab = () => {
                       {selectedModel === 'logo' 
                         ? 'Upload a logo or graphic to convert raster pixel blocks into scalable SVG vector curves.'
                         : selectedModel === 'upscale'
-                        ? 'Upload an image to super-resolve and enhance details up to 4K using Cloudflare Workers AI.'
+                        ? 'Upload an image to upscale and sharpen details up to 4K.'
                         : 'Write a prompt to generate from scratch. Add a source image only when you want to edit one.'}
                     </p>
                   </div>

@@ -2,33 +2,24 @@ import "react";
 import heroImgDark from "../assets/hero_page_rynell_studio_clean.webp";
 import heroImgLight from "../assets/hero_page_rynell_studio_clean_light.webp";
 import boltSvg from "../assets/lightning_bolt_sticker_vector.svg";
-import { useCms } from "../contexts/CmsContext";
+
+/*
+ * Alternative hero headlines for Thomas to choose from:
+ * - MAKE IT LOUDER.
+ * - TOOLS WITH A BOLT IN THEM.
+ */
 
 const Hero = () => {
-  const { t, isLiveEditMode, isCmsAdmin, openCms } = useCms();
-
-  const handleCmsClick = (e) => {
-    if (isLiveEditMode && isCmsAdmin) {
-      e.stopPropagation();
-      openCms('hero');
-    }
-  };
-
   return (
     <section id="top" className="hero-section" style={{ position: 'relative' }}>
-      <div 
-        className={`section-label ${isLiveEditMode && isCmsAdmin ? 'cms-editable-target' : ''}`}
-        onClick={handleCmsClick}
-        title={isLiveEditMode && isCmsAdmin ? "Click to edit in CMS" : undefined}
-      >
-        {t('hero.sectionLabel', 'INTRO')}
-      </div>
+      <div className="section-label">RYNELL STUDIO</div>
       {/* Big and Bold Background Image */}
       <div className="hero-bg-container">
         <img
           src={heroImgDark}
           alt="Rynell Studio Background"
           className="hero-bg-img img-dark"
+          fetchPriority="high"
           onError={(e) => {
             e.target.style.display = "none";
           }}
@@ -37,6 +28,7 @@ const Hero = () => {
           src={heroImgLight}
           alt="Rynell Studio Background Light"
           className="hero-bg-img img-light"
+          fetchPriority="high"
           onError={(e) => {
             e.target.style.display = "none";
           }}
@@ -47,34 +39,100 @@ const Hero = () => {
 
       {/* Content Container overlaying the background */}
       <div className="hero-content">
-        {/* Left Text Side - On Top of Background */}
-        <div 
-          className={`hero-text-container ${isLiveEditMode && isCmsAdmin ? 'cms-editable-target' : ''}`}
-          onClick={handleCmsClick}
-          title={isLiveEditMode && isCmsAdmin ? "Click to edit Hero copy in CMS" : undefined}
-        >
-          <h1 className="hero-title">{t('hero.title', 'Rynell Studio')}</h1>
-          <h2 className="hero-subtitle">{t('hero.subtitle', 'Campaign System')}</h2>
+        <div className="hero-text-container">
+          <div className="hero-eyebrow">
+            <img src={boltSvg} alt="" className="hero-bolt-icon" />
+            <span>Rynell Studio</span>
+          </div>
+          <h1 className="hero-title">FREE CREATIVE TOOLS. LOUD BY DESIGN.</h1>
 
           <div className="hero-divider"></div>
 
           <p className="hero-description">
-            {t('hero.description', 'Visuals that connect. Campaigns that perform.')}
+            Make a profile picture that stands out, generate images, and convert or compress files. Most of it runs right in your browser, with no sign-up.
           </p>
 
-          <div className="hero-bottom-lockup">
-            <img src={boltSvg} alt="Bolt Accent" className="hero-bolt-icon" />
-            <p className="hero-bottom-text">
-              {t('hero.bottomLine1', 'Creative Strategy.')}<br />
-              <strong className="hero-bottom-emphasis">
-                {t('hero.bottomEmphasis', 'Bold Execution.')}
-              </strong>
-            </p>
+          <div className="hero-cta-row">
+            <a href="#profile-pic" className="hero-cta-primary">
+              Make a profile pic
+            </a>
+            <a href="#ai-studio" className="hero-cta-secondary">
+              See all tools
+            </a>
           </div>
         </div>
       </div>
 
       <style>{`
+        .hero-eyebrow {
+          display: inline-flex;
+          align-items: center;
+          gap: 0.6rem;
+          margin-bottom: 0.9rem;
+          font-family: var(--font-body);
+          font-size: 0.95rem;
+          font-weight: 700;
+          letter-spacing: 0.5px;
+          color: var(--primary-orange);
+        }
+
+        .hero-cta-row {
+          display: flex;
+          align-items: center;
+          gap: 1rem;
+          flex-wrap: wrap;
+          margin-top: 1.8rem;
+        }
+
+        .hero-cta-primary {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          min-height: 50px;
+          padding: 0.8rem 1.6rem;
+          border: 2px solid #000;
+          background: var(--primary-orange);
+          color: #000;
+          font-family: var(--font-body);
+          font-size: 0.98rem;
+          font-weight: 700;
+          text-decoration: none;
+          box-shadow: 5px 5px 0 var(--secondary-blue);
+          transition: transform 0.15s ease, box-shadow 0.15s ease;
+        }
+
+        .hero-cta-primary:hover {
+          transform: translate(-2px, -2px);
+          box-shadow: 7px 7px 0 var(--secondary-blue);
+        }
+
+        .hero-cta-secondary {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          min-height: 50px;
+          padding: 0.8rem 1.6rem;
+          border: 2px solid var(--text-primary);
+          background: rgba(0, 0, 0, 0.35);
+          color: var(--text-primary);
+          font-family: var(--font-body);
+          font-size: 0.98rem;
+          font-weight: 700;
+          text-decoration: none;
+          box-shadow: 4px 4px 0 #000;
+          transition: transform 0.15s ease, border-color 0.15s ease;
+        }
+
+        body.light-theme .hero-cta-secondary {
+          background: rgba(255, 255, 255, 0.85);
+        }
+
+        .hero-cta-secondary:hover {
+          transform: translate(-2px, -2px);
+          border-color: var(--primary-orange);
+          color: var(--primary-orange);
+        }
+
         .hero-section {
           min-height: 100vh;
           background-color: var(--bg-primary);
@@ -247,7 +305,76 @@ const Hero = () => {
         }
 
         @media (max-width: 768px) {
-          .hero-section {
+          .hero-eyebrow {
+          display: inline-flex;
+          align-items: center;
+          gap: 0.6rem;
+          margin-bottom: 0.9rem;
+          font-family: var(--font-body);
+          font-size: 0.95rem;
+          font-weight: 700;
+          letter-spacing: 0.5px;
+          color: var(--primary-orange);
+        }
+
+        .hero-cta-row {
+          display: flex;
+          align-items: center;
+          gap: 1rem;
+          flex-wrap: wrap;
+          margin-top: 1.8rem;
+        }
+
+        .hero-cta-primary {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          min-height: 50px;
+          padding: 0.8rem 1.6rem;
+          border: 2px solid #000;
+          background: var(--primary-orange);
+          color: #000;
+          font-family: var(--font-body);
+          font-size: 0.98rem;
+          font-weight: 700;
+          text-decoration: none;
+          box-shadow: 5px 5px 0 var(--secondary-blue);
+          transition: transform 0.15s ease, box-shadow 0.15s ease;
+        }
+
+        .hero-cta-primary:hover {
+          transform: translate(-2px, -2px);
+          box-shadow: 7px 7px 0 var(--secondary-blue);
+        }
+
+        .hero-cta-secondary {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          min-height: 50px;
+          padding: 0.8rem 1.6rem;
+          border: 2px solid var(--text-primary);
+          background: rgba(0, 0, 0, 0.35);
+          color: var(--text-primary);
+          font-family: var(--font-body);
+          font-size: 0.98rem;
+          font-weight: 700;
+          text-decoration: none;
+          box-shadow: 4px 4px 0 #000;
+          transition: transform 0.15s ease, border-color 0.15s ease;
+        }
+
+        body.light-theme .hero-cta-secondary {
+          background: rgba(255, 255, 255, 0.85);
+        }
+
+        .hero-cta-secondary:hover {
+          transform: translate(-2px, -2px);
+          border-color: var(--primary-orange);
+          color: var(--primary-orange);
+        }
+
+        .hero-section {
             padding: 0 2rem;
           }
           .hero-bg-overlay {
@@ -282,7 +409,76 @@ const Hero = () => {
         }
 
         @media (max-width: 480px) {
-          .hero-section {
+          .hero-eyebrow {
+          display: inline-flex;
+          align-items: center;
+          gap: 0.6rem;
+          margin-bottom: 0.9rem;
+          font-family: var(--font-body);
+          font-size: 0.95rem;
+          font-weight: 700;
+          letter-spacing: 0.5px;
+          color: var(--primary-orange);
+        }
+
+        .hero-cta-row {
+          display: flex;
+          align-items: center;
+          gap: 1rem;
+          flex-wrap: wrap;
+          margin-top: 1.8rem;
+        }
+
+        .hero-cta-primary {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          min-height: 50px;
+          padding: 0.8rem 1.6rem;
+          border: 2px solid #000;
+          background: var(--primary-orange);
+          color: #000;
+          font-family: var(--font-body);
+          font-size: 0.98rem;
+          font-weight: 700;
+          text-decoration: none;
+          box-shadow: 5px 5px 0 var(--secondary-blue);
+          transition: transform 0.15s ease, box-shadow 0.15s ease;
+        }
+
+        .hero-cta-primary:hover {
+          transform: translate(-2px, -2px);
+          box-shadow: 7px 7px 0 var(--secondary-blue);
+        }
+
+        .hero-cta-secondary {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          min-height: 50px;
+          padding: 0.8rem 1.6rem;
+          border: 2px solid var(--text-primary);
+          background: rgba(0, 0, 0, 0.35);
+          color: var(--text-primary);
+          font-family: var(--font-body);
+          font-size: 0.98rem;
+          font-weight: 700;
+          text-decoration: none;
+          box-shadow: 4px 4px 0 #000;
+          transition: transform 0.15s ease, border-color 0.15s ease;
+        }
+
+        body.light-theme .hero-cta-secondary {
+          background: rgba(255, 255, 255, 0.85);
+        }
+
+        .hero-cta-secondary:hover {
+          transform: translate(-2px, -2px);
+          border-color: var(--primary-orange);
+          color: var(--primary-orange);
+        }
+
+        .hero-section {
            padding: 0 1.5rem;
                    margin-top: 5rem;
 
