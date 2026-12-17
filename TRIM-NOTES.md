@@ -145,7 +145,7 @@ Production build (`npm run build && npm run preview`), headless Chromium.
 
 ## Open questions (Pass 2)
 
-1. **Button labels in caps.** trim-2 asked for "Reverse order", "Add images", "Clear all" and "Try a demo:". They are written that way in the source, but GIF Maker sets buttons and labels in Bebas Neue (caps only), so they still *display* in capitals. I treated this as the shared control-label style. Should GIF Maker buttons move to the body font?
+1. ~~**Button labels in caps.**~~ Resolved: GIF Maker buttons moved to the body font (see below).
 2. **Campaign plates as a demo.** Pass 1 moved Ads/Campaigns to `rynell.org`, but the "Studio brand" demo still uses four of those plates (no merch). Keep them, or switch to bolt-only and portrait-only demos?
 3. **Pulse bolt demo size.** It outputs a 122×150 GIF, because canvas size follows the first frame and the SVGs have no fixed pixel size. This predates the pass. Default it to a square canvas?
 4. **AI Studio in the bundle.** Lazy-load `StudioLab` (or remove the static import) so its model data stops shipping while the flag is off?
@@ -180,3 +180,12 @@ Production build (`npm run build && npm run preview`), headless Chromium.
 - A ZIP holding `__MACOSX/._*`, `._*` and a broken PNG gives the 2 real frames, with the broken one named in the notice.
 - Forcing a crash inside GIF Maker shows the fallback, and Hero, Profile Pic and Convert keep working.
 - The Pass 2 end-to-end run (all demos, PNG/ZIP/TAR uploads, the .7z error) and the Profile Pic exports all still pass. Zero window errors, zero console errors, no outbound requests.
+
+## GIF Maker buttons in the body font (after Pass 2)
+
+Settles open question 1. Every GIF Maker button that was set in Bebas Neue (caps only) now uses Poppins, like Convert's buttons: weight 600 (700 for the generate and download buttons), normal letter spacing. Covers the demo buttons, "Reverse order" and "Add images", "Clear all", playback controls, frame-delay presets, canvas size, fit, background and transition options, generate, download, "Send to Convert" and "Open in new tab".
+
+- Labels rewritten in sentence case to match ("Fit source", "Cross-fade", "Generate animated GIF (6 frames · crossfade)", and so on). The leftover ⏳ emoji on "Composing GIF" is gone.
+- Poppins is much wider than Bebas, so: generate 1.25rem → 1.05rem, download 1.35rem → 1.1rem; "Step back"/"Step next" → "⏮ Back"/"Next ⏭" (tooltips still say Previous/Next Frame); "Download animated .GIF" → "Download GIF" (the size badge sits beside it). Under 480 px the download label and badge stay on one line and the playback buttons get tighter padding.
+- **Left as is:** the monospace pills (canvas size presets, tween count, tween speed, colour-reduction buttons) keep their technical monospace style and caps. Section headings and field labels ("ANIMATION CONTROLS", "FRAME FIT:") stay in Bebas as headings.
+- **Checked** at 1280 and 390 px: no overflow, no clipped labels. Generate wraps to two centred lines at 390 px, and so do "Send to Convert" and "Open in new tab", which sit side by side. The end-to-end run and the bad-file tests still pass, with zero console errors.

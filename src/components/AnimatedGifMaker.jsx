@@ -1049,7 +1049,7 @@ const AnimatedGifMaker = () => {
                   onClick={() => setIsPlaying(!isPlaying)}
                   title={isPlaying ? 'Pause Animation' : 'Play Animation'}
                 >
-                  {isPlaying ? '⏸ PAUSE' : '▶ PLAY'}
+                  {isPlaying ? '⏸ Pause' : '▶ Play'}
                 </button>
                 <button
                   type="button"
@@ -1061,7 +1061,7 @@ const AnimatedGifMaker = () => {
                   }}
                   title="Previous Frame"
                 >
-                  ⏮ STEP BACK
+                  ⏮ Back
                 </button>
                 <button
                   type="button"
@@ -1073,7 +1073,7 @@ const AnimatedGifMaker = () => {
                   }}
                   title="Next Frame"
                 >
-                  STEP NEXT ⏭
+                  Next ⏭
                 </button>
               </div>
 
@@ -1147,7 +1147,7 @@ const AnimatedGifMaker = () => {
                     className={`pill-btn ${canvasSizeMode === 'first' ? 'active' : ''}`}
                     onClick={() => setCanvasSizeMode('first')}
                   >
-                    FIT SOURCE ({firstFrameDim.width}×{firstFrameDim.height})
+                    Fit source ({firstFrameDim.width}×{firstFrameDim.height})
                   </button>
                   <button
                     type="button"
@@ -1159,21 +1159,21 @@ const AnimatedGifMaker = () => {
                     }}
                     title="128x128 Avatar standard (Discord, Steam, GitHub)"
                   >
-                    AVATAR 128×128
+                    Avatar 128×128
                   </button>
                   <button
                     type="button"
                     className={`pill-btn ${canvasSizeMode === 'square' ? 'active' : ''}`}
                     onClick={() => setCanvasSizeMode('square')}
                   >
-                    SQUARE 600×600
+                    Square 600×600
                   </button>
                   <button
                     type="button"
                     className={`pill-btn ${canvasSizeMode === 'custom' && (Number(customWidth) !== 128 || Number(customHeight) !== 128) ? 'active' : ''}`}
                     onClick={() => setCanvasSizeMode('custom')}
                   >
-                    CUSTOM
+                    Custom
                   </button>
                 </div>
 
@@ -1279,7 +1279,7 @@ const AnimatedGifMaker = () => {
                         className={`pill-btn small ${fitMode === m ? 'active' : ''}`}
                         onClick={() => setFitMode(m)}
                       >
-                        {m.toUpperCase()}
+                        {m.charAt(0).toUpperCase() + m.slice(1)}
                       </button>
                     ))}
                   </div>
@@ -1295,7 +1295,7 @@ const AnimatedGifMaker = () => {
                         className={`pill-btn small ${canvasBg === bg ? 'active' : ''}`}
                         onClick={() => setCanvasBg(bg)}
                       >
-                        {bg === 'transparent' ? 'TRANS' : bg.toUpperCase()}
+                        {bg === 'transparent' ? 'Transparent' : bg.charAt(0).toUpperCase() + bg.slice(1)}
                       </button>
                     ))}
                   </div>
@@ -1311,14 +1311,14 @@ const AnimatedGifMaker = () => {
 
                 <div className="transition-pills-grid">
                   {[
-                    { id: 'none', label: 'CUT (NONE)' },
-                    { id: 'crossfade', label: 'CROSS-FADE' },
-                    { id: 'slide-left', label: 'SLIDE LEFT' },
-                    { id: 'slide-right', label: 'SLIDE RIGHT' },
-                    { id: 'slide-up', label: 'SLIDE UP' },
-                    { id: 'fade-black', label: 'DIP TO BLACK' },
-                    { id: 'zoom', label: 'ZOOM PULSE' },
-                    { id: 'wipe-left', label: 'BAR WIPE' }
+                    { id: 'none', label: 'Cut (none)' },
+                    { id: 'crossfade', label: 'Cross-fade' },
+                    { id: 'slide-left', label: 'Slide left' },
+                    { id: 'slide-right', label: 'Slide right' },
+                    { id: 'slide-up', label: 'Slide up' },
+                    { id: 'fade-black', label: 'Dip to black' },
+                    { id: 'zoom', label: 'Zoom pulse' },
+                    { id: 'wipe-left', label: 'Bar wipe' }
                   ].map(t => (
                     <button
                       key={t.id}
@@ -1415,8 +1415,8 @@ const AnimatedGifMaker = () => {
                   disabled={isGenerating || frames.length === 0}
                 >
                   {isGenerating 
-                    ? `⏳ COMPOSING GIF (${generationProgress}%)...` 
-                    : `GENERATE ANIMATED GIF (${transitionType !== 'none' && frames.length > 1 ? frames.length * (transitionSteps + 1) : frames.length} FRAMES${transitionType !== 'none' ? ` · ${transitionType.toUpperCase().replace(/-/g, ' ')}` : ''})`}
+                    ? `Composing GIF (${generationProgress}%)…` 
+                    : `Generate animated GIF (${transitionType !== 'none' && frames.length > 1 ? frames.length * (transitionSteps + 1) : frames.length} frames${transitionType !== 'none' ? ` · ${transitionType.replace(/-/g, ' ')}` : ''})`}
                 </button>
               </div>
 
@@ -1550,7 +1550,7 @@ const AnimatedGifMaker = () => {
                     className="studio-download-hero-btn"
                   >
                     <span className="dl-icon-bob">⬇</span>
-                    <span className="dl-hero-text">DOWNLOAD ANIMATED .GIF</span>
+                    <span className="dl-hero-text">Download GIF</span>
                     <span className="dl-hero-badge">{outputStats.sizeKb} KB</span>
                   </a>
 
@@ -1561,7 +1561,7 @@ const AnimatedGifMaker = () => {
                       onClick={handleSendToCompressor}
                       title="Send this GIF directly to Convert to shrink or transcode it"
                     >
-                      SEND TO CONVERT
+                      Send to Convert
                     </button>
                     <button
                       type="button"
@@ -1571,7 +1571,7 @@ const AnimatedGifMaker = () => {
                         w?.document.write(`<img src="${outputGifUrl}" style="background:#000;display:block;margin:auto;" />`);
                       }}
                     >
-                      OPEN IN NEW TAB
+                      Open in new tab
                     </button>
                   </div>
                 </div>
@@ -1726,9 +1726,10 @@ const AnimatedGifMaker = () => {
         }
 
         .starter-demo-btn {
-          font-family: var(--font-heading);
+          font-family: var(--font-body);
+          font-weight: 600;
           font-size: 0.82rem;
-          letter-spacing: 1px;
+          letter-spacing: normal;
           padding: 0.4rem 0.85rem;
           background: transparent;
           border: 2px solid var(--text-primary);
@@ -1788,9 +1789,10 @@ const AnimatedGifMaker = () => {
         }
 
         .clear-all-link {
-          font-family: var(--font-heading);
+          font-family: var(--font-body);
+          font-weight: 600;
           font-size: 0.8rem;
-          letter-spacing: 1px;
+          letter-spacing: normal;
           background: none;
           border: none;
           color: var(--text-secondary);
@@ -1858,14 +1860,16 @@ const AnimatedGifMaker = () => {
         }
 
         .ctrl-btn {
-          font-family: var(--font-heading);
+          font-family: var(--font-body);
+          font-weight: 600;
           font-size: 0.85rem;
-          letter-spacing: 1px;
+          letter-spacing: normal;
           padding: 0.5rem 1rem;
           background: var(--bg-primary);
           border: 2px solid var(--border-color);
           color: var(--text-primary);
           cursor: pointer;
+          white-space: nowrap;
         }
 
         .play-pause-btn {
@@ -1919,9 +1923,10 @@ const AnimatedGifMaker = () => {
         }
 
         .preset-btn, .pill-btn {
-          font-family: var(--font-heading);
+          font-family: var(--font-body);
+          font-weight: 600;
           font-size: 0.8rem;
-          letter-spacing: 0.8px;
+          letter-spacing: normal;
           padding: 0.35rem 0.75rem;
           background: var(--bg-primary);
           border: 2px solid var(--border-color);
@@ -2185,8 +2190,9 @@ const AnimatedGifMaker = () => {
         }
 
         .studio-btn-primary {
-          font-family: var(--font-heading);
-          letter-spacing: 2px;
+          font-family: var(--font-body);
+          font-weight: 700;
+          letter-spacing: normal;
           background: var(--primary-orange);
           color: #000;
           border: 3px solid #000;
@@ -2217,8 +2223,8 @@ const AnimatedGifMaker = () => {
 
         .make-gif-btn {
           width: 100%;
-          font-size: 1.25rem;
-          letter-spacing: 2px;
+          font-size: 1.05rem;
+          letter-spacing: normal;
           padding: 0.9rem;
           text-align: center;
           justify-content: center;
@@ -2355,9 +2361,10 @@ const AnimatedGifMaker = () => {
         }
 
         .action-pill-btn {
-          font-family: var(--font-heading);
+          font-family: var(--font-body);
+          font-weight: 600;
           font-size: 0.82rem;
-          letter-spacing: 1px;
+          letter-spacing: normal;
           padding: 0.45rem 0.9rem;
           background: transparent;
           border: 2px solid var(--text-primary);
@@ -2777,10 +2784,10 @@ const AnimatedGifMaker = () => {
           border: 3px solid #000;
           box-shadow: 6px 6px 0 #000;
           text-decoration: none;
-          font-family: var(--font-heading);
-          font-size: 1.35rem;
-          letter-spacing: 2px;
-          font-weight: 900;
+          font-family: var(--font-body);
+          font-size: 1.1rem;
+          letter-spacing: normal;
+          font-weight: 700;
           cursor: pointer;
           transform: skewX(-4deg);
           transition: transform 0.15s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.15s, background-color 0.15s;
@@ -2824,7 +2831,7 @@ const AnimatedGifMaker = () => {
         }
 
         .dl-hero-text {
-          letter-spacing: 2px;
+          letter-spacing: normal;
         }
 
         .dl-hero-badge {
@@ -2846,9 +2853,10 @@ const AnimatedGifMaker = () => {
         }
 
         .action-secondary-btn {
-          font-family: var(--font-heading);
+          font-family: var(--font-body);
+          font-weight: 600;
           font-size: 0.95rem;
-          letter-spacing: 1.5px;
+          letter-spacing: normal;
           padding: 0.75rem 1rem;
           border: 2px solid #000;
           box-shadow: 4px 4px 0 #000;
@@ -3007,6 +3015,21 @@ const AnimatedGifMaker = () => {
           }
           .gif-main-title {
             font-size: 2.4rem;
+          }
+        }
+
+        @media (max-width: 480px) {
+          .studio-download-hero-btn {
+            gap: 0.6rem;
+            padding: 0.9rem 1rem;
+            font-size: 1rem;
+          }
+          .dl-hero-text,
+          .dl-hero-badge {
+            white-space: nowrap;
+          }
+          .ctrl-btn {
+            padding: 0.5rem 0.75rem;
           }
         }
 
