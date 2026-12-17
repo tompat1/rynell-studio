@@ -257,10 +257,11 @@ const Hero = () => {
 
         .hero-description {
           font-family: var(--font-body);
-          font-size: 0.9rem;
+          font-size: 1.2rem;
+          line-height: 1.55;
           color: var(--text-primary);
-          letter-spacing: 2px;
-          text-transform: uppercase;
+          letter-spacing: normal;
+          text-transform: none;
           font-weight: 400;
           text-shadow: 1px 1px 0 var(--bg-primary);
         }
@@ -506,8 +507,7 @@ const Hero = () => {
             letter-spacing: 2px;
           }
           .hero-description {
-            font-size: 0.8rem;
-            letter-spacing: 1px;
+            font-size: 1.05rem;
           }
           .hero-bottom-lockup {
             margin-top: 2.5rem;
