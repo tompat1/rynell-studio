@@ -85,3 +85,24 @@ Exported all removed agency/portfolio/editorial assets and copy to `/_moved-to-r
 - [x] **Passed** — Zero console errors on load (verified via both Lighthouse and headless Chrome CDP).
 - [x] **Passed** — Lighthouse Performance (`42 → 43`) and Accessibility (`76 → 83`) both improved; Best Practices reached `100`.
 - [x] **Passed** — Profile Pic (`1080×1080` canvas), AI Studio (4 clean modes), Convert anything (Image: `266 KB → 47.4 KB WebP`, PDF: `6.84 MB → 601 KB`, Data: JSON → CSV table & download), and GIF Maker (6 sample frames rendered) all verified end to end.
+
+---
+
+# Pass 2 (trim-2.md)
+
+## GIF Maker: where files go (step 1)
+
+**Finding: fully local. Nothing is uploaded.** Option 2 from trim-2.md applied.
+
+- Files dropped or picked are turned into `blob:` URLs with `URL.createObjectURL` (`src/components/AnimatedGifMaker.jsx`, `processIncomingFiles`).
+- ZIP (stored and deflate, via the browser's `DecompressionStream`) and TAR are unpacked in the browser by `src/utils/archiveExtractor.js`. 7z and RAR are rejected with an error.
+- The GIF is encoded in the browser by `src/utils/gifEncoder.js`.
+- No `fetch`, XHR, `FormData`, `sendBeacon` or WebSocket anywhere in GIF Maker or its utils. The Cloudflare worker (`execution/cloudflare_worker.ts`) has no GIF route; its only upload endpoint is `/api/cms/upload` for CMS media.
+- The "deleted after 1 hour" countdown was a `setInterval` in the page that cleared the page's own state after 60 minutes. There was never a server copy to delete.
+- The 200 MB limit is a real check in the code (`MAX_FILE_SIZE_BYTES`), so it stays, worded "Works with files up to 200 MB."
+
+**Changes:**
+- Removed "200MB Upload Capacity", "Ephemeral zero-retention vault" and the countdown copy.
+- Added the same "Runs in your browser" badge as Convert (reuses the `convert-local-badge` class; the GIF section defines the same `--cv-green` values).
+- Removed the 1-hour purge timer itself. It only existed to back the vault claim, and it would otherwise wipe a user's frames after an hour with a "privacy window expired" message. Blob URLs are still released when the section unmounts and on "Clear all".
+- Hero subline left as "Everything runs right in your browser" — true for GIF Maker.

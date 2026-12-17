@@ -69,10 +69,6 @@ const AnimatedGifMaker = () => {
   const rawFramesRef = useRef([]);
   const [isDragging, setIsDragging] = useState(false);
 
-  // Ephemeral 1-hour auto-deletion
-  const [expirySeconds, setExpirySeconds] = useState(3600);
-  const sessionCreatedRef = useRef(null);
-  const expiryTimerRef = useRef(null);
   const activeObjectUrlsRef = useRef([]);
   const fileInputRef = useRef(null);
 
@@ -106,34 +102,10 @@ const AnimatedGifMaker = () => {
     setErrorNotice(null);
   }, [cleanupUrls]);
 
-  // 1-Hour Auto-Delete Lifecycle
+  // Release blob URLs when the section unmounts
   useEffect(() => {
-    sessionCreatedRef.current = Date.now();
-
-    if (expiryTimerRef.current) clearInterval(expiryTimerRef.current);
-    expiryTimerRef.current = setInterval(() => {
-      const elapsed = Math.floor((Date.now() - sessionCreatedRef.current) / 1000);
-      const remaining = Math.max(0, 3600 - elapsed);
-      setExpirySeconds(remaining);
-
-      if (remaining <= 0) {
-        handleClearAll();
-        setErrorNotice('Notice: 1-hour ephemeral privacy window expired. All files and generated animation buffers have been purged.');
-        clearInterval(expiryTimerRef.current);
-      }
-    }, 1000);
-
-    return () => {
-      if (expiryTimerRef.current) clearInterval(expiryTimerRef.current);
-      cleanupUrls();
-    };
-  }, [handleClearAll, cleanupUrls]);
-
-  const formatCountdown = (totalSec) => {
-    const mins = Math.floor(totalSec / 60);
-    const secs = totalSec % 60;
-    return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
-  };
+    return () => cleanupUrls();
+  }, [cleanupUrls]);
 
   // Load sample sequence
   const handleLoadDemoSequence = useCallback((demoId) => {
@@ -168,7 +140,7 @@ const AnimatedGifMaker = () => {
     for (let i = 0; i < fileList.length; i++) totalSize += fileList[i].size;
 
     if (totalSize > MAX_FILE_SIZE_BYTES) {
-      setErrorNotice(`TOTAL BATCH SIZE EXCEEDS LIMIT: ${(totalSize / (1024 * 1024)).toFixed(1)}MB exceeds 200MB maximum.`);
+      setErrorNotice(`These files add up to ${(totalSize / (1024 * 1024)).toFixed(1)} MB. GIF Maker works with files up to 200 MB in total.`);
       return;
     }
 
@@ -210,8 +182,6 @@ const AnimatedGifMaker = () => {
 
     if (newFrameItems.length > 0) {
       setFrames(prev => [...prev, ...newFrameItems]);
-      sessionCreatedRef.current = Date.now();
-      setExpirySeconds(3600);
     }
   };
 
@@ -801,6 +771,10 @@ const AnimatedGifMaker = () => {
           <p className="gif-sub-desc">
             Turn frames into an animated GIF or WebP. Set the timing, add transitions, preview as you go.
           </p>
+          <div className="convert-local-badge" aria-label="Runs in your browser">
+            <i className="ph ph-shield-check" aria-hidden="true" />
+            <span>Runs in your browser</span>
+          </div>
         </div>
 
         {/* Studio Specs & Privacy Notice Bar */}
@@ -816,20 +790,8 @@ const AnimatedGifMaker = () => {
           </div>
 
           <div className="spec-item size-spec">
-            <span className="spec-glyph">⚡</span>
             <div className="spec-text-block">
-              <span className="spec-title">MAX TOTAL FILE SIZE</span>
-              <span className="spec-desc">200MB Upload Capacity • Multi-File Parallel Extraction</span>
-            </div>
-          </div>
-
-          <div className="spec-item purge-spec">
-            <span className="spec-glyph">🛡️</span>
-            <div className="spec-text-block">
-              <span className="spec-title">EPHEMERAL ZERO-RETENTION VAULT</span>
-              <span className="spec-desc">
-                All uploaded files are automatically deleted 1 hour after upload ({formatCountdown(expirySeconds)} remaining)
-              </span>
+              <span className="spec-desc">Works with files up to 200 MB.</span>
             </div>
           </div>
         </div>
@@ -909,7 +871,7 @@ const AnimatedGifMaker = () => {
               <div className="dropzone-empty-hero" onClick={() => fileInputRef.current?.click()}>
                 <span className="drop-icon">📦</span>
                 <span className="drop-text">DROP MULTIPLE IMAGES OR ZIP/TAR ARCHIVE HERE</span>
-                <span className="drop-sub">Select multiple files, animated sequences, or archives up to 200MB</span>
+                <span className="drop-sub">Select multiple files, animated sequences, or archives up to 200 MB</span>
               </div>
             ) : (
               <div className="timeline-cards-row">
@@ -1608,6 +1570,9 @@ const AnimatedGifMaker = () => {
           gap: 2rem;
         }
 
+        .studio-gif-section { --cv-green: #00E676; }
+        body.light-theme .studio-gif-section { --cv-green: #0B875B; }
+
         .gif-header-row {
           display: flex;
           flex-direction: column;
@@ -1637,7 +1602,8 @@ const AnimatedGifMaker = () => {
         /* Specs & Policy Banner */
         .studio-specs-banner {
           display: grid;
-          grid-template-columns: 1.5fr 1fr 1.5fr;
+          grid-template-columns: 1fr auto;
+          align-items: center;
           gap: 1rem;
           background: var(--bg-card);
           border: 3px solid var(--text-primary);
