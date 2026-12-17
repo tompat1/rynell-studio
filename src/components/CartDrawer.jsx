@@ -88,76 +88,6 @@ const CartDrawer = ({ cart, isCartOpen, setIsCartOpen, removeFromCart, updateCar
       </div>
 
       <style>{`
-        /* Cart Drawer Styles */
-        .drawer-backdrop {
-          position: fixed;
-          top: 0;
-          left: 0;
-          width: 100vw;
-          height: 100vh;
-          background-color: rgba(0, 0, 0, 0.6);
-          backdrop-filter: blur(5px);
-          z-index: 2000;
-          opacity: 0;
-          pointer-events: none;
-          transition: opacity 0.4s ease;
-        }
-
-        .drawer-backdrop.open {
-          opacity: 1;
-          pointer-events: auto;
-        }
-
-        .cart-drawer {
-          position: fixed;
-          top: 0;
-          right: 0;
-          width: 100%;
-          max-width: 450px;
-          height: 100vh;
-          background-color: var(--bg-secondary);
-          z-index: 2001;
-          transform: translateX(100%);
-          transition: transform 0.4s cubic-bezier(0.19, 1, 0.22, 1);
-          box-shadow: -10px 0 30px rgba(0, 0, 0, 0.5);
-          display: flex;
-          flex-direction: column;
-          border-left: 1px solid var(--secondary-blue);
-        }
-
-        .cart-drawer.open {
-          transform: translateX(0);
-        }
-
-        .cart-header {
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-          padding: 2rem;
-          border-bottom: 1px solid var(--border-color);
-        }
-
-        .cart-header h2 {
-          font-family: var(--font-heading);
-          font-size: 2.5rem;
-          color: var(--text-primary);
-          margin: 0;
-          transform: skewX(-10deg);
-        }
-
-        .cart-close {
-          background: transparent;
-          border: none;
-          color: var(--text-primary);
-          cursor: pointer;
-          transition: color 0.3s ease, transform 0.3s ease;
-        }
-
-        .cart-close:hover {
-          color: var(--primary-orange);
-          transform: rotate(90deg);
-        }
-
         .cart-items-container {
           flex: 1;
           overflow-y: auto;
@@ -279,28 +209,6 @@ const CartDrawer = ({ cart, isCartOpen, setIsCartOpen, removeFromCart, updateCar
           margin-bottom: 1.5rem;
         }
 
-        .checkout-btn {
-          width: 100%;
-          background: var(--primary-orange);
-          color: #FFF;
-          border: none;
-          padding: 1.2rem;
-          font-family: var(--font-body);
-          font-size: 1.1rem;
-          font-weight: bold;
-          letter-spacing: 2px;
-          cursor: pointer;
-          transition: background-color 0.3s ease, transform 0.3s ease;
-        }
-
-        .checkout-btn:hover {
-          background: #ff5722;
-          transform: translateY(-2px);
-        }
-
-        @media (max-width: 480px) {
-          .cart-drawer { max-width: 100%; }
-        }
       `}</style>
     </>
   );
