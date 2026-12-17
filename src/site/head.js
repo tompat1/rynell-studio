@@ -1,5 +1,6 @@
 // <head> tags for one route, written into the pre-rendered HTML at build time.
 import { SITE_URL } from '../config/site';
+import { jsonLdTags } from './structuredData';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
@@ -34,6 +35,7 @@ export function buildHead(route, extra = []) {
     `<meta name="twitter:title" content="${esc(route.title)}" />`,
     `<meta name="twitter:description" content="${esc(route.description)}" />`,
     `<meta name="twitter:image" content="${esc(image)}" />`,
+    ...jsonLdTags(route),
     ...extra
   );
   return tags.join('\n    ');

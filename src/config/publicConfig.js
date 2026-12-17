@@ -11,6 +11,8 @@ export const PUBLIC_CONFIG_KEYS = [
   'SITE_URL',
   'PAYMENT_PROVIDER',
   'PRO_PRICE_DISPLAY',
+  'PRO_PRICE_AMOUNT',
+  'PRO_PRICE_CURRENCY',
   'PRO_CHECKOUT_URL',
   'TIP_URL',
   'ANALYTICS_PROVIDER',
@@ -23,6 +25,8 @@ export const PUBLIC_CONFIG_DEFAULTS = {
   SITE_URL: 'https://studio.rynell.org',
   PAYMENT_PROVIDER: 'lemonsqueezy',
   PRO_PRICE_DISPLAY: 'TBD', // Thomas sets the final price
+  PRO_PRICE_AMOUNT: '', // number only, e.g. 7 or 7.00: used in /pro's Product structured data
+  PRO_PRICE_CURRENCY: 'EUR', // ISO 4217
   PRO_CHECKOUT_URL: '', // hosted checkout link from the provider (test mode first)
   TIP_URL: '', // Ko-fi or Buy Me a Coffee; the tip link is hidden while empty
   ANALYTICS_PROVIDER: '', // 'plausible' | 'umami' | 'cloudflare'
