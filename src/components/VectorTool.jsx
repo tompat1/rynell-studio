@@ -166,12 +166,12 @@ const triggerDownload = (href, filename) => {
   a.remove();
 };
 
-const VectorTool = () => {
+const VectorTool = ({ initialStyle = 'flat' }) => {
   const [source, setSource] = useState(null); // { dataUrl, name, bytes, width, height, fromSvg }
   const [engine, setEngine] = useState('sharp');
-  const [style, setStyle] = useState('flat');
-  const [sharpCfg, setSharpCfg] = useState(() => sharpPresetFor('flat'));
-  const [classicCfg, setClassicCfg] = useState(() => classicPresetFor('flat'));
+  const [style, setStyle] = useState(initialStyle);
+  const [sharpCfg, setSharpCfg] = useState(() => sharpPresetFor(initialStyle));
+  const [classicCfg, setClassicCfg] = useState(() => classicPresetFor(initialStyle));
   // Per engine: { engine, source, style, cfg, traced, svg } or { engine, source, style, cfg, error }.
   // `traced` is the tracer's output; `svg` carries palette and code edits on top of it.
   const [results, setResults] = useState({});

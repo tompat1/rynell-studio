@@ -333,3 +333,36 @@ All five are built and working; nothing is marked "Coming soon".
   - no hydration warnings, including with Pro stored;
   - `/#pdf-compressor` opens Convert in PDF mode at the right scroll position.
 - **For Thomas:** the Pages project must build with `npm run build` and output `dist` (see Open questions). If the dashboard runs `vite build` directly, the pre-render step won't run.
+
+## B2. SEO pages
+
+16 tool pages, each pre-rendered with its own title (39–56 characters), description (122–155 characters), one H1, and 175–285 words of original copy: an intro, three steps, "Good to know" notes and a visible FAQ. Each loads its tool in the right mode and links to 3–4 related pages plus home.
+
+| Page | Tool and preset |
+|---|---|
+| `/profile-picture-maker`, `/linkedin-profile-picture-frame`, `/profile-picture-size`, `/remove-background-profile-picture` | Profile Pic |
+| `/open-to-work-frame` | Profile Pic with the #OPEN TO WORK preset |
+| `/hiring-frame` | Profile Pic with the #HIRING preset |
+| `/convert` | Convert, image mode |
+| `/svg-to-png`, `/webp-to-png` | Convert, PNG output |
+| `/image-to-favicon` | Convert, ICO output |
+| `/compress-image` | Convert, compression on |
+| `/compress-pdf` | Convert, PDF mode |
+| `/json-to-csv` | Convert, data mode |
+| `/png-to-svg` | Vector, Flat colour style |
+| `/jpg-to-svg` | Vector, Poster style |
+| `/gif-maker` | GIF Maker |
+
+Plus `/pro`, `/terms`, `/privacy` and `/refunds` (A5).
+
+- **Uniqueness:** the highest word-triplet overlap between any two tool pages is 9% (png-to-svg vs jpg-to-svg; mostly shared headings). Each page targets a different job: logos vs photos, job seekers vs recruiters, guide vs maker.
+- **Dropped `/images-to-gif`:** it would load the same tool, in the same mode, for the same intent as `/gif-maker` ("turn images into a GIF" is already that page's H1 and title). It couldn't have genuinely distinct copy, so a second page would compete with the first.
+- **Kept `/webp-to-png`:** WebP is supported. Convert reads WebP (every current browser decodes it) and writes PNG.
+- **`/png-to-svg` and `/jpg-to-svg` use Vector, not Convert:** trim-3 lists them under Convert, but Convert's SVG trace and Vector now use the same Sharp trace engine (pass 3 pre-work). Vector adds what those searchers need: style presets, Auto-pick, palette editing and a code view. Vector had no page of its own, so these two are its pages. See Open questions.
+- **Guide page (`/profile-picture-size`):** the table lists what the tool really does for each app (crop shape, export size, frame scale). I could only find official numbers for Slack (512–1024 px, Slack's help centre); the rest come from third-party guides that disagree, so the page doesn't quote per-app upload limits.
+- **Fixes made while writing true copy:**
+  - Slack's export was 1080 × 1080, above Slack's documented 1024 × 1024 maximum. It's now 1024 × 1024; the other nine stay 1080. The ZIP is renamed `rynell-all-10-socials.zip`.
+  - The "Remove background" button carried an "AI" label, but it's edge-colour sampling, so the label is removed. The page explains what the tool can and can't do.
+- **Tool header on tool pages:** each tool's own home-page header (its big H2 and badge) is hidden there, so the page keeps one H1. Placeholders reserve each tool's measured height so nothing jumps when it mounts.
+- **"Send to Convert":** GIF Maker hides the button on `/gif-maker`, because Convert isn't on that page.
+- **Home anchors:** all old home anchors still work (B1).

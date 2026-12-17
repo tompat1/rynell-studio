@@ -3,6 +3,8 @@ import { ENABLE_COMMERCE, ENABLE_AI_STUDIO } from './config/features'
 import Navbar from './components/Navbar'
 import Hero from './components/Hero'
 import ToolSlot from './components/ToolSlot'
+import { TOOLS } from './site/lazyTools'
+import ToolPage from './pages/ToolPage'
 import { requestConvertMode } from './utils/convertModeBus'
 import MadeByStrip from './components/MadeByStrip'
 import Footer from './components/Footer'
@@ -27,10 +29,7 @@ const CONTENT_PAGE_COMPONENTS = { pro: ProPage, terms: TermsPage, privacy: Priva
 const StudioLab = __ENABLE_AI_STUDIO__ ? lazy(() => import('./components/StudioLab')) : null
 
 // Each tool is its own chunk and only runs in the browser (see ToolSlot).
-const LinkedInProfileMaker = lazy(() => import('./components/LinkedInProfileMaker'))
-const ConvertAnything = lazy(() => import('./components/ConvertAnything'))
-const VectorTool = lazy(() => import('./components/VectorTool'))
-const AnimatedGifMaker = lazy(() => import('./components/AnimatedGifMaker'))
+const { profile: { Component: LinkedInProfileMaker }, convert: { Component: ConvertAnything }, vector: { Component: VectorTool }, gif: { Component: AnimatedGifMaker } } = TOOLS
 
 // Legacy anchor redirect map (trim.md Phase 2)
 const LEGACY_ANCHOR_MAP = {
@@ -207,6 +206,7 @@ function App({ path = '/' }) {
         return <Page route={route} />
       })()}
       {route.kind === 'not-found' && <NotFoundPage route={route} />}
+      {route.kind === 'tool' && <ToolPage route={route} />}
       {isHome && (
       <main id="main">
         <Hero />

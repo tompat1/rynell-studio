@@ -113,7 +113,7 @@ const SOCIAL_PLATFORMS = [
     id: 'slack',
     name: 'Slack',
     shortName: 'SL',
-    size: 1080,
+    size: 1024, // Slack's help: 512–1024 px
     shape: 'rounded-square',
     safeScale: 0.92,
     statusDot: '#2BAC76',
@@ -761,7 +761,8 @@ const renderFrameToCanvas = (canvas, imageElement, config) => {
   }
 };
 
-const LinkedInProfileMaker = () => {
+const LinkedInProfileMaker = ({ initialPreset = null }) => {
+  const startPreset = FRAME_PRESETS.find((p) => p.id === initialPreset) || null;
   const canvasRef = useRef(null);
   const fileInputRef = useRef(null);
   const imageCacheRef = useRef(new Map());
@@ -778,10 +779,10 @@ const LinkedInProfileMaker = () => {
 
   // Frame & Design state
   const [frameStyle, setFrameStyle] = useState('arc'); // 'arc' | 'ring' | 'badge' | 'gradient' | 'none'
-  const [badgeText, setBadgeText] = useState('#OPEN TO WORK');
-  const [arcColor, setArcColor] = useState('#18864B');
-  const [secondaryColor, setSecondaryColor] = useState('#00E5FF');
-  const [textColor, setTextColor] = useState('#FFFFFF');
+  const [badgeText, setBadgeText] = useState(startPreset?.text || '#OPEN TO WORK');
+  const [arcColor, setArcColor] = useState(startPreset?.color || '#18864B');
+  const [secondaryColor, setSecondaryColor] = useState(startPreset?.secondaryColor || '#00E5FF');
+  const [textColor, setTextColor] = useState(startPreset?.textColor || '#FFFFFF');
   const [arcWidth, setArcWidth] = useState(136);
   const [fontSize, setFontSize] = useState(56);
   const [borderWidth, setBorderWidth] = useState(0);
@@ -1224,7 +1225,7 @@ const LinkedInProfileMaker = () => {
         return;
       }
       const zipBlob = await createZipArchive(zipEntries);
-      triggerBlobDownload(zipBlob, 'rynell-all-10-socials-1080x1080.zip');
+      triggerBlobDownload(zipBlob, 'rynell-all-10-socials.zip');
       setNotice(`All ${zipEntries.length} profile pictures downloaded as a ZIP.`);
     } catch {
       setNotice('ZIP export failed. Try again.');
@@ -1892,7 +1893,6 @@ const LinkedInProfileMaker = () => {
                           ? 'BACKGROUND REMOVED (RESTORE)'
                           : 'REMOVE BACKGROUND'}
                     </span>
-                    <em className="profile-ai-pill">AI</em>
                   </button>
                 </div>
 
@@ -2741,7 +2741,6 @@ const LinkedInProfileMaker = () => {
         .profile-remove-bg-btn:hover:not(:disabled) { border-color: var(--studio-accent-cyan); box-shadow: 3px 3px 0 var(--studio-accent-cyan); }
         .profile-remove-bg-btn.active { border-color: var(--studio-accent-green); background: color-mix(in srgb, var(--studio-accent-green) 14%, var(--studio-surface)); }
         .profile-remove-bg-btn:disabled { opacity: .65; cursor: wait; }
-        .profile-ai-pill { font-style: normal; padding: .12rem .38rem; background: var(--secondary-blue); color: #FFF; font-size: .62rem; border-radius: 3px; }
 
         .profile-bg-swatches { display: flex; flex-wrap: wrap; align-items: center; gap: .42rem; margin-top: .75rem; }
         .profile-bg-swatch { width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--studio-border); cursor: pointer; transition: transform .15s ease, border-color .15s ease; }

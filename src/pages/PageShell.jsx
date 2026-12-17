@@ -3,7 +3,7 @@ import './pages.css';
 
 export const DRAFT_LABEL = 'DRAFT — Thomas to review before going live';
 
-const PageShell = ({ route, lead, children, wide = false }) => (
+const PageShell = ({ route, lead, children, wide = false, tool = null }) => (
   <main id="main" className={`page-main ${wide ? 'wide' : ''}`}>
     <div className="container page-container">
       {route.path !== '/' && route.kind !== 'not-found' && (
@@ -17,8 +17,14 @@ const PageShell = ({ route, lead, children, wide = false }) => (
       {route.draft && <p className="page-draft" role="note">{DRAFT_LABEL}</p>}
       <h1 className="page-title">{route.h1}</h1>
       {lead && <p className="page-lead">{lead}</p>}
-      {children}
+      {!tool && children}
     </div>
+    {tool && (
+      <>
+        {tool}
+        <div className="container page-container">{children}</div>
+      </>
+    )}
   </main>
 );
 
