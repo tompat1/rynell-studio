@@ -112,3 +112,54 @@ Exported all removed agency/portfolio/editorial assets and copy to `/_moved-to-r
 Not restored. `ENABLE_AI_STUDIO = false` in `src/config/features.js` keeps it off the page, the nav, the footer and search. Its code is still in the repo, unused: `src/components/StudioLab.jsx`, `QwenStudio.jsx`, `StudioModelSelector.jsx`, `BeforeAfterSlider.jsx`, `PricingTable.jsx`, plus the AI routes in `execution/cloudflare_worker.ts`.
 
 `src/App.jsx` still imports `StudioLab` statically. The component never renders, but the bundler keeps `StudioModelSelector`'s top-level `MODELS` data (model titles and placeholder copy, about 1 KB) in `dist/assets/index-*.js`. It is not visible on the page. Left as is per "leave it in place, unused" (see open questions).
+
+## What changed in Pass 2
+
+| Step | Change | Commit |
+|---|---|---|
+| 1 | GIF Maker: vault, upload-capacity and countdown copy removed; "Runs in your browser" badge added; "Works with files up to 200 MB."; fake 1-hour purge timer removed | `a421d42` |
+| 2 | Profile Pic: "Preview for 10 apps", "Exporting for LinkedIn · 1080 × 1080 px", "Ready · runs in your browser", "Upload up to 6 photos to compare"; every status notice rewritten in sentence case without `//`; mock Discord bio no longer uses `//` | `cd699ae` |
+| 2 | GIF Maker: one formats line, "Try a demo:", "Reverse order", "Add images", "Clear all"; emoji removed from every label (demo titles, size presets, loop options, compression buttons, result actions); "Send to studio compressor" is now "Send to Convert" (it really hands the GIF to Convert); 7z/RAR errors no longer say "upload" | `cd699ae` |
+| 2 | Follow-up: generate button showed `GENERATE ANIMATED GIF (… // CROSSFADE)` when a transition was set; now `· CROSSFADE` | `af59385` |
+| 2 | Follow-up: Profile Pic workbench bar, notice and privacy note now use the body font. The heading font (Bebas Neue) has no lowercase, so sentence-case copy still rendered in capitals | `dbf66c2` |
+| 3 | "Studio merch drop" demo replaced by "Studio portrait (6 frames)" (the Profile Pic sample portrait with a slow zoom). "Campaign edit" renamed "Studio brand (4 frames)"; its Merch Drop poster (`campaign_04`) and cup-mockup plate (`campaign_03`) swapped for the billboard (`campaign_05`) and van (`campaign_06`). Merch images stay in `src/assets/merch/` for the flagged-off Shop | `8e958ea` |
+| 4 | Hero subline: sentence case, normal letter spacing, Poppins at 1.2rem (19.2 px) on desktop, 1.05rem (16.8 px) under 480 px, line-height 1.55. Headline unchanged | `e925658` |
+| 4 | Follow-up: subline capped at 30rem so lines end before the logo art at 1280 and 1440 px | `ea44326` |
+| 5 | Secondary hero button: "Convert a file" → `#convert` (no longer switches to `#ai-studio` when the flag is on) | `eed103c` |
+| 6 | AI Studio left off and unused; see the AI Studio section above | `88c09b2` |
+
+## How Pass 2 was verified
+
+Production build (`npm run build && npm run preview`), headless Chromium.
+
+- **GIF Maker end to end.** Each demo generated a valid GIF89a with the NETSCAPE2.0 loop block and the expected frame count: Studio portrait 6 frames (681×1024), Studio brand 4 (1024×1024), Pulse bolt 4 (122×150). Uploaded files: 3 PNGs → 3-frame GIF; a deflate ZIP of the same PNGs → identical 3-frame GIF; a plain (ustar) TAR → 3 frames. Crossfade on the portrait demo → 18 frames. Each result had a working `blob:` download link.
+- **Nothing left the browser.** Zero non-GET or cross-origin requests during the whole GIF run.
+- **Profile Pic export.** Uploaded a photo, downloaded the LinkedIn PNG (1080×1080), then the all-apps ZIP (10 PNGs, all 1080×1080). The exported image shows the portrait with the frame.
+- **Hero.** Checked at 1024, 1280, 1440 and 390 px. No horizontal overflow.
+- **Console.** Zero console errors or warnings on load and through every test run.
+
+## Not done
+
+- **Crash on undecodable images (pre-existing, not fixed).** Uploading a file the browser can't decode (for example a corrupt `.png`) blanks the *entire site*. The same happens with a TAR made by macOS `tar`, because its PaxHeader entries are passed on as fake PNGs. Reproduced on the pre-pass commit `c3f9266`, so this pass didn't cause it. Fixing it needs logic changes (skip non-file TAR entries, catch image decode failures, add a React error boundary), which is outside this copy and UI pass. ZIPs and plain TARs work.
+- **Hero at 1024 px.** The logo art reaches the left half of the hero at this width and already sits under the headline. The subline's middle words overlap the edge of the art but stay readable thanks to the dark falloff and text shadow. Clearing it fully would mean moving or dimming the background image, which is a visual-identity change.
+
+## Open questions (Pass 2)
+
+1. **Button labels in caps.** trim-2 asked for "Reverse order", "Add images", "Clear all" and "Try a demo:". They are written that way in the source, but GIF Maker sets buttons and labels in Bebas Neue (caps only), so they still *display* in capitals. I treated this as the shared control-label style. Should GIF Maker buttons move to the body font?
+2. **Campaign plates as a demo.** Pass 1 moved Ads/Campaigns to `rynell.org`, but the "Studio brand" demo still uses four of those plates (no merch). Keep them, or switch to bolt-only and portrait-only demos?
+3. **Pulse bolt demo size.** It outputs a 122×150 GIF, because canvas size follows the first frame and the SVGs have no fixed pixel size. This predates the pass. Default it to a square canvas?
+4. **AI Studio in the bundle.** Lazy-load `StudioLab` (or remove the static import) so its model data stops shipping while the flag is off?
+5. **Purge timer removed.** GIF Maker no longer clears itself after an hour. Confirm you're fine with that, since it was only there to back the vault claim.
+6. **Sample photo names.** Profile Pic slots still show "STUDIO SAMPLE 01" and "STUDIO B&W 02" as photo names. They are names rather than helper text, so I left them.
+
+## Acceptance checklist (trim-2)
+
+- [x] **Passed:** hero claim and GIF Maker agree. GIF Maker is fully local; the hero says "Everything runs right in your browser" and GIF Maker shows "Runs in your browser". No network requests while building a GIF.
+- [x] **Passed:** no "engine", "vault", "zero-retention" or `//` in visible copy. Checked with a live DOM text scan and by grepping visible strings, including the transition-state generate label that the default scan can't see.
+- [x] **Passed:** no emoji labels in GIF Maker. The remaining glyphs are icon controls (✕ delete/dismiss, ◀ ▶ move, ⬇ download).
+- [x] **Passed:** no merch images in any demo. `merch/*` imports and `campaign_03`/`campaign_04` removed from the presets.
+- [x] **Passed:** hero subline is sentence case and readable at 1024, 1280, 1440 and 390 px (19.2 px desktop, 16.8 px mobile, 3–4 lines). See the note on 1024 px above.
+- [x] **Passed:** secondary hero button says "Convert a file" → `#convert`.
+- [x] **Passed:** GIF Maker works end to end with each demo and with uploaded PNGs, ZIP and plain TAR. Undecodable files crash the site (pre-existing; see Not done).
+- [x] **Passed:** zero console errors on load.
+- [x] **Passed:** `TRIM-NOTES.md` updated with this pass.
