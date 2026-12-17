@@ -259,6 +259,7 @@ const Hero = () => {
           font-family: var(--font-body);
           font-size: 1.2rem;
           line-height: 1.55;
+          max-width: 30rem;
           color: var(--text-primary);
           letter-spacing: normal;
           text-transform: none;
