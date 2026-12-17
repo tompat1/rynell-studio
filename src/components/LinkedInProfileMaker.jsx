@@ -1305,7 +1305,7 @@ const LinkedInProfileMaker = () => {
   const activeThumbUrl = renderedThumbs[activePhoto?.id] || activePhoto?.originalSrc || samplePortrait;
 
   return (
-    <section id="profile-photo-maker" className="profile-maker-section bg-halftone">
+    <section id="profile-pic" className="profile-maker-section bg-halftone">
       <div
         className={`section-label ${isLiveEditMode ? 'cms-editable-target' : ''}`}
         onClick={(event) => handleLiveEditClick(event, 'studioTools.profileMaker.sectionLabel')}

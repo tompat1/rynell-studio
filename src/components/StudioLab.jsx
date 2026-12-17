@@ -1013,7 +1013,7 @@ const StudioLab = () => {
   };
 
   return (
-    <section id="studio-lab" className="studio-lab-section">
+    <section id="ai-studio" className="studio-lab-section">
       <div 
         className={`section-label ${isLiveEditMode ? 'cms-editable-target' : ''}`}
         onClick={(e) => handleLiveEditClick(e, 'studioTools.lab.sectionLabel')}

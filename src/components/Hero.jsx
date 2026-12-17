@@ -15,7 +15,7 @@ const Hero = () => {
   };
 
   return (
-    <section id="hero" className="hero-section" style={{ position: 'relative' }}>
+    <section id="top" className="hero-section" style={{ position: 'relative' }}>
       <div 
         className={`section-label ${isLiveEditMode && isCmsAdmin ? 'cms-editable-target' : ''}`}
         onClick={handleCmsClick}

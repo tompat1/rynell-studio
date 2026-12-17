@@ -793,7 +793,7 @@ const AnimatedGifMaker = () => {
   };
 
   return (
-    <section id="gif-maker" className="studio-gif-section bg-halftone">
+    <section id="gif" className="studio-gif-section bg-halftone">
       <div className="gif-maker-container">
         
         {/* Section Header */}

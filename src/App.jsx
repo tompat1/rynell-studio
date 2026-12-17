@@ -1,27 +1,40 @@
 import { useState, useEffect } from 'react'
+import { ENABLE_COMMERCE } from './config/features'
 import Navbar from './components/Navbar'
 import Hero from './components/Hero'
-import Services from './components/Services'
-import Ads from './components/Ads'
-import Collections from './components/Collections'
-import Shop from './components/Shop'
-import About from './components/About'
-import Journal from './components/Journal'
+import LinkedInProfileMaker from './components/LinkedInProfileMaker'
+import StudioLab from './components/StudioLab'
+import StudioConverter from './components/StudioConverter'
+import StudioCompressor from './components/StudioCompressor'
+import StudioPdfCompressor from './components/StudioPdfCompressor'
+import JsonTransformer from './components/JsonTransformer'
+import AnimatedGifMaker from './components/AnimatedGifMaker'
+import MadeByStrip from './components/MadeByStrip'
 import Footer from './components/Footer'
+import Shop from './components/Shop'
 import CartDrawer from './components/CartDrawer'
 import SearchDrawer from './components/SearchDrawer'
 import AccountDrawer from './components/AccountDrawer'
 import DetailView from './components/DetailView'
 import CheckoutDrawer from './components/CheckoutDrawer'
-import { ENABLE_COMMERCE } from './config/features'
 import ContactDrawer from './components/ContactDrawer'
-import StudioLab from './components/StudioLab'
-import StudioConverter from './components/StudioConverter'
-import StudioCompressor from './components/StudioCompressor'
-import StudioPdfCompressor from './components/StudioPdfCompressor'
-import AnimatedGifMaker from './components/AnimatedGifMaker'
-import JsonTransformer from './components/JsonTransformer'
-import LinkedInProfileMaker from './components/LinkedInProfileMaker'
+
+// Legacy anchor redirect map (trim.md Phase 2)
+const LEGACY_ANCHOR_MAP = {
+  '#studio-lab': { target: '#ai-studio' },
+  '#profile-photo-maker': { target: '#profile-pic' },
+  '#converter-tools': { target: '#convert', convertMode: 'image' },
+  '#image-compressor': { target: '#convert', convertMode: 'image', compress: true },
+  '#pdf-compressor': { target: '#convert', convertMode: 'pdf' },
+  '#json-lab': { target: '#convert', convertMode: 'data' },
+  '#gif-maker': { target: '#gif' },
+  '#collections': { target: '#made-by' },
+  '#shop': { target: '#made-by' },
+  '#ads': { target: '#made-by' },
+  '#about': { target: '#made-by' },
+  '#journal': { target: '#made-by' },
+  '#services': { target: '#made-by' }
+}
 
 function App() {
   const [cart, setCart] = useState([])
@@ -39,6 +52,30 @@ function App() {
     document.body.className = `${theme}-theme`
   }, [theme])
 
+  // Redirect old anchors to the new single-page structure on load & hashchange
+  useEffect(() => {
+    const applyLegacyRedirect = () => {
+      const hash = window.location.hash?.toLowerCase()
+      const mapping = hash ? LEGACY_ANCHOR_MAP[hash] : null
+      if (!mapping) return
+
+      window.history.replaceState(null, '', mapping.target)
+      if (mapping.convertMode) {
+        window.dispatchEvent(new CustomEvent('rynell:convert-mode', {
+          detail: { mode: mapping.convertMode, compress: Boolean(mapping.compress) }
+        }))
+      }
+      window.setTimeout(() => {
+        const dest = document.querySelector(mapping.target)
+        dest?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      }, 60)
+    }
+
+    applyLegacyRedirect()
+    window.addEventListener('hashchange', applyLegacyRedirect)
+    return () => window.removeEventListener('hashchange', applyLegacyRedirect)
+  }, [])
+
   const handleSearchSelect = (item) => {
     setIsSearchOpen(false)
     if (item.kind === 'CONTENT') {
@@ -47,13 +84,26 @@ function App() {
     }
 
     setActiveDetailView(null)
+    const rawAnchor = item.anchor || '#top'
+    const mapped = LEGACY_ANCHOR_MAP[rawAnchor.toLowerCase()]
+    const finalAnchor = mapped ? mapped.target : rawAnchor
+
+    if (mapped?.convertMode || item.convertMode) {
+      window.dispatchEvent(new CustomEvent('rynell:convert-mode', {
+        detail: {
+          mode: item.convertMode || mapped.convertMode,
+          compress: Boolean(item.compress || mapped?.compress)
+        }
+      }))
+    }
+
     window.setTimeout(() => {
-      const destination = document.querySelector(item.anchor)
+      const destination = document.querySelector(finalAnchor)
       destination?.scrollIntoView({ behavior: 'smooth', block: 'start' })
       window.dispatchEvent(new CustomEvent('rynell:search-navigate', {
-        detail: { targetId: item.targetId, itemId: item.id, anchor: item.anchor }
+        detail: { targetId: item.targetId, itemId: item.id, anchor: finalAnchor }
       }))
-    }, 180)
+    }, 140)
   }
 
   useEffect(() => {
@@ -78,7 +128,7 @@ function App() {
       }
       return [...prevCart, { ...item, quantity: 1 }];
     });
-    setIsCartOpen(true) // Auto-open cart on add
+    setIsCartOpen(true)
   }
 
   const updateCartQuantity = (index, delta) => {
@@ -116,6 +166,7 @@ function App() {
         className={`scroll-top-btn ${showScroll ? 'visible' : ''}`}
         onClick={scrollToTop}
         title="Back to top"
+        aria-label="Back to top"
       >
         <span>↑</span>
       </button>
@@ -129,23 +180,26 @@ function App() {
         theme={theme} 
         setTheme={setTheme} 
       />
-      <Hero />
-      <StudioLab />
-      <LinkedInProfileMaker />
-      <StudioConverter />
-      <StudioCompressor />
-      <StudioPdfCompressor />
-      <AnimatedGifMaker />
-      <JsonTransformer />
-      <Collections />
-      {ENABLE_COMMERCE && (
-        <Shop addToCart={addToCart} isArchiveOpen={isShopArchiveOpen} setIsArchiveOpen={setIsShopArchiveOpen} />
-      )}
-      <Ads />
-      <About />
-      <Services />
-      <Journal />
-      <Footer />
+
+      <main>
+        <Hero />
+        <LinkedInProfileMaker />
+        <StudioLab />
+        <div id="convert">
+          <StudioConverter />
+          <StudioCompressor />
+          <StudioPdfCompressor />
+          <JsonTransformer />
+        </div>
+        <AnimatedGifMaker />
+        <MadeByStrip onContactClick={() => setIsContactOpen(true)} />
+        {ENABLE_COMMERCE && (
+          <Shop addToCart={addToCart} isArchiveOpen={isShopArchiveOpen} setIsArchiveOpen={setIsShopArchiveOpen} />
+        )}
+      </main>
+
+      <Footer onContactClick={() => setIsContactOpen(true)} />
+
       {ENABLE_COMMERCE && (
         <CartDrawer 
           cart={cart} 

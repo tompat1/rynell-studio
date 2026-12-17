@@ -1,45 +1,23 @@
 import { useState, useEffect } from 'react';
 import boltSvg from '../assets/lightning_bolt_sticker_vector.svg';
 import { useAuth } from '../contexts/AuthContext';
-import { useCms } from '../contexts/CmsContext';
 import { ENABLE_COMMERCE } from '../config/features';
-
-// Images for Mobile Menu
-import adImg from '../assets/campaigns/campaign_02.webp';
-import aiLabImg from '../assets/services/service_ai.png';
-import jsonLabImg from '../assets/journal/brutalist_typography.png';
-import collImg from '../assets/collection/collection_02.webp';
-import shopImg from '../assets/merch/hoodie_merch_blackout_07.webp';
 import aboutImg from '../assets/studio_portrait.jpg';
-import journalImg from '../assets/journal/neon_nights.png';
+
+// Fixed 5-item navigation for studio.rynell.org (never mutates after load)
+const FIXED_NAV_ITEMS = [
+  { id: 'profile-pic', name: 'Profile Pic', link: '#profile-pic', image: aboutImg },
+  { id: 'ai-studio', name: 'AI Studio', link: '#ai-studio', image: boltSvg },
+  { id: 'convert', name: 'Convert', link: '#convert', image: boltSvg },
+  { id: 'gif', name: 'GIF Maker', link: '#gif', image: boltSvg },
+  { id: 'made-by', name: 'About', link: '#made-by', image: aboutImg }
+];
 
 const Navbar = ({ cartCount, onCartClick, onSearchClick, onAccountClick, onContactClick, theme, setTheme }) => {
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const { user, isRegistered } = useAuth();
-  const { content } = useCms();
-
-  const imageMap = {
-    'AI LABS': aiLabImg,
-    'PROFILE PIC': aboutImg,
-    'CONVERTERS': boltSvg,
-    'OPTIMIZER': boltSvg,
-    'PDF PRESS': boltSvg,
-    'GIF MAKER': aiLabImg,
-    'JSON LAB': jsonLabImg,
-    'COLLECTIONS': collImg,
-    'SHOP': shopImg,
-    'ADS': adImg,
-    'ABOUT': aboutImg,
-    'JOURNAL': journalImg
-  };
-
-  const navItems = (content?.navItems || [])
-    .filter((item) => item.visible !== false)
-    .map((item) => ({
-      ...item,
-      image: imageMap[item.name] || boltSvg
-    }));
+  const navItems = FIXED_NAV_ITEMS;
 
   useEffect(() => {
     const handleScroll = () => {
@@ -141,7 +119,7 @@ const Navbar = ({ cartCount, onCartClick, onSearchClick, onAccountClick, onConta
               )}
             </div>
 
-            <button onClick={onContactClick} className="cta-button">LET'S TALK</button>
+            <button onClick={onContactClick} className="cta-button">Let&apos;s talk</button>
             <button 
               className="mobile-menu-toggle" 
               onClick={() => setIsMobileMenuOpen(true)}
@@ -200,7 +178,7 @@ const Navbar = ({ cartCount, onCartClick, onSearchClick, onAccountClick, onConta
             </div>
           ))}
 
-          <button onClick={() => { setIsMobileMenuOpen(false); onContactClick(); }} className="mobile-cta-button" style={{ border: 'none', cursor: 'pointer' }}>LET'S TALK</button>
+          <button onClick={() => { setIsMobileMenuOpen(false); onContactClick(); }} className="mobile-cta-button" style={{ border: 'none', cursor: 'pointer' }}>Let&apos;s talk</button>
         </div>
 
         {/* Minified Mobile Footer */}
@@ -684,19 +662,32 @@ const Navbar = ({ cartCount, onCartClick, onSearchClick, onAccountClick, onConta
         }
 
         /* Responsive Breakpoints */
+        .navbar-links-desktop {
+          flex-wrap: nowrap;
+        }
+        .nav-link, .cta-button, .navbar-logo {
+          white-space: nowrap;
+        }
+        .navbar-actions {
+          flex-shrink: 0;
+        }
         @media (max-width: 1200px) {
           .navbar-links-desktop {
-            gap: 1.2rem;
+            gap: 1.1rem;
           }
           .nav-link {
-            font-size: 0.75rem;
-            letter-spacing: 1px;
+            font-size: 0.8rem;
+            letter-spacing: 0.8px;
+          }
+          .cta-button {
+            padding: 0.5rem 1.05rem;
+            font-size: 0.82rem;
           }
         }
 
-        @media (max-width: 1024px) {
+        @media (max-width: 1023px) {
           .navbar-links-desktop {
-            display: none; /* Hide standard links */
+            display: none; /* Hide standard links below 1024px */
           }
           .cta-button {
             display: none; /* Hide standard CTA */
