@@ -111,7 +111,7 @@ Exported all removed agency/portfolio/editorial assets and copy to `/_moved-to-r
 
 Not restored. `ENABLE_AI_STUDIO = false` in `src/config/features.js` keeps it off the page, the nav, the footer and search. Its code is still in the repo, unused: `src/components/StudioLab.jsx`, `QwenStudio.jsx`, `StudioModelSelector.jsx`, `BeforeAfterSlider.jsx`, `PricingTable.jsx`, plus the AI routes in `execution/cloudflare_worker.ts`.
 
-`src/App.jsx` still imports `StudioLab` statically. The component never renders, but the bundler keeps `StudioModelSelector`'s top-level `MODELS` data (model titles and placeholder copy, about 1 KB) in `dist/assets/index-*.js`. It is not visible on the page. Left as is per "leave it in place, unused" (see open questions).
+~~`src/App.jsx` still imports `StudioLab` statically~~. Now lazy-loaded; see "AI Studio lazy-loaded" below.
 
 ## What changed in Pass 2
 
@@ -148,7 +148,7 @@ Production build (`npm run build && npm run preview`), headless Chromium.
 1. ~~**Button labels in caps.**~~ Resolved: GIF Maker buttons moved to the body font (see below).
 2. **Campaign plates as a demo.** Pass 1 moved Ads/Campaigns to `rynell.org`, but the "Studio brand" demo still uses four of those plates (no merch). Keep them, or switch to bolt-only and portrait-only demos?
 3. ~~**Pulse bolt demo size.**~~ Resolved: the demo now defaults to a square 600×600 canvas (see below).
-4. **AI Studio in the bundle.** Lazy-load `StudioLab` (or remove the static import) so its model data stops shipping while the flag is off?
+4. ~~**AI Studio in the bundle.**~~ Resolved: AI Studio is lazy-loaded (see below).
 5. **Purge timer removed.** GIF Maker no longer clears itself after an hour. Confirm you're fine with that, since it was only there to back the vault claim.
 6. **Sample photo names.** Profile Pic slots still show "STUDIO SAMPLE 01" and "STUDIO B&W 02" as photo names. They are names rather than helper text, so I left them.
 
@@ -206,3 +206,12 @@ The bolt was cropped in two places:
 2. **On top of that, the preset zoomed in again** (0.95 / 1.08 / 1.22 / 1.02). Since the pulse lives in the art, the preset now uses one scale, `0.95`, for every frame, and keeps the tilts (0°, −4°, 4°, −1°).
 
 **Verified** on the generated 600×600 GIF: all four frames are fully inside the canvas, with no cut edges. The smallest clearance is 19 px (frame 2, top). The pulse runs from the small frame 1 bolt to the large frame 3 bolt (about +36%), as drawn in the art. The other demos are unaffected.
+
+## AI Studio lazy-loaded (after Pass 2)
+
+Settles open question 4. `src/App.jsx` no longer imports `StudioLab` statically. It creates `lazy(() => import('./components/StudioLab'))` only when `ENABLE_AI_STUDIO` is on, and renders it inside `Suspense` within the existing error boundary.
+
+- **Flag off (live):** AI Studio's model list and copy are gone from `index-*.js`, which shrinks by about 0.75 kB. The rest of the component was already tree-shaken. The page loads only `index-*.js` and never requests the AI Studio chunk. `#ai-studio` still redirects to `#profile-pic`. Zero console errors.
+- **Note:** the bundler still writes `StudioLab-*.js` (115 kB, 23.5 kB gzip) to `dist/assets/`, because it doesn't fold the imported `false` flag. Nothing references it at runtime, so visitors never download it, but it is deployed. Removing it from the build entirely would mean switching the flag to a build-time constant (Vite `define` or an env var).
+- **Flag on (checked in a scratch build, flag restored):** the page fetches `StudioLab-*.js` on load, and AI Studio renders with its nav link and no errors.
+- `BeforeAfterSlider` stays in the main bundle because Convert uses it. "Deluxe" in the main bundle comes from the account context (`upgradeToDeluxe`, commerce), not AI Studio.

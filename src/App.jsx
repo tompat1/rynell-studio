@@ -1,10 +1,9 @@
-import { useState, useEffect } from 'react'
+import { lazy, Suspense, useState, useEffect } from 'react'
 import { ENABLE_COMMERCE, ENABLE_AI_STUDIO } from './config/features'
 import Navbar from './components/Navbar'
 import Hero from './components/Hero'
 import LinkedInProfileMaker from './components/LinkedInProfileMaker'
 import SectionErrorBoundary from './components/SectionErrorBoundary'
-import StudioLab from './components/StudioLab'
 import ConvertAnything from './components/ConvertAnything'
 import AnimatedGifMaker from './components/AnimatedGifMaker'
 import MadeByStrip from './components/MadeByStrip'
@@ -16,6 +15,10 @@ import AccountDrawer from './components/AccountDrawer'
 import DetailView from './components/DetailView'
 import CheckoutDrawer from './components/CheckoutDrawer'
 import ContactDrawer from './components/ContactDrawer'
+
+// AI Studio is loaded on demand. With the flag off this import is dead code, so none of
+// AI Studio (models list, pricing, UI) ships in the bundle; with it on, it gets its own chunk.
+const StudioLab = ENABLE_AI_STUDIO ? lazy(() => import('./components/StudioLab')) : null
 
 // Legacy anchor redirect map (trim.md Phase 2)
 const LEGACY_ANCHOR_MAP = {
@@ -187,7 +190,9 @@ function App() {
         </SectionErrorBoundary>
         {ENABLE_AI_STUDIO && (
           <SectionErrorBoundary id="ai-studio" name="AI Studio">
-            <StudioLab />
+            <Suspense fallback={null}>
+              <StudioLab />
+            </Suspense>
           </SectionErrorBoundary>
         )}
         <SectionErrorBoundary id="convert" name="Convert">
