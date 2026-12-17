@@ -8,17 +8,17 @@ const Footer = ({ onContactClick }) => {
     <footer className="global-footer">
       <div className="container footer-container">
         <div className="footer-top">
-          <a href="#top" className="footer-brand-link" aria-label="Rynell Studio home">
+          <a href="/" className="footer-brand-link" aria-label="Rynell Studio home">
             <img src={boltSvg} alt="" className="footer-bolt" />
             <span className="footer-logo">RYNELL STUDIO</span>
           </a>
 
           <nav className="footer-nav" aria-label="Footer tools navigation">
-            <a href="#profile-pic">Profile Pic</a>
-            {ENABLE_AI_STUDIO && <a href="#ai-studio">AI Studio</a>}
-            <a href="#convert">Convert</a>
-            <a href="#vector">Vector</a>
-            <a href="#gif">GIF Maker</a>
+            <a href="/#profile-pic">Profile Pic</a>
+            {ENABLE_AI_STUDIO && <a href="/#ai-studio">AI Studio</a>}
+            <a href="/#convert">Convert</a>
+            <a href="/#vector">Vector</a>
+            <a href="/#gif">GIF Maker</a>
             <a href="https://rynell.org" target="_blank" rel="noopener noreferrer" className="footer-ext">
               rynell.org ↗
             </a>
@@ -36,6 +36,12 @@ const Footer = ({ onContactClick }) => {
               ? 'Most tools run locally in your browser; files you upload to AI Studio are processed on our servers.'
               : 'All tools run locally in your browser — your files never leave your device.'}
           </p>
+          <nav className="footer-legal" aria-label="Pro and legal">
+            <a href="/pro">Pro</a>
+            <a href="/terms">Terms</a>
+            <a href="/privacy">Privacy</a>
+            <a href="/refunds">Refunds</a>
+          </nav>
           <p className="footer-copy">
             © {new Date().getFullYear()} Rynell Studio.{' '}
             <button type="button" className="footer-restore-pro" onClick={() => openPanel(isPro ? 'overview' : 'key')}>
@@ -57,6 +63,9 @@ const Footer = ({ onContactClick }) => {
           cursor: pointer;
         }
         .footer-restore-pro:hover { color: var(--primary-orange); }
+        .footer-legal { display: flex; flex-wrap: wrap; gap: 0.3rem 1.1rem; font-size: 0.85rem; }
+        .footer-legal a { color: var(--text-secondary); text-decoration: none; }
+        .footer-legal a:hover { color: var(--primary-orange); }
         .global-footer {
           background-color: var(--bg-secondary);
           color: var(--text-primary);

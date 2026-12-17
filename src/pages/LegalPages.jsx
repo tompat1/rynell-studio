@@ -1,0 +1,172 @@
+// Draft legal pages. Every page is marked DRAFT until Thomas reviews it.
+// Square brackets mark facts only Thomas can supply (business name, address, final numbers).
+import PageShell from './PageShell';
+
+const Updated = () => <p className="page-updated">Last updated: [date of review]</p>;
+
+export const TermsPage = ({ route }) => (
+  <PageShell route={route} lead="Plain-language terms for the free tools and for Rynell Studio Pro.">
+    <Updated />
+    <section className="legal-section">
+      <h2>Who runs this site</h2>
+      <p>
+        studio.rynell.org is run by Thomas Rynell, a digital designer in Tricity, Poland ([business name, address and
+        VAT number]). “We” below means Thomas.
+      </p>
+    </section>
+    <section className="legal-section">
+      <h2>The free tools</h2>
+      <ul>
+        <li>Profile Pic, Convert, Vector and GIF Maker are free to use, without an account.</li>
+        <li>They run in your browser. The files you add stay on your device and are not uploaded to us.</li>
+        <li>You keep every right to your files and to what you make with the tools.</li>
+        <li>Only use files you have the right to use, for example photos of other people only with their permission.</li>
+        <li>Don’t use the site to break the law or to attack or overload it.</li>
+      </ul>
+    </section>
+    <section className="legal-section">
+      <h2>Rynell Studio Pro</h2>
+      <ul>
+        <li>
+          Pro is a one-time purchase that unlocks extra features in Profile Pic. It is sold by Lemon Squeezy, our
+          merchant of record, which handles payment, tax and invoices. Lemon Squeezy’s own terms also apply to the
+          purchase.
+        </li>
+        <li>After paying you get a license key by email. The key unlocks Pro in a limited number of browsers at a time.</li>
+        <li>
+          Your license is personal. You may use what you make with Pro for personal and commercial work, but you may not
+          share, sell or publish your key.
+        </li>
+        <li>We may improve or change Pro features. [Thomas to decide: what happens to existing keys if Pro features are removed or Pro ends.]</li>
+        <li>Refunds are covered on the <a href="/refunds">refunds page</a>.</li>
+      </ul>
+    </section>
+    <section className="legal-section">
+      <h2>No warranty</h2>
+      <p>
+        The tools are provided as they are. We work to keep them correct and available, but we can’t promise they will
+        always work, or work for every file. Keep a copy of your originals. To the extent the law allows, our liability is
+        limited to what you paid us for Pro. Nothing here limits rights you have as a consumer under the law of your
+        country.
+      </p>
+    </section>
+    <section className="legal-section">
+      <h2>Trademarks</h2>
+      <p>
+        Rynell Studio is an independent tool. It is not affiliated with or endorsed by LinkedIn, Instagram, TikTok,
+        Slack, Facebook, X, Threads, Discord, WhatsApp or YouTube. Their names are used only to describe sizes and
+        formats.
+      </p>
+    </section>
+    <section className="legal-section">
+      <h2>Changes and contact</h2>
+      <p>
+        If these terms change, the new version is posted here with a new date. Polish law applies [Thomas to confirm].
+        Questions? Use “Let’s talk” at the bottom of any page.
+      </p>
+    </section>
+  </PageShell>
+);
+
+export const PrivacyPage = ({ route }) => (
+  <PageShell
+    route={route}
+    lead="Short version: the tools run in your browser, so your photos, images, PDFs, data and GIFs stay on your device. Here is everything that is sent, and to whom."
+  >
+    <Updated />
+    <section className="legal-section">
+      <h2>Your files</h2>
+      <p>
+        Profile Pic, Convert, Vector and GIF Maker process everything in your browser. Files you drop in, and everything
+        you export, are never uploaded to us or to anyone else. GIF Maker turns the images and archives you add into
+        local browser links (<code>blob:</code> URLs) and builds the GIF on your device. When you close or reload the
+        page, the browser forgets them.
+      </p>
+    </section>
+    <section className="legal-section">
+      <h2>What is sent, and why</h2>
+      <h3>Loading the site</h3>
+      <p>
+        The site is hosted on Cloudflare. Like any website, each page request reaches Cloudflare with your IP address,
+        browser type and the page you asked for, so the page can be delivered and the site protected from attacks. We
+        don’t keep our own logs of this. Fonts and icons are served from the same site, not from third parties.
+      </p>
+      <h3>The contact form</h3>
+      <p>
+        When you send a message we receive your name, email address, topic, message, your IP address and the page you
+        sent it from. The message is delivered to Thomas by email. A copy is kept in Cloudflare storage for 90 days so
+        a message isn’t lost if delivery fails, then it is deleted automatically. Your IP address is also used to allow
+        at most 5 messages an hour; that counter is deleted after an hour.
+      </p>
+      <h3>Buying Pro</h3>
+      <p>
+        Checkout runs on Lemon Squeezy, our merchant of record. Lemon Squeezy collects your name, email address,
+        billing country or address and payment details, under its own privacy policy. We receive the order details
+        (name, email address, country, what you bought) to support you.
+      </p>
+      <h3>Unlocking Pro</h3>
+      <p>
+        When you unlock Pro, and when your browser re-checks the key (at most once every 7 days), the license key and a
+        device label such as “Rynell Studio · Chrome on macOS · 17 Dec 2026” are sent through our server to Lemon
+        Squeezy. The label lets you see which devices use your key. Nothing about your files is sent.
+      </p>
+      <h3>Statistics</h3>
+      <p>
+        [Thomas to pick the provider: Plausible, Umami or Cloudflare Web Analytics.] We count visits and a few
+        anonymous events (a tool was used, an export was clicked, “Get Pro” was clicked, a license was activated) with a
+        privacy-friendly service that sets no cookies and builds no profile of you. File names and file contents are
+        never part of an event. Until a provider is chosen, no statistics are collected.
+      </p>
+    </section>
+    <section className="legal-section">
+      <h2>What is stored on your device</h2>
+      <p>The site uses no cookies. It keeps a few things in your browser’s local storage:</p>
+      <ul>
+        <li>your Pro license key and device ID, if you unlocked Pro;</li>
+        <li>your saved Profile Pic presets, if you made any;</li>
+        <li>whether the voice feature is muted;</li>
+        <li>a cached copy of the site’s own text content.</li>
+      </ul>
+      <p>Clearing your browser’s site data removes all of it.</p>
+    </section>
+    <section className="legal-section">
+      <h2>Your rights</h2>
+      <p>
+        The controller of your data is Thomas Rynell, [address]. Under the GDPR you can ask to see, correct or delete
+        the data we hold about you, and object to how it is used. Use “Let’s talk” at the bottom of any page. For
+        purchase data you can also contact Lemon Squeezy. You can complain to Poland’s data protection authority, UODO
+        (uodo.gov.pl), or the authority where you live.
+      </p>
+      <p>We don’t sell your data, show ads or use your files to train anything.</p>
+    </section>
+  </PageShell>
+);
+
+export const RefundsPage = ({ route }) => (
+  <PageShell route={route} lead="If Pro isn’t right for you, ask within 14 days of buying and you get your money back.">
+    <Updated />
+    <section className="legal-section">
+      <h2>14 days, no questions asked</h2>
+      <p>
+        Ask within 14 days of your purchase and you get a full refund. You don’t need to give a reason. [Thomas to
+        confirm the 14-day window.]
+      </p>
+    </section>
+    <section className="legal-section">
+      <h2>How to ask</h2>
+      <ol>
+        <li>Find the receipt email from Lemon Squeezy.</li>
+        <li>Reply to it, or use “Let’s talk” at the bottom of any page, with your order number.</li>
+        <li>The refund goes back to the way you paid. Banks usually show it within 5–10 working days.</li>
+      </ol>
+      <p>When the refund is made, your license key stops working and Pro locks again. Everything free stays free.</p>
+    </section>
+    <section className="legal-section">
+      <h2>After 14 days</h2>
+      <p>
+        If Pro stops working for you and we can’t fix it, get in touch and we’ll sort it out fairly. Your rights as a
+        consumer under the law of your country always apply.
+      </p>
+    </section>
+  </PageShell>
+);

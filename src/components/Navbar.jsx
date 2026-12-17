@@ -6,12 +6,12 @@ import aboutImg from '../assets/studio_portrait.jpg';
 
 // Fixed navigation for studio.rynell.org (never mutates after load)
 const FIXED_NAV_ITEMS = [
-  { id: 'profile-pic', name: 'Profile Pic', link: '#profile-pic', image: aboutImg },
-  ...(ENABLE_AI_STUDIO ? [{ id: 'ai-studio', name: 'AI Studio', link: '#ai-studio', image: boltSvg }] : []),
-  { id: 'convert', name: 'Convert', link: '#convert', image: boltSvg },
-  { id: 'vector', name: 'Vector', link: '#vector', image: boltSvg },
-  { id: 'gif', name: 'GIF Maker', link: '#gif', image: boltSvg },
-  { id: 'made-by', name: 'About', link: '#made-by', image: aboutImg }
+  { id: 'profile-pic', name: 'Profile Pic', link: '/#profile-pic', image: aboutImg },
+  ...(ENABLE_AI_STUDIO ? [{ id: 'ai-studio', name: 'AI Studio', link: '/#ai-studio', image: boltSvg }] : []),
+  { id: 'convert', name: 'Convert', link: '/#convert', image: boltSvg },
+  { id: 'vector', name: 'Vector', link: '/#vector', image: boltSvg },
+  { id: 'gif', name: 'GIF Maker', link: '/#gif', image: boltSvg },
+  { id: 'made-by', name: 'About', link: '/#made-by', image: aboutImg }
 ];
 
 const Navbar = ({ cartCount, onCartClick, onSearchClick, onAccountClick, onContactClick, theme, setTheme }) => {
@@ -35,15 +35,21 @@ const Navbar = ({ cartCount, onCartClick, onSearchClick, onAccountClick, onConta
         <div className="navbar-container">
           
           {/* Logo */}
-          <div 
-            className="navbar-logo-wrapper" 
-            onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+          <a
+            href="/"
+            className="navbar-logo-wrapper"
+            aria-label="Rynell Studio home"
+            onClick={(event) => {
+              if (window.location.pathname !== '/') return;
+              event.preventDefault();
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
           >
-            <img src={boltSvg} alt="Bolt" className="nav-bolt-icon" />
+            <img src={boltSvg} alt="" className="nav-bolt-icon" />
             <div className="navbar-logo">
               RYNELL STUDIO
             </div>
-          </div>
+          </a>
 
           {/* Desktop Links */}
           <div className="navbar-links-desktop">
@@ -234,6 +240,8 @@ const Navbar = ({ cartCount, onCartClick, onSearchClick, onAccountClick, onConta
         }
 
         .navbar-logo-wrapper {
+          color: inherit;
+          text-decoration: none;
           display: flex;
           align-items: center;
           gap: 12px;

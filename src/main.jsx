@@ -13,7 +13,7 @@ createRoot(document.getElementById('root')).render(
       <CmsProvider>
         <AudioProvider>
           <ProProvider>
-            <App />
+            <App path={window.location.pathname} />
           </ProProvider>
         </AudioProvider>
       </CmsProvider>

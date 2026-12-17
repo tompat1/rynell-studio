@@ -290,3 +290,18 @@ All five are built and working; nothing is marked "Coming soon".
 - **Pro visibility:** Pro features are visible with a small PRO mark (frame tabs, font chips, Saved presets, Pro exports). For free users, clicking one opens the Pro panel, which names the feature, lists what Pro includes, and shows the price, Get Pro and "I have a key". The control itself doesn't change.
 - **No other upsell:** nothing opens on load, there are no timers, and nothing appears after an export. The panel opens only from a PRO-marked control or from "Restore Pro".
 - **Old "Deluxe" commerce code:** `AuthContext`, `PricingTable`, `AccountDrawer` and the AI-model "0/5 • Upgrade" lock are all behind `ENABLE_COMMERCE = false` and unreachable. Left as is; see Open questions.
+
+## A5. Pro and legal pages
+
+- **Pages:** `/pro`, `/terms`, `/privacy` and `/refunds` are real URLs (route table in `src/site/routes.js`, pages in `src/pages/`), linked from the footer's new "Pro · Terms · Privacy · Refunds" row. All four carry the yellow **DRAFT — Thomas to review before going live** banner. Every fact only Thomas can supply is in visible [square brackets]: business name and address, VAT number, governing law, analytics provider, review date, what happens to keys if Pro ends, and confirmation of the 14-day window.
+- **`/pro`:** what Pro adds, the price (`PRO_PRICE_DISPLAY`, now "Price TBD"), the free promise, Get Pro, "I have a key", a 6-question FAQ, and links to the legal pages. When Pro is active it shows the status and "Manage Pro" instead.
+- **Privacy draft:** written against what the code actually does:
+  - Local processing in all four tools, including GIF Maker's `blob:` URL handling from Pass 2.
+  - Cloudflare hosting.
+  - The contact form: fields, IP, 90-day KV copy, 1-hour rate-limit counter.
+  - Lemon Squeezy as merchant of record, plus exactly what the license check sends (key plus device label, at most weekly).
+  - Analytics: cookieless, provider TBD, and nothing collected until one is chosen.
+  - What's in local storage, and no cookies.
+  - It also says fonts are self-hosted. That's true after B6; until then the home page still loads Google Fonts.
+- **Refunds draft:** 14 days, full refund, no reason needed, as suggested. Request by replying to the Lemon Squeezy receipt or via "Let's talk"; a refund disables the key.
+- **Routing:** `App` now takes the path and renders the home page, a content page or a 404 page. Nav, hero and footer links point to `/#section`, so they work from any page and are still in-page jumps on the home page. The logo is now a real link home. The old hash redirects still run on the home page.

@@ -56,10 +56,10 @@ const Hero = () => {
           </p>
 
           <div className="hero-cta-row">
-            <a href="#profile-pic" className="hero-cta-primary">
+            <a href="/#profile-pic" className="hero-cta-primary">
               Make a profile pic
             </a>
-            <a href="#convert" className="hero-cta-secondary">
+            <a href="/#convert" className="hero-cta-secondary">
               Convert a file
             </a>
           </div>

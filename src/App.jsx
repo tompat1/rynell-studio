@@ -17,6 +17,12 @@ import DetailView from './components/DetailView'
 import CheckoutDrawer from './components/CheckoutDrawer'
 import ContactDrawer from './components/ContactDrawer'
 import ProDialog from './pro/ProDialog'
+import { findRoute } from './site/routes'
+import ProPage from './pages/ProPage'
+import { TermsPage, PrivacyPage, RefundsPage } from './pages/LegalPages'
+import NotFoundPage from './pages/NotFoundPage'
+
+const CONTENT_PAGE_COMPONENTS = { pro: ProPage, terms: TermsPage, privacy: PrivacyPage, refunds: RefundsPage }
 
 // AI Studio is loaded on demand. This line reads the build-time constant directly (not the
 // re-export from features.js) so the bundler sees a literal: with the flag off the import is
@@ -42,7 +48,9 @@ const LEGACY_ANCHOR_MAP = {
   '#services': { target: '#made-by' }
 }
 
-function App() {
+function App({ path = '/' }) {
+  const route = findRoute(path)
+  const isHome = route.kind === 'home'
   const [cart, setCart] = useState([])
   const [isCartOpen, setIsCartOpen] = useState(false)
   const [isSearchOpen, setIsSearchOpen] = useState(false)
@@ -60,6 +68,7 @@ function App() {
 
   // Redirect old anchors to the new single-page structure on load & hashchange
   useEffect(() => {
+    if (!isHome) return undefined
     const applyLegacyRedirect = () => {
       const hash = window.location.hash?.toLowerCase()
       const mapping = hash ? LEGACY_ANCHOR_MAP[hash] : null
@@ -80,7 +89,7 @@ function App() {
     applyLegacyRedirect()
     window.addEventListener('hashchange', applyLegacyRedirect)
     return () => window.removeEventListener('hashchange', applyLegacyRedirect)
-  }, [])
+  }, [isHome])
 
   const handleSearchSelect = (item) => {
     setIsSearchOpen(false)
@@ -187,7 +196,13 @@ function App() {
         setTheme={setTheme} 
       />
 
-      <main>
+      {route.kind === 'page' && (() => {
+        const Page = CONTENT_PAGE_COMPONENTS[route.page]
+        return <Page route={route} />
+      })()}
+      {route.kind === 'not-found' && <NotFoundPage route={route} />}
+      {isHome && (
+      <main id="main">
         <Hero />
         <SectionErrorBoundary id="profile-pic" name="Profile Pic">
           <LinkedInProfileMaker />
@@ -213,6 +228,7 @@ function App() {
           <Shop addToCart={addToCart} isArchiveOpen={isShopArchiveOpen} setIsArchiveOpen={setIsShopArchiveOpen} />
         )}
       </main>
+      )}
 
       <Footer onContactClick={() => setIsContactOpen(true)} />
 
