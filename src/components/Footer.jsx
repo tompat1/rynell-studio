@@ -31,6 +31,40 @@ const Footer = ({ onContactClick }) => {
           </nav>
         </div>
 
+        <div className="footer-tool-groups" aria-label="All tool pages">
+          <div className="footer-group">
+            <h3 className="footer-group-title">Profile Pic</h3>
+            <ul className="footer-group-list">
+              <li><a href="/profile-picture-maker">Profile picture maker</a></li>
+              <li><a href="/linkedin-profile-picture-frame">LinkedIn frame</a></li>
+              <li><a href="/open-to-work-frame">#OpenToWork frame</a></li>
+              <li><a href="/hiring-frame">#Hiring frame</a></li>
+              <li><a href="/profile-picture-size">Profile picture sizes</a></li>
+              <li><a href="/remove-background-profile-picture">Remove background</a></li>
+            </ul>
+          </div>
+          <div className="footer-group">
+            <h3 className="footer-group-title">Convert</h3>
+            <ul className="footer-group-list">
+              <li><a href="/convert">Convert anything</a></li>
+              <li><a href="/png-to-svg">PNG to SVG</a></li>
+              <li><a href="/jpg-to-svg">JPG to SVG</a></li>
+              <li><a href="/svg-to-png">SVG to PNG</a></li>
+              <li><a href="/webp-to-png">WebP to PNG</a></li>
+              <li><a href="/image-to-favicon">Image to favicon</a></li>
+              <li><a href="/compress-image">Compress image</a></li>
+              <li><a href="/compress-pdf">Compress PDF</a></li>
+              <li><a href="/json-to-csv">JSON to CSV</a></li>
+            </ul>
+          </div>
+          <div className="footer-group">
+            <h3 className="footer-group-title">GIF Maker</h3>
+            <ul className="footer-group-list">
+              <li><a href="/gif-maker">Make an animated GIF</a></li>
+            </ul>
+          </div>
+        </div>
+
         <div className="footer-bottom">
           <p className="footer-privacy">
             {ENABLE_AI_STUDIO
@@ -131,6 +165,43 @@ const Footer = ({ onContactClick }) => {
         }
         .footer-ext {
           color: var(--primary-orange) !important;
+        }
+        .footer-tool-groups {
+          display: grid;
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+          gap: 1.5rem 2rem;
+          padding: 1.6rem 0;
+          border-bottom: 1px solid var(--border-color);
+        }
+        .footer-group-title {
+          margin: 0 0 0.6rem;
+          font-family: var(--font-heading);
+          font-size: 1.05rem;
+          letter-spacing: 1.5px;
+          color: var(--primary-orange);
+        }
+        .footer-group-list {
+          list-style: none;
+          margin: 0;
+          padding: 0;
+          display: flex;
+          flex-wrap: wrap;
+          gap: 0.35rem 1rem;
+        }
+        .footer-group-list a {
+          color: var(--text-secondary);
+          text-decoration: none;
+          font-family: var(--font-body);
+          font-size: 0.84rem;
+        }
+        .footer-group-list a:hover {
+          color: var(--primary-orange);
+          text-decoration: underline;
+        }
+        @media (max-width: 760px) {
+          .footer-tool-groups {
+            grid-template-columns: 1fr;
+          }
         }
         .footer-bottom {
           display: flex;

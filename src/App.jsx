@@ -3,6 +3,7 @@ import { ENABLE_COMMERCE, ENABLE_AI_STUDIO } from './config/features'
 import Navbar from './components/Navbar'
 import Hero from './components/Hero'
 import ToolSlot from './components/ToolSlot'
+import HomeToolLinks from './components/HomeToolLinks'
 import { TOOLS } from './site/lazyTools'
 import ToolPage from './pages/ToolPage'
 import { requestConvertMode } from './utils/convertModeBus'
@@ -213,6 +214,17 @@ function App({ path = '/' }) {
         <ToolSlot id="profile-pic" name="Profile Pic">
           <LinkedInProfileMaker />
         </ToolSlot>
+        <HomeToolLinks
+          label="Profile Pic pages"
+          links={[
+            { href: '/profile-picture-maker', label: 'Profile picture maker' },
+            { href: '/linkedin-profile-picture-frame', label: 'LinkedIn frame' },
+            { href: '/open-to-work-frame', label: '#OpenToWork frame' },
+            { href: '/hiring-frame', label: '#Hiring frame' },
+            { href: '/profile-picture-size', label: 'Profile picture sizes' },
+            { href: '/remove-background-profile-picture', label: 'Remove background' }
+          ]}
+        />
         {ENABLE_AI_STUDIO && (
           <ToolSlot id="ai-studio" name="AI Studio">
             <StudioLab />
@@ -221,12 +233,37 @@ function App({ path = '/' }) {
         <ToolSlot id="convert" name="Convert">
           <ConvertAnything />
         </ToolSlot>
+        <HomeToolLinks
+          label="Convert pages"
+          links={[
+            { href: '/convert', label: 'Convert anything' },
+            { href: '/svg-to-png', label: 'SVG to PNG' },
+            { href: '/webp-to-png', label: 'WebP to PNG' },
+            { href: '/image-to-favicon', label: 'Image to favicon' },
+            { href: '/compress-image', label: 'Compress image' },
+            { href: '/compress-pdf', label: 'Compress PDF' },
+            { href: '/json-to-csv', label: 'JSON to CSV' }
+          ]}
+        />
         <ToolSlot id="vector" name="Vector">
           <VectorTool />
         </ToolSlot>
+        <HomeToolLinks
+          label="Vector trace pages"
+          links={[
+            { href: '/png-to-svg', label: 'PNG to SVG' },
+            { href: '/jpg-to-svg', label: 'JPG to SVG' }
+          ]}
+        />
         <ToolSlot id="gif" name="GIF Maker">
           <AnimatedGifMaker />
         </ToolSlot>
+        <HomeToolLinks
+          label="GIF Maker page"
+          links={[
+            { href: '/gif-maker', label: 'Make an animated GIF' }
+          ]}
+        />
         <MadeByStrip onContactClick={() => setIsContactOpen(true)} />
         {ENABLE_COMMERCE && (
           <Shop addToCart={addToCart} isArchiveOpen={isShopArchiveOpen} setIsArchiveOpen={setIsShopArchiveOpen} />
