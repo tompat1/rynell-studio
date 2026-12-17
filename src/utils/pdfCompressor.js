@@ -423,6 +423,30 @@ function stripPdfMetadata(pdfDoc, PDFName) {
 }
 
 /**
+ * Safely release PDF.js document & loadingTask resources across pdfjs-dist v4/v5/v6.
+ */
+async function disposePdfDocument(pdf, loadingTask) {
+  try {
+    if (typeof pdf?.cleanup === 'function') {
+      await pdf.cleanup();
+    }
+  } catch {
+    // Ignore cleanup errors
+  }
+  try {
+    if (typeof loadingTask?.destroy === 'function') {
+      await loadingTask.destroy();
+    } else if (typeof pdf?.destroy === 'function') {
+      await pdf.destroy();
+    } else if (typeof pdf?.loadingTask?.destroy === 'function') {
+      await pdf.loadingTask.destroy();
+    }
+  } catch {
+    // Ignore destroy errors
+  }
+}
+
+/**
  * Full-page rebuild (rasterization) mode using pdfjs-dist + pdf-lib.
  * Ideal for heavy scanned PDFs, complex vector illustrations, or font-bloated exports.
  */
@@ -431,71 +455,76 @@ async function compressByPageRebuild(arrayBuffer, options, onProgress) {
   const { dpi = 110, quality = 0.58, grayscale = false, stripMetadata = true } = options;
 
   const loadingTask = pdfjs.getDocument({ data: arrayBuffer.slice(0) });
-  const srcPdf = await loadingTask.promise;
-  const totalPages = srcPdf.numPages;
-
+  let srcPdf = null;
+  let totalPages;
   const outDoc = await PDFDocument.create();
-  const baseScale = Math.max(0.5, Math.min(4, dpi / 72));
 
-  for (let pageNum = 1; pageNum <= totalPages; pageNum++) {
-    onProgress?.({
-      stage: 'pages',
-      current: pageNum,
-      total: totalPages,
-      label: `Rebuilding page ${pageNum} / ${totalPages} at ${dpi} DPI...`
-    });
+  try {
+    srcPdf = await loadingTask.promise;
+    totalPages = srcPdf.numPages;
 
-    const page = await srcPdf.getPage(pageNum);
-    const nativeViewport = page.getViewport({ scale: 1 });
+    const baseScale = Math.max(0.5, Math.min(4, dpi / 72));
 
-    // Cap render dimension to prevent browser canvas memory limits on giant posters
-    const maxCanvasSide = 3200;
-    const desiredLongest = Math.max(nativeViewport.width, nativeViewport.height) * baseScale;
-    const safeScale = desiredLongest > maxCanvasSide
-      ? (maxCanvasSide / Math.max(nativeViewport.width, nativeViewport.height))
-      : baseScale;
-
-    const renderViewport = page.getViewport({ scale: safeScale });
-    const canvas = document.createElement('canvas');
-    canvas.width = Math.max(1, Math.round(renderViewport.width));
-    canvas.height = Math.max(1, Math.round(renderViewport.height));
-
-    const ctx = canvas.getContext('2d', { willReadFrequently: grayscale });
-    ctx.fillStyle = '#FFFFFF';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-    await page.render({ canvasContext: ctx, viewport: renderViewport }).promise;
-
-    if (grayscale) {
-      const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-      const data = imgData.data;
-      for (let i = 0; i < data.length; i += 4) {
-        const lum = Math.round(0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]);
-        data[i] = lum;
-        data[i + 1] = lum;
-        data[i + 2] = lum;
-      }
-      ctx.putImageData(imgData, 0, 0);
-    }
-
-    const jpegBytes = await canvasToJpegBytes(canvas, quality);
-    canvas.width = 0;
-    canvas.height = 0;
-    page.cleanup();
-
-    if (jpegBytes) {
-      const embeddedImg = await outDoc.embedJpg(jpegBytes);
-      const outPage = outDoc.addPage([nativeViewport.width, nativeViewport.height]);
-      outPage.drawImage(embeddedImg, {
-        x: 0,
-        y: 0,
-        width: nativeViewport.width,
-        height: nativeViewport.height
+    for (let pageNum = 1; pageNum <= totalPages; pageNum++) {
+      onProgress?.({
+        stage: 'pages',
+        current: pageNum,
+        total: totalPages,
+        label: `Rebuilding page ${pageNum} / ${totalPages} at ${dpi} DPI...`
       });
-    }
-  }
 
-  await srcPdf.destroy();
+      const page = await srcPdf.getPage(pageNum);
+      const nativeViewport = page.getViewport({ scale: 1 });
+
+      // Cap render dimension to prevent browser canvas memory limits on giant posters
+      const maxCanvasSide = 3200;
+      const desiredLongest = Math.max(nativeViewport.width, nativeViewport.height) * baseScale;
+      const safeScale = desiredLongest > maxCanvasSide
+        ? (maxCanvasSide / Math.max(nativeViewport.width, nativeViewport.height))
+        : baseScale;
+
+      const renderViewport = page.getViewport({ scale: safeScale });
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(renderViewport.width));
+      canvas.height = Math.max(1, Math.round(renderViewport.height));
+
+      const ctx = canvas.getContext('2d', { willReadFrequently: grayscale });
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      await page.render({ canvasContext: ctx, viewport: renderViewport }).promise;
+
+      if (grayscale) {
+        const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        const data = imgData.data;
+        for (let i = 0; i < data.length; i += 4) {
+          const lum = Math.round(0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]);
+          data[i] = lum;
+          data[i + 1] = lum;
+          data[i + 2] = lum;
+        }
+        ctx.putImageData(imgData, 0, 0);
+      }
+
+      const jpegBytes = await canvasToJpegBytes(canvas, quality);
+      canvas.width = 0;
+      canvas.height = 0;
+      page.cleanup?.();
+
+      if (jpegBytes) {
+        const embeddedImg = await outDoc.embedJpg(jpegBytes);
+        const outPage = outDoc.addPage([nativeViewport.width, nativeViewport.height]);
+        outPage.drawImage(embeddedImg, {
+          x: 0,
+          y: 0,
+          width: nativeViewport.width,
+          height: nativeViewport.height
+        });
+      }
+    }
+  } finally {
+    await disposePdfDocument(srcPdf, loadingTask);
+  }
 
   if (stripMetadata) {
     stripPdfMetadata(outDoc, PDFName);
@@ -629,36 +658,40 @@ export async function renderPdfPagePreview(source, pageNumber = 1, maxWidth = 76
       : source.slice(0);
 
   const loadingTask = pdfjs.getDocument({ data: buffer });
-  const pdf = await loadingTask.promise;
-  const safePage = Math.max(1, Math.min(pdf.numPages, pageNumber));
-  const page = await pdf.getPage(safePage);
+  let pdf = null;
+  try {
+    pdf = await loadingTask.promise;
+    const safePage = Math.max(1, Math.min(pdf.numPages, pageNumber));
+    const page = await pdf.getPage(safePage);
 
-  const baseViewport = page.getViewport({ scale: 1 });
-  const scale = Math.min(2.2, maxWidth / Math.max(1, baseViewport.width));
-  const viewport = page.getViewport({ scale });
+    const baseViewport = page.getViewport({ scale: 1 });
+    const scale = Math.min(2.2, maxWidth / Math.max(1, baseViewport.width));
+    const viewport = page.getViewport({ scale });
 
-  const canvas = document.createElement('canvas');
-  canvas.width = Math.max(1, Math.round(viewport.width));
-  canvas.height = Math.max(1, Math.round(viewport.height));
-  const ctx = canvas.getContext('2d');
-  ctx.fillStyle = '#FFFFFF';
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(viewport.width));
+    canvas.height = Math.max(1, Math.round(viewport.height));
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-  await page.render({ canvasContext: ctx, viewport }).promise;
-  const dataUrl = canvas.toDataURL('image/png');
+    await page.render({ canvasContext: ctx, viewport }).promise;
+    const dataUrl = canvas.toDataURL('image/png');
 
-  canvas.width = 0;
-  canvas.height = 0;
-  page.cleanup();
-  await pdf.destroy();
+    canvas.width = 0;
+    canvas.height = 0;
+    page.cleanup?.();
 
-  return {
-    dataUrl,
-    width: Math.round(baseViewport.width),
-    height: Math.round(baseViewport.height),
-    pageCount: pdf.numPages,
-    pageNumber: safePage
-  };
+    return {
+      dataUrl,
+      width: Math.round(baseViewport.width),
+      height: Math.round(baseViewport.height),
+      pageCount: pdf.numPages,
+      pageNumber: safePage
+    };
+  } finally {
+    await disposePdfDocument(pdf, loadingTask);
+  }
 }
 
 /**
