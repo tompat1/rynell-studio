@@ -136,6 +136,8 @@ const AnimatedGifMaker = () => {
 
     setFrames(loadedFrames);
     setGlobalDelayMs(demo.delayMs);
+    // Each demo picks its canvas; demos without a preference use the default "Fit source"
+    setCanvasSizeMode(demo.canvasSizeMode || 'first');
     setCurrentFrameIndex(0);
     setCurrentTweenStep(0);
   }, []);

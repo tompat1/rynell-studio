@@ -53,6 +53,8 @@ export const DEMO_SEQUENCES = [
     title: 'Pulse bolt (4 frames)',
     desc: 'The studio bolt pulsing and tilting.',
     delayMs: 140,
+    // The bolt SVGs have no fixed pixel size, so "Fit source" gave a tiny 122×150 GIF
+    canvasSizeMode: 'square',
     frames: [
       { name: 'pulse_bolt_01_norm.svg', url: pulseBolt01, delayMs: 140, transform: 'scale(0.95)' },
       { name: 'pulse_bolt_02_surge.svg', url: pulseBolt02, delayMs: 140, transform: 'rotate(-4deg) scale(1.08)' },

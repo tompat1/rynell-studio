@@ -147,7 +147,7 @@ Production build (`npm run build && npm run preview`), headless Chromium.
 
 1. ~~**Button labels in caps.**~~ Resolved: GIF Maker buttons moved to the body font (see below).
 2. **Campaign plates as a demo.** Pass 1 moved Ads/Campaigns to `rynell.org`, but the "Studio brand" demo still uses four of those plates (no merch). Keep them, or switch to bolt-only and portrait-only demos?
-3. **Pulse bolt demo size.** It outputs a 122×150 GIF, because canvas size follows the first frame and the SVGs have no fixed pixel size. This predates the pass. Default it to a square canvas?
+3. ~~**Pulse bolt demo size.**~~ Resolved: the demo now defaults to a square 600×600 canvas (see below).
 4. **AI Studio in the bundle.** Lazy-load `StudioLab` (or remove the static import) so its model data stops shipping while the flag is off?
 5. **Purge timer removed.** GIF Maker no longer clears itself after an hour. Confirm you're fine with that, since it was only there to back the vault claim.
 6. **Sample photo names.** Profile Pic slots still show "STUDIO SAMPLE 01" and "STUDIO B&W 02" as photo names. They are names rather than helper text, so I left them.
@@ -189,3 +189,11 @@ Settles open question 1. Every GIF Maker button that was set in Bebas Neue (caps
 - Poppins is much wider than Bebas, so: generate 1.25rem → 1.05rem, download 1.35rem → 1.1rem; "Step back"/"Step next" → "⏮ Back"/"Next ⏭" (tooltips still say Previous/Next Frame); "Download animated .GIF" → "Download GIF" (the size badge sits beside it). Under 480 px the download label and badge stay on one line and the playback buttons get tighter padding.
 - **Left as is:** the monospace pills (canvas size presets, tween count, tween speed, colour-reduction buttons) keep their technical monospace style and caps. Section headings and field labels ("ANIMATION CONTROLS", "FRAME FIT:") stay in Bebas as headings.
 - **Checked** at 1280 and 390 px: no overflow, no clipped labels. Generate wraps to two centred lines at 390 px, and so do "Send to Convert" and "Open in new tab", which sit side by side. The end-to-end run and the bad-file tests still pass, with zero console errors.
+
+## Pulse bolt demo defaults to a square canvas (after Pass 2)
+
+Settles open question 3. The bolt SVGs have no fixed pixel size, so "Fit source" produced a 122×150 GIF. The Pulse bolt preset in `src/utils/gifSequencePresets.js` now sets `canvasSizeMode: 'square'`, and `handleLoadDemoSequence` applies each demo's preference. Demos without one go back to "Fit source", so a square canvas doesn't carry over into the next demo.
+
+**Verified:** Pulse bolt → "Square 600×600" active, 600×600 GIF with 4 frames. Studio portrait → "Fit source", 681×1024. Studio brand → "Fit source", 1024×1024. Users can still pick any size after loading.
+
+**Note:** frames 2–4 scale the bolt up (1.08×, 1.22×, 1.02×) for the surge effect, so the bolt runs off the top and bottom, heavily on frame 3. That is unchanged from before (the 122×150 output cropped the same way) and was left as designed.
