@@ -1,4 +1,5 @@
 import boltSvg from '../assets/lightning_bolt_sticker_vector.svg';
+import { TIP_URL } from '../config/site';
 
 const MadeByStrip = ({ onContactClick }) => {
   return (
@@ -35,11 +36,18 @@ const MadeByStrip = ({ onContactClick }) => {
             >
               Let&apos;s talk
             </button>
+            {TIP_URL && (
+              <a href={TIP_URL} target="_blank" rel="noopener noreferrer" className="made-by-tip">
+                Buy me a coffee ↗
+              </a>
+            )}
           </div>
         </div>
       </div>
 
       <style>{`
+        .made-by-tip { align-self: center; color: var(--text-secondary); font: 600 0.9rem/1.3 var(--font-body); text-decoration: underline; }
+        .made-by-tip:hover { color: var(--primary-orange); }
         .made-by-section {
           position: relative;
           padding: 5.5rem 0;

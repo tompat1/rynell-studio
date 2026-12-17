@@ -1,6 +1,7 @@
 import boltSvg from '../assets/lightning_bolt_sticker_vector.svg';
 import { ENABLE_AI_STUDIO } from '../config/features';
 import { usePro } from '../pro/ProContext';
+import { TIP_URL } from '../config/site';
 
 const Footer = ({ onContactClick }) => {
   const { isPro, openPanel } = usePro();
@@ -41,6 +42,11 @@ const Footer = ({ onContactClick }) => {
             <a href="/terms">Terms</a>
             <a href="/privacy">Privacy</a>
             <a href="/refunds">Refunds</a>
+            {TIP_URL && (
+              <a href={TIP_URL} target="_blank" rel="noopener noreferrer">
+                Tip jar ↗
+              </a>
+            )}
           </nav>
           <p className="footer-copy">
             © {new Date().getFullYear()} Rynell Studio.{' '}

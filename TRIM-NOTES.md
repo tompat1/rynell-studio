@@ -305,3 +305,9 @@ All five are built and working; nothing is marked "Coming soon".
   - It also says fonts are self-hosted. That's true after B6; until then the home page still loads Google Fonts.
 - **Refunds draft:** 14 days, full refund, no reason needed, as suggested. Request by replying to the Lemon Squeezy receipt or via "Let's talk"; a refund disables the key.
 - **Routing:** `App` now takes the path and renders the home page, a content page or a 404 page. Nav, hero and footer links point to `/#section`, so they work from any page and are still in-page jumps on the home page. The logo is now a real link home. The old hash redirects still run on the home page.
+
+## A6. Tip link
+
+- Reads `TIP_URL` at build time. While it's empty, nothing renders: no link and no empty space.
+- When set, it shows "Buy me a coffee ↗" as a quiet text link after "Let's talk" in the About strip, and "Tip jar ↗" in the footer's Pro/legal row. Both open in a new tab.
+- Verified with two builds: an empty `TIP_URL` renders no link; `TIP_URL=https://example.com/tip` shows both. The label is generic so it fits Ko-fi, Buy Me a Coffee, Stripe or PayPal; Thomas picks the service.
