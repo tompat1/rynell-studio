@@ -72,6 +72,12 @@ export const TOOL_SEARCH_DATA = [
   feature('optimizer-resize', 'Resize While Optimizing', 'OPTIMIZATION', 'OPTIMIZER', '#image-compressor', 'Cap the longest image dimension at 1920, 1280, or 800 pixels.', ['resize image', 'image dimensions', 'max width', 'responsive images']),
   feature('optimizer-preview', 'Optimization Before & After Inspector', 'OPTIMIZATION', 'OPTIMIZER', '#image-compressor', 'Zoom in and compare original and compressed output before downloading.', ['visual compare', 'zoom', 'quality preview', 'file savings']),
 
+  feature('tool-pdf-press', 'PDF Compressor & Local Squeezer', 'TOOL SUITE', 'PDF PRESS', '#pdf-compressor', 'Compress PDF files locally in your browser without uploading private documents.', ['compress pdf', 'shrink pdf', 'reduce pdf size', 'pdf optimizer', 'smallpdf', 'ilovepdf']),
+  feature('pdf-text-safe', 'Text-Safe PDF Compression', 'PDF FEATURE', 'PDF PRESS', '#pdf-compressor', 'Keep selectable text and vector graphics crisp while recompressing embedded PDF images.', ['selectable text', 'vector pdf', 'smart balanced', 'email pdf']),
+  feature('pdf-extreme', 'Extreme PDF Squeeze & Scan Rebuild', 'PDF FEATURE', 'PDF PRESS', '#pdf-compressor', 'Rebuild pages at compact DPI and grayscale to crush scanned PDFs and heavy decks.', ['scanned pdf', 'extreme squeeze', 'dpi', 'grayscale pdf', 'reduce scan']),
+  feature('pdf-metadata', 'PDF Metadata & XMP Scrubber', 'PDF FEATURE', 'PDF PRESS', '#pdf-compressor', 'Strip author, producer, creation dates, and XMP metadata from PDFs locally.', ['strip pdf metadata', 'private pdf', 'clean pdf', 'xmp']),
+  feature('pdf-batch-zip', 'Batch PDF Compression & ZIP Export', 'PDF FEATURE', 'PDF PRESS', '#pdf-compressor', 'Queue multiple PDFs, inspect pages before and after, and export all as a ZIP.', ['bulk pdf', 'multiple pdf', 'pdf zip', 'batch pdf']),
+
   feature('tool-gif', 'Animated GIF Maker', 'TOOL SUITE', 'GIF MAKER', '#gif-maker', 'Build, preview, optimize, and export animated GIFs from images or archives.', ['gif creator', 'make animation', 'photos to gif', 'animated image']),
   feature('gif-import', 'Images & Archives to GIF', 'GIF FEATURE', 'GIF MAKER', '#gif-maker', 'Import images, SVG, animation formats, ZIP, 7z, TAR, or RAR frame bundles.', ['zip to gif', 'images to gif', 'png to gif', 'jpg to gif', 'webp to gif']),
   feature('gif-timeline', 'GIF Frame Timeline', 'GIF FEATURE', 'GIF MAKER', '#gif-maker', 'Reorder, duplicate, delete, reverse, and scrub animation frames.', ['frame editor', 'reverse gif', 'duplicate frame', 'timeline', 'scrubber']),
@@ -94,6 +100,7 @@ export const TOOL_SEARCH_DATA = [
 ];
 
 export const POPULAR_SEARCH_PILLS = [
+  { label: 'COMPRESS PDF', query: 'compress pdf' },
   { label: 'COMPRESS IMAGE', query: 'compress image' },
   { label: 'FAVICON / ICO', query: 'favicon' },
   { label: 'WEBP', query: 'webp' },

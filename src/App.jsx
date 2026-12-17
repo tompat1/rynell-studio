@@ -18,6 +18,7 @@ import ContactDrawer from './components/ContactDrawer'
 import StudioLab from './components/StudioLab'
 import StudioConverter from './components/StudioConverter'
 import StudioCompressor from './components/StudioCompressor'
+import StudioPdfCompressor from './components/StudioPdfCompressor'
 import AnimatedGifMaker from './components/AnimatedGifMaker'
 import JsonTransformer from './components/JsonTransformer'
 import LinkedInProfileMaker from './components/LinkedInProfileMaker'
@@ -137,6 +138,7 @@ function App() {
       <LinkedInProfileMaker />
       <StudioConverter />
       <StudioCompressor />
+      <StudioPdfCompressor />
       <AnimatedGifMaker />
       <JsonTransformer />
       <Collections />

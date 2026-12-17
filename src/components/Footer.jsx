@@ -24,6 +24,7 @@ const Footer = () => {
             <a href="#studio-lab">Studio Lab</a>
             <a href="#converter-tools">Converters</a>
             <a href="#image-compressor">Compressor</a>
+            <a href="#pdf-compressor">PDF Press</a>
             <a href="#collections">Collections</a>
           </div>
           <div className="footer-column">

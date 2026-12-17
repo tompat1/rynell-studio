@@ -7,6 +7,7 @@ const DEFAULT_NAV_ITEMS = [
   { id: 'profile-photo', name: 'PROFILE PIC', link: '#profile-photo-maker', visible: true },
   { id: 'converters', name: 'CONVERTERS', link: '#converter-tools', visible: true },
   { id: 'optimizer', name: 'OPTIMIZER', link: '#image-compressor', visible: true },
+  { id: 'pdf-press', name: 'PDF PRESS', link: '#pdf-compressor', visible: true },
   { id: 'gif-maker', name: 'GIF MAKER', link: '#gif-maker', visible: true },
   { id: 'json-lab', name: 'JSON LAB', link: '#json-lab', visible: true },
   { id: 'collections', name: 'COLLECTIONS', link: '#collections', visible: true },
@@ -17,7 +18,7 @@ const DEFAULT_NAV_ITEMS = [
 ];
 
 // Factory Default Copy for All Pages and Sections
-const CMS_SCHEMA_VERSION = 3;
+const CMS_SCHEMA_VERSION = 4;
 
 const DEFAULT_CMS_CONTENT = {
   schemaVersion: CMS_SCHEMA_VERSION,
@@ -97,6 +98,11 @@ const DEFAULT_CMS_CONTENT = {
       title: 'STUDIO ASSET COMPRESSOR & METADATA SCRUBBER',
       subDescription: 'Lossless & Lossy image optimization engine. Strips EXIF/ICC junk, applies MozJPEG trellis quantization & pngquant palette reduction with live before/after inspector.'
     },
+    pdfCompressor: {
+      sectionLabel: 'PDF PRESS // ZERO-SERVER PDF COMPRESSOR',
+      title: 'RYNELL PDF PRESS: LOCAL PDF SQUEEZER',
+      subDescription: 'Shrink bloated decks, portfolios, invoices & scanned PDFs directly in your browser. Preserves crisp selectable text & vectors with smart in-place image recompression, metadata scrubbing, or extreme full-page rebuild.'
+    },
     gifMaker: {
       sectionLabel: 'GIF MAKER',
       title: 'ANIMATED GIF STUDIO PRO',
@@ -159,6 +165,18 @@ function migrateCmsContent(source) {
         id: 'profile-photo',
         name: 'PROFILE PIC',
         link: '#profile-photo-maker',
+        visible: true
+      });
+      merged.navItems = navItems;
+    }
+    const hasPdfPress = merged.navItems?.some((item) => item.link === '#pdf-compressor');
+    if (!hasPdfPress) {
+      const navItems = [...(merged.navItems || [])];
+      const optimizerIndex = navItems.findIndex((item) => item.link === '#image-compressor');
+      navItems.splice(optimizerIndex >= 0 ? optimizerIndex + 1 : 0, 0, {
+        id: 'pdf-press',
+        name: 'PDF PRESS',
+        link: '#pdf-compressor',
         visible: true
       });
       merged.navItems = navItems;

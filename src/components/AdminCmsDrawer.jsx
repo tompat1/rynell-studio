@@ -389,6 +389,7 @@ const AdminCmsDrawer = () => {
                           <option value="PROFILE PIC||#profile-photo-maker">👤 LinkedIn Profile Photo Maker (#profile-photo-maker)</option>
                           <option value="CONVERTERS||#converter-tools">📐 Vector & Raster Transcoder (#converter-tools)</option>
                           <option value="OPTIMIZER||#image-compressor">🗜️ Asset Compressor & Scrubber (#image-compressor)</option>
+                          <option value="PDF PRESS||#pdf-compressor">📄 PDF Press & Squeezer (#pdf-compressor)</option>
                           <option value="GIF MAKER||#gif-maker">🎞️ Animated GIF Studio (#gif-maker)</option>
                           <option value="JSON LAB||#json-lab">📊 JSON Transformer & CSV (#json-lab)</option>
                           <option value="SERVICES||#services">💼 Studio Services & Rates (#services)</option>
@@ -409,6 +410,7 @@ const AdminCmsDrawer = () => {
                           { name: 'PROFILE PIC', link: '#profile-photo-maker' },
                           { name: 'CONVERTERS', link: '#converter-tools' },
                           { name: 'OPTIMIZER', link: '#image-compressor' },
+                          { name: 'PDF PRESS', link: '#pdf-compressor' },
                           { name: 'GIF MAKER', link: '#gif-maker' },
                           { name: 'JSON LAB', link: '#json-lab' },
                           { name: 'SERVICES', link: '#services' },
@@ -973,6 +975,29 @@ const AdminCmsDrawer = () => {
                         rows={2}
                         value={content.studioTools.compressor.subDescription}
                         onChange={(e) => updateField('studioTools.compressor', 'subDescription', e.target.value)}
+                        className="cms-textarea"
+                      />
+                    </div>
+                  </div>
+
+                  {/* PDF Press */}
+                  <div className="tool-cms-card">
+                    <h4 className="tool-card-title">📄 PDF PRESS & LOCAL SQUEEZER</h4>
+                    <div className="field-group">
+                      <label>TITLE</label>
+                      <input
+                        type="text"
+                        value={content.studioTools.pdfCompressor?.title || ''}
+                        onChange={(e) => updateField('studioTools.pdfCompressor', 'title', e.target.value)}
+                        className="cms-input"
+                      />
+                    </div>
+                    <div className="field-group">
+                      <label>SUB-DESCRIPTION</label>
+                      <textarea
+                        rows={2}
+                        value={content.studioTools.pdfCompressor?.subDescription || ''}
+                        onChange={(e) => updateField('studioTools.pdfCompressor', 'subDescription', e.target.value)}
                         className="cms-textarea"
                       />
                     </div>

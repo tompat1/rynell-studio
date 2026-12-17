@@ -25,6 +25,7 @@ const Navbar = ({ cartCount, onCartClick, onSearchClick, onAccountClick, onConta
     'PROFILE PIC': aboutImg,
     'CONVERTERS': boltSvg,
     'OPTIMIZER': boltSvg,
+    'PDF PRESS': boltSvg,
     'GIF MAKER': aiLabImg,
     'JSON LAB': jsonLabImg,
     'COLLECTIONS': collImg,
