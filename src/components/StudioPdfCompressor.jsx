@@ -340,13 +340,15 @@ const StudioPdfCompressor = () => {
     const link = document.createElement('a');
     link.href = item.downloadUrl;
     link.download = `${baseName}-compressed.pdf`;
+    document.body.appendChild(link);
     link.click();
+    document.body.removeChild(link);
     setStatusMessage(`DOWNLOADED ${baseName}-compressed.pdf (${formatBytes(item.result.compressedSize)})`);
   };
 
   // Download all compressed PDFs as a ZIP archive
   const downloadAllAsZip = async () => {
-    const ready = filesQueue.filter((f) => f.status === 'done' && f.result?.bytes);
+    const ready = filesQueue.filter((f) => f.status === 'done' && f.result?.blob);
     if (!ready.length || isZipping) return;
     if (ready.length === 1) {
       downloadSinglePdf(ready[0]);
@@ -354,19 +356,29 @@ const StudioPdfCompressor = () => {
     }
 
     setIsZipping(true);
+    setErrorNotice(null);
     try {
-      const zipEntries = ready.map((item) => ({
-        name: `${item.name.replace(/\.pdf$/i, '')}-compressed.pdf`,
-        data: item.result.bytes
-      }));
-      const zipBlob = createZipArchive(zipEntries);
+      const seenNames = new Map();
+      const zipEntries = ready.map((item) => {
+        const base = item.name.replace(/\.pdf$/i, '');
+        const count = seenNames.get(base) || 0;
+        seenNames.set(base, count + 1);
+        const uniqueName = count === 0 ? `${base}-compressed.pdf` : `${base}-compressed-${count + 1}.pdf`;
+        return {
+          name: uniqueName,
+          blob: item.result.blob
+        };
+      });
+      const zipBlob = await createZipArchive(zipEntries);
       const url = URL.createObjectURL(zipBlob);
       const link = document.createElement('a');
       link.href = url;
       link.download = `rynell-compressed-pdfs-${ready.length}.zip`;
+      document.body.appendChild(link);
       link.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1500);
-      setStatusMessage(`EXPORTED ${ready.length} COMPRESSED PDFS AS ZIP`);
+      document.body.removeChild(link);
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+      setStatusMessage(`EXPORTED ${ready.length} COMPRESSED PDFS AS ZIP (${formatBytes(zipBlob.size)})`);
     } catch (err) {
       setErrorNotice(`ZIP export failed: ${err?.message || 'Unknown error'}`);
     } finally {
