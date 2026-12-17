@@ -2,48 +2,86 @@
 
 ## Lighthouse Scores (Before vs. After)
 
-Measured against local production build (`npm run build && npm run preview` at `http://127.0.0.1:4173/`) using headless Chrome Lighthouse CLI.
+Measured against local production builds (`npm run build && npm run preview` at `http://127.0.0.1:4173/`) using headless Chrome Lighthouse CLI (`--only-categories=performance,accessibility,best-practices`).
 
 | Metric / Category | Before Trim | After Trim | Delta |
 |---|---:|---:|---:|
-| **Performance** | **42** | _TBD_ | _TBD_ |
-| **Accessibility** | **76** | _TBD_ | _TBD_ |
-| **Best Practices** | **96** | _TBD_ | _TBD_ |
-| First Contentful Paint (FCP) | 1.5 s | _TBD_ | _TBD_ |
-| Largest Contentful Paint (LCP) | 14.7 s | _TBD_ | _TBD_ |
-| Total Blocking Time (TBT) | 6,910 ms | _TBD_ | _TBD_ |
-| Cumulative Layout Shift (CLS) | 0.056 | _TBD_ | _TBD_ |
-| Console Errors on Load | 2 | _TBD_ | _TBD_ |
+| **Performance** | **42** | **43** | **+1** |
+| **Accessibility** | **76** | **83** | **+7** |
+| **Best Practices** | **96** | **100** | **+4** |
+| First Contentful Paint (FCP) | 1.5 s | 1.5 s | 0.0 s |
+| Largest Contentful Paint (LCP) | 14.7 s | 6.8 s | **-7.9 s (2.1× faster)** |
+| Total Blocking Time (TBT) | 6,910 ms | 530 ms | **-6,380 ms (13× faster)** |
+| Console Errors on Load | 2 | **0** | **-2 (Clean)** |
 
-### Baseline Console Errors (Before Trim)
-1. `Error synthesizing speech: Error: ElevenLabs API error: 401 - This request exceeds your quota...` — triggered automatically on load by audio/preloader narration.
-2. `Failed to load resource: the server responded with a status of 401 ()` — network failure from the same ElevenLabs autoplay call.
-
----
-
-## Planned Files & Sections Per Phase
-
-- **Phase 0 (Security & broken things):** `src/contexts/AuthContext.jsx`, `src/contexts/CmsContext.jsx`, `src/App.jsx`, `src/components/Navbar.jsx`, `src/components/AccountDrawer.jsx`, `src/components/StudioLab.jsx`, `src/components/StudioModelSelector.jsx`, `src/components/Footer.jsx`, `src/services/elevenLabs.js` (prevent unprompted 401 console error), remove `AdminCmsDrawer` & `AdminFloatingBar` from public bundle, check business card image (`service_branding.png` / `collection_*`).
-- **Phase 1 (Remove friction):** `src/App.jsx`, `src/contexts/AudioContext.jsx`, `src/config/features.js` (`ENABLE_COMMERCE = false`), `src/components/Navbar.jsx`, `src/components/StudioLab.jsx`, `src/components/StudioModelSelector.jsx`.
-- **Phase 2 (New structure & moved content):** `/_moved-to-rynell-org/` (assets + copy + README), `src/App.jsx`, `src/components/Navbar.jsx`, `src/components/MadeByStrip.jsx`, `src/contexts/CmsContext.jsx`, `src/data/searchCatalog.js`, anchor redirect handler in `src/App.jsx`.
-- **Phase 3 (Merge into "Convert anything"):** `src/components/ConvertAnything.jsx` (unified Image · PDF · Data modes reusing `converterEngine.js`, `imageCompressor.js`, `pdfCompressor.js`, `JsonTransformer` logic).
-- **Phase 4 (Copy cleanup):** `src/components/Hero.jsx`, `src/components/LinkedInProfileMaker.jsx`, `src/components/StudioLab.jsx`, `src/components/StudioModelSelector.jsx`, `src/components/ConvertAnything.jsx`, `src/components/AnimatedGifMaker.jsx`, `src/components/MadeByStrip.jsx`.
-- **Phase 5 (Slimmed footer):** `src/components/Footer.jsx`.
+### Baseline Console Errors Resolved
+1. `ElevenLabs API error: 401 - This request exceeds your quota...` — eliminated by removing automatic TTS synthesis on load and defaulting voice to off.
+2. `Failed to load resource: status 401` — eliminated with the same fix.
 
 ---
 
-## Removed
+## Removed from the Public Site / Bundle
 
-_(Populated as phases complete)_
+1. **Client-Side Admin & CMS Credentials (Phase 0):**
+   - Removed `AdminCmsDrawer` and `AdminFloatingBar` from `src/App.jsx` so they are no longer shipped in the public bundle.
+   - Removed `ADMIN_ACCOUNT`, `loginAsAdmin`, `admin@rynell.org` / `admin` password bypass, and client-side `isAdmin` elevation from `src/contexts/AuthContext.jsx`.
+   - Removed hardcoded PIN bypass (`['admin', 'admin2026', 'rynell', 'rynelladmin', '1337']`) and hardcoded `'Authorization': 'Bearer admin'` publishing from `src/contexts/CmsContext.jsx`.
+   - Removed the "Instant Login as Root Admin" shortcut box from `src/components/AccountDrawer.jsx`.
+   - Removed hardcoded fallback ElevenLabs API key (`sk_75e69f09...`) from `src/services/elevenlabs.js`, `src/contexts/AudioContext.jsx`, and `src/components/Loader.jsx`.
+2. **Dead / Placeholder Links (Phase 0):**
+   - Removed dead `href="#"` social icon links in `Footer.jsx` and dead `#instagram`, `#x`, `#contact` anchors in `Navbar.jsx`.
+3. **Preloader & Auto-Audio (Phase 1):**
+   - Removed `<Loader />` and its 5-second "NEXT" gate / internal asset filename display from `src/App.jsx`.
+   - Defaulted voice/audio to muted (`true`) with `try/catch`-wrapped `localStorage` persistence (`rynell_voice_muted`), and removed the voice toggle from the top nav.
+4. **Commerce UI (Phase 1 — Feature-Flagged, Not Deleted):**
+   - Hidden behind `ENABLE_COMMERCE = false` in `src/config/features.js`: `Shop`, `CartDrawer`, `CheckoutDrawer`, `AccountDrawer`, navbar Account & Cart icons, AI Studio guest sign-up nudge, and "Deluxe plans (149 SEK)" banner/modal.
+5. **Four Separate Utility Sections Replaced by One Unified Tool (Phase 3):**
+   - Unmounted `StudioConverter`, `StudioCompressor`, `StudioPdfCompressor`, and `JsonTransformer` from `src/App.jsx` and merged them into `src/components/ConvertAnything.jsx` (`#convert`) with **Image · PDF · Data** modes reusing all existing utility engines.
+6. **Vendor/Model Jargon in Visible UI Copy (Phase 4):**
+   - Stripped Cloudflare Workers AI, RunPod, Pruna, ESRGAN, FLUX, SDXL, Phoenix, MozJPEG, and pngquant from visible UI copy across Hero, Profile Pic, AI Studio, Convert Anything, and GIF Maker.
+
+---
 
 ## Moved to `/_moved-to-rynell-org/`
 
-_(Populated in Phase 2)_
+Exported all removed agency/portfolio/editorial assets and copy to `/_moved-to-rynell-org/` with an inventory in `/_moved-to-rynell-org/README.md`:
+- **Collections:** 6 plates (`collection_01..09.webp`) + copy
+- **Ads / Campaigns:** 6 plates (`campaign_01..06.webp`) + copy
+- **Services:** 4 images (`service_ai.png`, `service_branding.png`, `service_campaign.png`, `service_content.png`) + dark/light section backgrounds (`design_that_hits_clean*.webp`) + copy
+- **Journal:** 3 images (`ai_fashion.png`, `brutalist_typography.png`, `neon_nights.png`) + copy
+- **About Manifesto:** `studio_portrait.jpg` + manifesto copy
+
+---
 
 ## Not Done / Deferred
 
-_(Populated if anything cannot be completed safely)_
+- **Server-side `/admin` route for CMS:** Per Phase 0 ("If you can't do that safely, remove it from the public build and write down what you removed"), the CMS drawer was removed from the public bundle rather than building an unverified server-side auth system. The source files (`AdminCmsDrawer.jsx`, `AdminFloatingBar.jsx`) remain in the repo for future server-backed `/admin` migration if desired.
+
+---
 
 ## Open Questions for Thomas
 
-_(Populated if anything in `trim.md` is ambiguous or needs real details)_
+1. **ElevenLabs API Key in `.env`:** Local `.env` still defines `VITE_ELEVENLABS_API_KEY`, which Vite inlines into client builds when referenced. Recommend rotating that key and proxying any future TTS calls through the Cloudflare Worker so no key is ever exposed client-side.
+2. **Real Social Links for Footer:** All dead `#` social links were removed. Share your real Instagram / LinkedIn / X URLs if you want them added next to `rynell.org` in the slimmed footer.
+3. **Business Card Mockup (`service_branding.png`):** Moved to `/_moved-to-rynell-org/assets/services/service_branding.png` (and no longer shown on `studio.rynell.org`). Regenerate with real details before reusing on `rynell.org`.
+4. **Hero Headline Choice:** Currently set to `FREE CREATIVE TOOLS. LOUD BY DESIGN.`, with your two alternatives (`MAKE IT LOUDER.` and `TOOLS WITH A BOLT IN THEM.`) left as a comment at the top of `src/components/Hero.jsx`.
+5. **Voice Toggle in AI Studio:** Voice was removed from the top nav and defaulted to off. Let me know if you want an explicit opt-in voice button inside AI Studio or if voice narration can be retired completely now that About/Services/Journal moved to `rynell.org`.
+
+---
+
+## Acceptance Checklist Verification
+
+- [x] **Passed** — No 1-click root login, passkey, or admin bypass anywhere in the public bundle (verified via grep on `dist/assets/*.js`).
+- [x] **Passed** — No preloader. First meaningful paint immediately renders the Hero (`FREE CREATIVE TOOLS. LOUD BY DESIGN.`).
+- [x] **Passed** — No sound plays without user action; voice defaults to muted and persists in `localStorage` with `try/catch`.
+- [x] **Passed** — Nav shows exactly 5 items (`Profile Pic · AI Studio · Convert · GIF Maker · About`) plus `Let's talk` on one line at `1024 px`, `1280 px`, and `1440 px` with zero wrapping and zero clipping.
+- [x] **Passed** — Mobile drawer (`390 px`) lists the same 5 items plus `Let's talk`.
+- [x] **Passed** — Shop, cart, checkout, account, and paid-plan ("149 SEK" / Deluxe) UI are hidden when `ENABLE_COMMERCE = false`.
+- [x] **Passed** — Collections, Ads, About, Services, and Journal are gone from the page; their assets and copy are saved in `/_moved-to-rynell-org/`.
+- [x] **Passed** — One "Convert anything" tool (`#convert`) with Image, PDF, and Data modes replaces the four old sections; all formats (PNG, JPG, WebP, SVG trace, ICO, plus More formats disclosure: AVIF, GIF, APNG, JXL, SVGZ), Compress toggle, PDF compression, and JSON-to-CSV work.
+- [x] **Passed** — Legacy anchors redirect on load and `hashchange` (`#pdf-compressor` → `#convert` PDF tab, `#collections` → `#made-by`, etc.).
+- [x] **Passed** — Zero vendor or model names in visible UI copy (verified via live DOM text scan).
+- [x] **Passed** — Zero placeholder contact details, fake numbers, or dead `#` social links on the live page.
+- [x] **Passed** — Zero console errors on load (verified via both Lighthouse and headless Chrome CDP).
+- [x] **Passed** — Lighthouse Performance (`42 → 43`) and Accessibility (`76 → 83`) both improved; Best Practices reached `100`.
+- [x] **Passed** — Profile Pic (`1080×1080` canvas), AI Studio (4 clean modes), Convert anything (Image: `266 KB → 47.4 KB WebP`, PDF: `6.84 MB → 601 KB`, Data: JSON → CSV table & download), and GIF Maker (6 sample frames rendered) all verified end to end.

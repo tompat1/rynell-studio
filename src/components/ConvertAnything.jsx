@@ -162,6 +162,21 @@ const ConvertAnything = () => {
     };
   }, []);
 
+  const loadImageFile = useCallback(
+    (file) => {
+      const url = trackUrl(URL.createObjectURL(file));
+      const meta = { name: file.name, size: file.size, type: file.type };
+      setActiveMode('image');
+      setImgFile(file);
+      setImgSourceUrl(url);
+      setImgMeta(meta);
+      // Pick sensible default output: SVG -> PNG, Raster -> WebP
+      const isSvg = file.name.toLowerCase().endsWith('.svg') || file.name.toLowerCase().endsWith('.svgz');
+      setTargetFormatId(isSvg ? 'png' : 'webp');
+    },
+    [trackUrl]
+  );
+
   // Listen for legacy anchor redirect events (#converter-tools, #image-compressor, #pdf-compressor, #json-lab)
   useEffect(() => {
     const onModeEvent = (e) => {
@@ -330,21 +345,6 @@ const ConvertAnything = () => {
     vectorPreset,
     runImagePipeline
   ]);
-
-  const loadImageFile = useCallback(
-    (file) => {
-      const url = trackUrl(URL.createObjectURL(file));
-      const meta = { name: file.name, size: file.size, type: file.type };
-      setActiveMode('image');
-      setImgFile(file);
-      setImgSourceUrl(url);
-      setImgMeta(meta);
-      // Pick sensible default output: SVG -> PNG, Raster -> WebP
-      const isSvg = file.name.toLowerCase().endsWith('.svg') || file.name.toLowerCase().endsWith('.svgz');
-      setTargetFormatId(isSvg ? 'png' : 'webp');
-    },
-    [trackUrl]
-  );
 
   const loadSampleImage = async (kind) => {
     setErrorNotice(null);
