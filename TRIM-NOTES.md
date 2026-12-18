@@ -475,7 +475,7 @@ Home: LCP 6.4 s → 3.8 s, TBT 2,860 ms → 0 ms, CLS 0.63 → 0. All targets (p
   - cross-origin call.
 
   In Chrome on `/pro`: a wrong key shows the error, a good key unlocks, Pro survives a reload, and "Remove Pro from this device" frees the slot. No console errors. A real sandbox purchase is in TODO-THOMAS.md.
-- **Not changed:** the About strip still says "Digital designer in Tricity, Poland" (Thomas to decide).
+- **About strip and site search:** now "Digital designer in Stockholm."
 
 ## Pass 3 summary and acceptance checklist
 

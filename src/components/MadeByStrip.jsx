@@ -13,7 +13,7 @@ const MadeByStrip = ({ onContactClick }) => {
           <div className="made-by-copy">
             <h2 className="made-by-title comic-text">MADE BY THOMAS RYNELL</h2>
             <p className="made-by-intro">
-              Digital designer in Tricity, Poland. These tools started as a brand experiment and kept growing. See more work at{' '}
+              Digital designer in Stockholm. These tools started as a brand experiment and kept growing. See more work at{' '}
               <a href="https://rynell.org" target="_blank" rel="noopener noreferrer" className="made-by-inline-link">
                 rynell.org
               </a>
