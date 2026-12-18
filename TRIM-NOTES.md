@@ -394,7 +394,6 @@ Plus `/pro`, `/terms`, `/privacy` and `/refunds` (A5).
 ## B5. Structured data (JSON-LD)
 
 - Built in `src/site/structuredData.js` and written into each pre-rendered page's `<head>` (`buildHead`). Only facts that are visible on the page.
-- **Note on history:** this work landed in commit `2982a02`, which by mistake carries a trim-2 message ("trim-2: second pass – update GIF Maker copy…"). Its content is B5: `structuredData.js`, `PRO_PRICE_AMOUNT` / `PRO_PRICE_CURRENCY`. `main` is already pushed and auto-deploys, so the history wasn't rewritten.
 
 | Page | JSON-LD |
 |---|---|
