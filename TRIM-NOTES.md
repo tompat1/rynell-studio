@@ -473,10 +473,6 @@ Home: LCP 6.4 s → 3.8 s, TBT 2,860 ms → 0 ms, CLS 0.63 → 0. All targets (p
 8. **Rich Results Test** on the live home page, one tool page and `/pro` after the next deploy.
 9. **IndexNow:** after setting `INDEXNOW_KEY`, run `npm run indexnow -- --all` once after the deploy, then `npm run indexnow` after later deploys.
 
-## Open questions (Pass 3)
-
-None.
-
 ## Pass 3 summary and acceptance checklist
 
 **Built:** Pro unlock with Lemon Squeezy license keys and a Pages Function check (A1–A2); five Pro features in Profile Pic, all working (A3); free stays free, with an optional credit (A4); `/pro` and three draft legal pages (A5); a tip link (A6); pre-rendered HTML for 21 indexable pages plus a real 404 (B1–B2); technical SEO, JSON-LD, speed work, analytics, verification, IndexNow and internal links (B3–B8).
