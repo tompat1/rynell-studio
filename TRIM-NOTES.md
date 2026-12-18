@@ -388,7 +388,7 @@ Plus `/pro`, `/terms`, `/privacy` and `/refunds` (A5).
 - **`lang="en"`:** on every page.
 - **404:** brand page with links to the four tools and home, served with a real 404 status (B1).
 - **URLs:** lowercase and hyphenated. One style, no trailing slash: Cloudflare Pages answers `/pro/` and `/pro.html` with a 308 to `/pro`. Uppercase paths are forwarded to lowercase in the browser.
-- **https and host:** http → https is already a 301 on the live site (Cloudflare "Always Use HTTPS"). Host is non-www: `www.studio.rynell.org` has no DNS record, so there's nothing to redirect. If Thomas ever adds one, it needs a redirect rule to the bare host (Open questions).
+- **https and host:** http → https is already a 301 on the live site (Cloudflare "Always Use HTTPS"). Host is non-www: `www.studio.rynell.org` has no DNS record, so there's nothing to redirect. If Thomas ever adds one, it needs a redirect rule to the bare host.
 - **Tested** under `wrangler pages dev`: sitemap.xml (`application/xml`), robots.txt and the share images return 200; tags verified in the HTML.
 
 ## B5. Structured data (JSON-LD)
@@ -480,7 +480,6 @@ Home: LCP 6.4 s → 3.8 s, TBT 2,860 ms → 0 ms, CLS 0.63 → 0. All targets (p
 - **Dropped `/images-to-gif`** (B2): it would duplicate `/gif-maker`. OK?
 - **AI Studio watermark** ("QWEN AI EDITED // ZERO EGRESS" in `StudioLab.jsx`): not in the production build today. If AI Studio comes back, should its exports keep a watermark, given the "no watermark" rule?
 - **Old "Deluxe" commerce code** (`AuthContext`, `PricingTable`, `AccountDrawer`, `CheckoutDrawer`; all behind `ENABLE_COMMERCE = false`): delete it now that Pro replaces it?
-- **www host:** `www.studio.rynell.org` has no DNS record. If one is ever added, it needs a redirect rule to the bare host.
 
 ## Pass 3 summary and acceptance checklist
 
