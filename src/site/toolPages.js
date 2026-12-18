@@ -149,7 +149,7 @@ export const TOOL_PAGES = [
     h1: 'Remove the background from a profile picture',
     crumb: 'Remove background',
     appName: 'Profile Pic',
-    lead: 'Swap a messy wall or a grey studio backdrop for a clean colour that matches your frame. It runs in your browser, so your photo isn’t sent anywhere to be cut out.',
+    lead: 'Swap a messy wall or a grey studio backdrop for a clean colour that matches your frame. A person-detection model finds you in the photo, not just the colours around you, so your hair, glasses and shoulders come out clean, in a second or two. It all happens in your browser: your photo is never uploaded.',
     steps: [
       'Add a photo where your head and shoulders are clearly visible.',
       'Press “Remove background”. The first time, the tool loads its model (about 4 MB); after that it’s instant. Use “Edge softness” for a crisper or softer outline.',

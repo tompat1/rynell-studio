@@ -1990,7 +1990,9 @@ const LinkedInProfileMaker = ({ initialPreset = null }) => {
                 </div>
 
                 <p className="profile-bg-privacy-hint">
-                  🔒 Runs 100% in your browser so your portrait is never uploaded. Works best on portraits with a clear backdrop.
+                  ✨ Smart cut-out: a person-detection model finds you in the photo instead of guessing from colours, so
+                  your hair, glasses and shoulders stay put, even when your hair is the same shade as the wall. 🔒 It
+                  runs entirely in your browser, so your portrait is never uploaded.
                 </p>
               </div>
 
