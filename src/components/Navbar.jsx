@@ -456,11 +456,13 @@ const Navbar = ({ cartCount, onCartClick, onSearchClick, onAccountClick, onConta
         .cta-button {
           background-color: var(--primary-orange);
           color: #FFF;
-          font-family: var(--font-body);
-          font-size: 0.85rem;
-          font-weight: 700;
+          font-family: var(--font-heading);
+          font-size: 1.5rem;
+          font-weight: 400;
+          line-height: 1;
           letter-spacing: 1.5px;
-          padding: 0.8rem 1.8rem;
+          text-shadow: 2px 2px 0 #000;
+          padding: 0.6rem 1.5rem 0.55rem;
           border: none;
           cursor: pointer;
           transform: skewX(-10deg);
@@ -471,9 +473,11 @@ const Navbar = ({ cartCount, onCartClick, onSearchClick, onAccountClick, onConta
           text-align: center;
         }
 
-        .cta-button:hover {
+        .cta-button:hover,
+        .cta-button:focus-visible {
           transform: skewX(-10deg) translateY(-2px);
           background-color: #ff5722;
+          box-shadow: 5px 5px 0 #000;
         }
 
         .mobile-menu-toggle {
@@ -703,8 +707,8 @@ const Navbar = ({ cartCount, onCartClick, onSearchClick, onAccountClick, onConta
             letter-spacing: 1px;
           }
           .cta-button {
-            padding: 0.5rem 1.05rem;
-            font-size: 0.82rem;
+            padding: 0.5rem 1.1rem 0.45rem;
+            font-size: 1.3rem;
           }
         }
 
