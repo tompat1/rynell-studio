@@ -142,6 +142,27 @@ a {
   pointer-events: none;
 }
 
+/* Phones: the section stickers sit in the flow above the heading instead of on top of it,
+   and the home sections drop the extra top padding the floating sticker needed. */
+@media (max-width: 768px) {
+  .convert-header .section-label,
+  .vt-header .section-label,
+  .gif-header-row .section-label,
+  .made-by-container > .section-label {
+    position: relative;
+    top: auto;
+    left: auto;
+    display: inline-block;
+    align-self: flex-start;
+    margin: 0 0 1.25rem;
+  }
+  main .convert-anything-section,
+  main .vector-section { padding-top: 3rem; padding-bottom: 3.5rem; }
+  main .studio-gif-section { padding-top: 3rem; }
+  main .profile-maker-section { padding-bottom: 3.5rem; }
+  main .made-by-section { padding-top: 3rem; }
+}
+
 /* Comic Text Effect */
 .comic-text {
   font-family: var(--font-heading);

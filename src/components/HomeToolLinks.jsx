@@ -58,6 +58,11 @@ const HomeToolLinks = ({ label, links }) => {
         .home-tool-links a:hover {
           color: var(--primary-orange);
         }
+        /* Phones: rows wrap, and a "·" would start the next line, so use spacing instead. */
+        @media (max-width: 768px) {
+          .home-tool-link-sep { display: none; }
+          .home-tool-links-row { gap: 0.55rem 1.1rem; }
+        }
       `}</style>
     </nav>
   );
