@@ -285,7 +285,7 @@ All five are built and working; nothing is marked "Coming soon".
 ## A4. Free stays free
 
 - **Free features:** every free feature is unchanged, at the same sizes and quality. The renderer still draws free frames with the same code (verified side by side before and after A3).
-- **No watermark on any live tool.** The only watermark in the codebase is in AI Studio (`StudioLab.jsx`, "QWEN AI EDITED // ZERO EGRESS"), which isn't in the production build (`ENABLE_AI_STUDIO` is off, so the chunk isn't emitted). Logged under Open questions.
+- **No watermark on any live tool.** The only watermark in the codebase is in AI Studio (`StudioLab.jsx`, "QWEN AI EDITED // ZERO EGRESS"), which isn't in the production build (`ENABLE_AI_STUDIO` is off, so the chunk isn't emitted).
 - **Credit option:** "Add a small 'made with studio.rynell.org' credit" sits in Profile Pic's export bar. It's off by default and works the same for free and Pro. It's drawn as a small pill at the top of the ring, where every frame is solid colour, and it shows in the preview so people see what they'll get. It's Profile Pic only: the other tools output files (SVG, PDF, CSV, GIF) where adding text would change the user's content.
 - **Pro visibility:** Pro features are visible with a small PRO mark (frame tabs, font chips, Saved presets, Pro exports). For free users, clicking one opens the Pro panel, which names the feature, lists what Pro includes, and shows the price, Get Pro and "I have a key". The control itself doesn't change.
 - **No other upsell:** nothing opens on load, there are no timers, and nothing appears after an export. The panel opens only from a PRO-marked control or from "Restore Pro".
@@ -476,7 +476,6 @@ Home: LCP 6.4 s → 3.8 s, TBT 2,860 ms → 0 ms, CLS 0.63 → 0. All targets (p
 ## Open questions (Pass 3)
 
 - **PNG/JPG to SVG pages use Vector, not Convert** (B2). They're grouped under Convert in the footer, as trim-3 lists them, and under Vector on the home page. OK?
-- **AI Studio watermark** ("QWEN AI EDITED // ZERO EGRESS" in `StudioLab.jsx`): not in the production build today. If AI Studio comes back, should its exports keep a watermark, given the "no watermark" rule?
 - **Old "Deluxe" commerce code** (`AuthContext`, `PricingTable`, `AccountDrawer`, `CheckoutDrawer`; all behind `ENABLE_COMMERCE = false`): delete it now that Pro replaces it?
 
 ## Pass 3 summary and acceptance checklist
