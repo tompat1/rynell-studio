@@ -16,7 +16,7 @@ What's left after trim-3. Everything here needs your accounts or your decisions.
 - [x] **3. Polar settings in Cloudflare** (sandbox values set on Production 2026-12-18; swap in the live checkout link, IDs and remove `POLAR_API_BASE` when going live):
   - build-time: `PRO_CHECKOUT_URL` = the checkout link (sandbox first);
   - Pages Functions (server-side): `POLAR_ORGANIZATION_ID`, `POLAR_BENEFIT_ID` (the License Keys benefit's ID), and `POLAR_API_BASE=https://sandbox-api.polar.sh` while testing.
-- [ ] **4. Test purchase in the sandbox.**
+- [x] **4. Test purchase in the sandbox.** (done 2026-12-18: buy, unlock, remove + restore, refund revokes the key; refunds return the VAT too. One unrefunded sandbox key is kept for testing.)
   1. Buy with a test card.
   2. Paste the key from the receipt email into "I have a key" and check that Pro unlocks.
   3. Check that "Restore Pro" in the footer works.
