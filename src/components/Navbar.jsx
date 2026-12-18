@@ -261,38 +261,57 @@ const Navbar = ({ cartCount, onCartClick, onSearchClick, onAccountClick, onConta
 
         .navbar-links-desktop {
           display: flex;
-          gap: 2rem;
+          gap: 2.2rem;
           align-items: center;
         }
 
+        /* Menu items in the logo's comic lettering: condensed, slanted, with a hard shadow. */
         .nav-link {
-          font-family: var(--font-body);
-          font-size: 0.8rem;
-          color: rgba(255, 255, 255, 0.8);
+          display: inline-block;
+          font-family: var(--font-heading);
+          font-size: 1.5rem;
+          line-height: 1;
+          color: #FFF;
           text-decoration: none;
           letter-spacing: 1.5px;
-          font-weight: 500;
-          transition: color 0.3s ease;
+          font-weight: 400;
+          transform: skewX(-10deg);
+          text-shadow: 2px 2px 0 var(--black);
+          transition: color 0.2s ease, transform 0.2s ease, text-shadow 0.2s ease;
           position: relative;
         }
 
-        .nav-link:hover {
-          color: #0078FF;
+        .nav-link:hover,
+        .nav-link:focus-visible {
+          color: var(--primary-orange);
+          transform: skewX(-10deg) translate(-1px, -2px);
+          text-shadow: 3px 3px 0 var(--black);
+        }
+
+        .nav-link:focus-visible {
+          outline: 2px solid var(--primary-orange);
+          outline-offset: 6px;
         }
 
         .nav-link::after {
           content: '';
           position: absolute;
-          bottom: -5px;
+          bottom: -7px;
           left: 0;
           width: 0%;
-          height: 2px;
-          background-color: #0078FF;
-          transition: width 0.3s ease;
+          height: 3px;
+          background-color: var(--primary-orange);
+          box-shadow: 2px 2px 0 var(--black);
+          transition: width 0.2s ease;
         }
 
-        .nav-link:hover::after {
+        .nav-link:hover::after,
+        .nav-link:focus-visible::after {
           width: 100%;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+          .nav-link, .nav-link::after { transition: none; }
         }
 
         .navbar-links-desktop.live-edit-active {
@@ -677,11 +696,11 @@ const Navbar = ({ cartCount, onCartClick, onSearchClick, onAccountClick, onConta
         }
         @media (max-width: 1200px) {
           .navbar-links-desktop {
-            gap: 1.1rem;
+            gap: 1.4rem;
           }
           .nav-link {
-            font-size: 0.8rem;
-            letter-spacing: 0.8px;
+            font-size: 1.3rem;
+            letter-spacing: 1px;
           }
           .cta-button {
             padding: 0.5rem 1.05rem;
