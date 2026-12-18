@@ -289,7 +289,7 @@ All five are built and working; nothing is marked "Coming soon".
 - **Credit option:** "Add a small 'made with studio.rynell.org' credit" sits in Profile Pic's export bar. It's off by default and works the same for free and Pro. It's drawn as a small pill at the top of the ring, where every frame is solid colour, and it shows in the preview so people see what they'll get. It's Profile Pic only: the other tools output files (SVG, PDF, CSV, GIF) where adding text would change the user's content.
 - **Pro visibility:** Pro features are visible with a small PRO mark (frame tabs, font chips, Saved presets, Pro exports). For free users, clicking one opens the Pro panel, which names the feature, lists what Pro includes, and shows the price, Get Pro and "I have a key". The control itself doesn't change.
 - **No other upsell:** nothing opens on load, there are no timers, and nothing appears after an export. The panel opens only from a PRO-marked control or from "Restore Pro".
-- **Old "Deluxe" commerce code:** `AuthContext`, `PricingTable`, `AccountDrawer` and the AI-model "0/5 • Upgrade" lock are all behind `ENABLE_COMMERCE = false` and unreachable. Left as is; see Open questions.
+- **Old "Deluxe" commerce code:** `AuthContext`, `PricingTable`, `AccountDrawer` and the AI-model "0/5 • Upgrade" lock are all behind `ENABLE_COMMERCE = false` and unreachable. Left as is.
 
 ## A5. Pro and legal pages
 
@@ -476,7 +476,6 @@ Home: LCP 6.4 s → 3.8 s, TBT 2,860 ms → 0 ms, CLS 0.63 → 0. All targets (p
 ## Open questions (Pass 3)
 
 - **PNG/JPG to SVG pages use Vector, not Convert** (B2). They're grouped under Convert in the footer, as trim-3 lists them, and under Vector on the home page. OK?
-- **Old "Deluxe" commerce code** (`AuthContext`, `PricingTable`, `AccountDrawer`, `CheckoutDrawer`; all behind `ENABLE_COMMERCE = false`): delete it now that Pro replaces it?
 
 ## Pass 3 summary and acceptance checklist
 
