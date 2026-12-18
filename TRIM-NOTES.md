@@ -332,7 +332,7 @@ All five are built and working; nothing is marked "Coming soon".
   - `/PRO` is forwarded to `/pro`;
   - no hydration warnings, including with Pro stored;
   - `/#pdf-compressor` opens Convert in PDF mode at the right scroll position.
-- **For Thomas:** the Pages project must build with `npm run build` and output `dist` (see Open questions). If the dashboard runs `vite build` directly, the pre-render step won't run.
+- **Pages build:** confirmed on the live site after the 2026-12-18 deploy. Cloudflare Pages runs `npm run build` (output `dist`): the pre-rendered pages, sitemap and real 404 are served.
 
 ## B2. SEO pages
 
@@ -472,12 +472,10 @@ Home: LCP 6.4 s → 3.8 s, TBT 2,860 ms → 0 ms, CLS 0.63 → 0. All targets (p
 6. **Analytics:** pick Plausible, Umami or Cloudflare Web Analytics and set the two variables. Then update the provider name in the privacy draft.
 7. **Search Console and Bing Webmaster Tools:** verify (meta tag via the variables, or DNS) and submit `https://studio.rynell.org/sitemap.xml`.
 8. **Rich Results Test** on the live home page, one tool page and `/pro` after the next deploy.
-9. **Pages build settings:** build command `npm run build`, output directory `dist` (see Open questions).
-10. **IndexNow:** after setting `INDEXNOW_KEY`, run `npm run indexnow -- --all` once after the deploy, then `npm run indexnow` after later deploys.
+9. **IndexNow:** after setting `INDEXNOW_KEY`, run `npm run indexnow -- --all` once after the deploy, then `npm run indexnow` after later deploys.
 
 ## Open questions (Pass 3)
 
-- **Build command on Cloudflare Pages:** must be `npm run build` (not `vite build`), or the pre-rendered pages, sitemap, robots.txt and share images aren't produced. Please confirm in the dashboard.
 - **Paddle instead of Lemon Squeezy?** Only Lemon Squeezy is wired up. Paddle would need a branch in `functions/api/license.js` and a different checkout link.
 - **PNG/JPG to SVG pages use Vector, not Convert** (B2). They're grouped under Convert in the footer, as trim-3 lists them, and under Vector on the home page. OK?
 - **Dropped `/images-to-gif`** (B2): it would duplicate `/gif-maker`. OK?
