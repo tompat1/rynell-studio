@@ -263,7 +263,7 @@ Work log, filled in step by step. The summary, Lighthouse results and acceptance
 - **Server check:** `functions/api/license.js` (Cloudflare Pages Function, `POST /api/license`) calls Lemon Squeezy's License API (`activate`, `validate`, `deactivate`) and accepts a key only if it belongs to `LEMONSQUEEZY_STORE_ID` + `LEMONSQUEEZY_PRODUCT_ID`. It returns `valid` plus a reason code (`invalid`, `limit`, `unavailable`, `not-configured`) so the client can tell a definitive "no" from a network problem. A key for a different product is deactivated again at once, so it doesn't use up a slot.
 - **On the device:** `src/pro/` (`ProContext`, `licenseStore`, `ProKeyForm`, `ProDialog`). The key and device ID are kept in `localStorage` (try/catch everywhere). Re-checked at most once every 7 days; only a definitive "invalid" removes Pro, so a network or server error never locks out a paying user.
 - **Device limit:** the provider's activation limit is respected. When it's reached the user sees "This key is already active on the maximum number of devices…", and the Pro panel has "Remove Pro from this device", which frees the slot.
-- **Tested** with `wrangler pages dev` against a local mock of the provider API (valid, unknown, malformed, other-product, limit-reached and provider-down keys; validate; deactivate), and in the browser: wrong key error, unlock, Pro survives reload, Pro survives an unreachable 7-day re-check, remove. The real API was also checked with a made-up key (`license_key not found.`). A purchase with a real test-mode key needs Thomas's store (see "Waiting on Thomas").
+- **Tested** with `wrangler pages dev` against a local mock of the provider API (valid, unknown, malformed, other-product, limit-reached and provider-down keys; validate; deactivate), and in the browser: wrong key error, unlock, Pro survives reload, Pro survives an unreachable 7-day re-check, remove. The real API was also checked with a made-up key (`license_key not found.`). A purchase with a real test-mode key needs Thomas's store.
 
 ## A3. Pro features (Profile Pic only)
 
@@ -404,7 +404,7 @@ Plus `/pro`, `/terms`, `/privacy` and `/refunds` (A5).
 | 404 | none |
 
 - **Pro price:** the `Offer` gets a `price` only when `PRO_PRICE_AMOUNT` is set; until then it has the currency and no price, rather than a made-up price. No ratings or reviews anywhere.
-- **Validated locally:** every block parses as JSON, the types per page match the table above, and the required fields are present. **Google's Rich Results Test can only be run against the live URLs** (it needs Google's own crawler). Thomas runs it after the next deploy: home, one tool page and `/pro` (Waiting on Thomas). Expected warning: `/pro`'s `Offer` has no `price` until `PRO_PRICE_AMOUNT` is set.
+- **Validated locally:** every block parses as JSON, the types per page match the table above, and the required fields are present. **Google's Rich Results Test can only be run against the live URLs** (it needs Google's own crawler). Thomas runs it after the next deploy: home, one tool page and `/pro`. Expected warning: `/pro`'s `Offer` has no `price` until `PRO_PRICE_AMOUNT` is set.
 
 ## B6. Speed and Core Web Vitals
 
@@ -458,27 +458,12 @@ Home: LCP 6.4 s → 3.8 s, TBT 2,860 ms → 0 ms, CLS 0.63 → 0. All targets (p
 - Swedish and Polish versions of the top pages (`/sv/…`, `/pl/…`) with `hreflang`. Profile Pic and the LinkedIn frames are the best candidates: less competition, and Thomas can write the copy. The route table and pre-render already support more routes; each language would need its own titles, descriptions and copy, not machine translation.
 - One or two guides (for example "How to make your LinkedIn photo stand out"), only if Thomas wants to write them. They'd link to `/linkedin-profile-picture-frame` and `/profile-picture-size`.
 
-## Waiting on Thomas (Pass 3)
-
-1. **Payment provider:** confirm Lemon Squeezy (or Paddle). Create the store and the "Rynell Studio Pro" product (one-time payment, license keys on, activation limit, e.g. 3), first in test mode.
-2. **Cloudflare Pages environment variables** (Settings → Environment variables). Names are in `.env.example`:
-   - build time (public): `PRO_PRICE_DISPLAY`, `PRO_PRICE_AMOUNT`, `PRO_PRICE_CURRENCY`, `PRO_CHECKOUT_URL` (test link first), `TIP_URL`, `ANALYTICS_PROVIDER`, `ANALYTICS_ID`, `GOOGLE_SITE_VERIFICATION`, `BING_SITE_VERIFICATION`, `INDEXNOW_KEY`;
-   - secret (Pages Functions): `LEMONSQUEEZY_STORE_ID`, `LEMONSQUEEZY_PRODUCT_ID`, `LEMONSQUEEZY_API_KEY`.
-   A test purchase then checks the whole flow: checkout → key → "I have a key" → Pro unlocked → "Restore Pro".
-3. **Final price** (suggested €5–9). Set it in `PRO_PRICE_DISPLAY` and `PRO_PRICE_AMOUNT`.
-4. **Legal drafts:** review `/terms`, `/privacy` and `/refunds`, fill in the [square-bracket] facts, and remove the DRAFT banners. Consider a lawyer; they aren't legal advice.
-5. **Tip jar:** pick Ko-fi or Buy Me a Coffee and set `TIP_URL`.
-6. **Analytics:** pick Plausible, Umami or Cloudflare Web Analytics and set the two variables. Then update the provider name in the privacy draft.
-7. **Search Console and Bing Webmaster Tools:** verify (meta tag via the variables, or DNS) and submit `https://studio.rynell.org/sitemap.xml`.
-8. **Rich Results Test** on the live home page, one tool page and `/pro` after the next deploy.
-9. **IndexNow:** after setting `INDEXNOW_KEY`, run `npm run indexnow -- --all` once after the deploy, then `npm run indexnow` after later deploys.
-
 ## Pass 3 summary and acceptance checklist
 
 **Built:** Pro unlock with Lemon Squeezy license keys and a Pages Function check (A1–A2); five Pro features in Profile Pic, all working (A3); free stays free, with an optional credit (A4); `/pro` and three draft legal pages (A5); a tip link (A6); pre-rendered HTML for 21 indexable pages plus a real 404 (B1–B2); technical SEO, JSON-LD, speed work, analytics, verification, IndexNow and internal links (B3–B8).
 
 **Pro and payments**
-- [ ] Checkout opens the provider's hosted page in test mode; a test purchase issues a key. *Built; needs Thomas's test store (Waiting 1–2).*
+- [ ] Checkout opens the provider's hosted page in test mode; a test purchase issues a key. *Built; needs Thomas's test store.*
 - [x] Pasting a valid test key unlocks Pro; an invalid key shows a clear error; "Restore Pro" works. *Tested against a mock of the provider API; a real test key needs the store.*
 - [x] No secrets in client code or in the repo; `.env.example` lists the variable names.
 - [x] Every Pro feature is working (none marked "Coming soon").
@@ -491,7 +476,7 @@ Home: LCP 6.4 s → 3.8 s, TBT 2,860 ms → 0 ms, CLS 0.63 → 0. All targets (p
 - [x] Every B2 page (minus `/images-to-gif`, dropped and logged) exists with a unique title, description, H1 and copy, all in the HTML before JavaScript runs. *Checked by script over `dist/`: 21 unique titles and descriptions, one H1 each, canonical, `lang="en"`.*
 - [x] Each tool page loads the tool in the right mode and it works there.
 - [x] Canonicals, `sitemap.xml`, `robots.txt`, OG images, the 404 page and the redirects are in place.
-- [ ] Structured data passes the Rich Results Test with no errors. *Valid locally; the live test is Thomas's (Waiting 8).*
+- [ ] Structured data passes the Rich Results Test with no errors. *Valid locally; the live test is Thomas's.*
 - [x] Lighthouse targets in B6 are met (table above).
 - [x] Analytics events fire (`window.__rsEvents`); the Search Console and Bing verification slots are ready.
 - [x] Zero console errors on every page. *All 22 routes loaded in headless Chrome: no errors and no hydration warnings. The only log line is the browser reporting the 404 status on the 404 page itself.*
