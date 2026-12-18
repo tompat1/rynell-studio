@@ -4,16 +4,16 @@ What's left after trim-3. Everything here needs your accounts or your decisions.
 
 ## Start selling Pro
 
-- [ ] **1. Polar account** (polar.sh, merchant of record, handles EU VAT). Sign up as a seller based in **Sweden**. Start in the **sandbox** (sandbox.polar.sh), which is a separate environment with its own IDs.
+- [x] **1. Polar account** (sandbox done 2026-12-18: org "Rynell Studio", product "Rynell Studio Pro", licence-key benefit with 3 activations; the live account is still to do) (polar.sh, merchant of record, handles EU VAT). Sign up as a seller based in **Sweden**. Start in the **sandbox** (sandbox.polar.sh), which is a separate environment with its own IDs.
   - Check during sign-up that Polar/Stripe accepts your business type (individual / enskild firma, or a company).
   - Create the product "Rynell Studio Pro": one-time payment (no subscription).
   - Add a **License Keys** benefit to it, with an **activation limit** of about 3 devices. The limit is required: without one, Polar refuses activations and the site shows "Pro activation isn't set up correctly".
   - Create a checkout link for the product.
-- [ ] **2. Price** (suggested €5–9):
+- [x] **2. Price** (€7 set 2026-12-18) (suggested €5–9):
   - `PRO_PRICE_DISPLAY`: the label on the site, e.g. `€7`;
   - `PRO_PRICE_AMOUNT`: the number only, e.g. `7` (used for search engines);
   - `PRO_PRICE_CURRENCY`: defaults to `EUR`.
-- [ ] **3. Polar settings in Cloudflare:**
+- [x] **3. Polar settings in Cloudflare** (sandbox values set on Production 2026-12-18; swap in the live checkout link, IDs and remove `POLAR_API_BASE` when going live):
   - build-time: `PRO_CHECKOUT_URL` = the checkout link (sandbox first);
   - Pages Functions (server-side): `POLAR_ORGANIZATION_ID`, `POLAR_BENEFIT_ID` (the License Keys benefit's ID), and `POLAR_API_BASE=https://sandbox-api.polar.sh` while testing.
 - [ ] **4. Test purchase in the sandbox.**
