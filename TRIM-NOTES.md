@@ -477,6 +477,22 @@ Home: LCP 6.4 s → 3.8 s, TBT 2,860 ms → 0 ms, CLS 0.63 → 0. All targets (p
   In Chrome on `/pro`: a wrong key shows the error, a good key unlocks, Pro survives a reload, and "Remove Pro from this device" frees the slot. No console errors. A real sandbox purchase is in TODO-THOMAS.md.
 - **About strip and site search:** now "Digital designer in Stockholm."
 
+## Profile Pic: background removal with a person model (2026-12-18)
+
+- **Why:** the old cut-out sampled the colours along the photo's edges and erased matching pixels. Hair or skin close to the wall colour was erased too (blotches in grey hair against a light wall).
+- **Now:** Google's MediaPipe Selfie Segmenter (Apache 2.0, the 250 KB float16 model) finds the person. It runs in the browser.
+  - The runtime is in `public/vendor/mediapipe/`, copied from `node_modules` by `scripts/copy-vendor.mjs` before every build and dev start, and not in git.
+  - The model is `public/models/selfie_segmenter.tflite`, with its source, SHA-256 and licence in `public/models/README.txt`.
+  - Both are served from studio.rynell.org and only fetched when someone first removes a background: about 4 MB over the network, then cached. The photo never leaves the device.
+- **Code:** `src/utils/personSegmenter.js` builds the mask once per photo (cached), so the new **Edge softness** slider (0–100, replaces "Edge cutout sensitivity") only re-feathers the edge.
+  - The edge sits at 68% confidence rather than 50%, which removes the thin halo of old background without clipping ears or hair.
+  - If the model can't load or run, the old edge-colour method is used as a fallback.
+- **Copy:** `/remove-background-profile-picture` now describes the model and its limits (one person works best; very fine flyaway hair gets a slightly soft edge).
+- **Tested** on the production build (`wrangler pages dev`):
+  - Chrome: the model loads only after the click, every request goes to our own site, removal takes 0.7 s, and the slider works.
+  - WebKit at iPhone 14 size: the model runs (not the fallback), taking 4.7 s on the first, uncached run.
+  - No console errors. Lighthouse on `/profile-picture-maker` is unchanged (89 / 100 / 100 / 100).
+
 ## Pass 3 summary and acceptance checklist
 
 **Built:** Pro unlock with license keys (Lemon Squeezy, then switched to Polar) and a Pages Function check (A1–A2); five Pro features in Profile Pic, all working (A3); free stays free, with an optional credit (A4); `/pro` and three draft legal pages (A5); a tip link (A6); pre-rendered HTML for 21 indexable pages plus a real 404 (B1–B2); technical SEO, JSON-LD, speed work, analytics, verification, IndexNow and internal links (B3–B8).

@@ -4,8 +4,8 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "vite build && vite build --ssr src/entry-server.jsx --outDir dist-ssr && node scripts/prerender.mjs",
+    "dev": "node scripts/copy-vendor.mjs && vite",
+    "build": "node scripts/copy-vendor.mjs && vite build && vite build --ssr src/entry-server.jsx --outDir dist-ssr && node scripts/prerender.mjs",
     "test:smoke": "node execution/smoke_test.js",
     "lint": "eslint .",
     "preview": "vite preview",
@@ -13,6 +13,7 @@
     "indexnow": "node scripts/indexnow.mjs --ping"
   },
   "dependencies": {
+    "@mediapipe/tasks-vision": "^1.5.0",
     "imagetracerjs": "^1.2.6",
     "pdf-lib": "^1.17.1",
     "pdfjs-dist": "^6.5.438",

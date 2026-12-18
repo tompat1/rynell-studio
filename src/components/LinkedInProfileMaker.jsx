@@ -21,6 +21,7 @@ import { MAX_SAVED_PRESETS, readSavedPresets, writeSavedPresets } from '../pro/p
 
 const OUTPUT_SIZE = 1080;
 const MAX_PHOTOS = 6;
+const DEFAULT_EDGE_SOFTNESS = 35;
 
 const FRAME_STYLES = [
   { id: 'arc', label: 'Arc', icon: <i className="ph ph-circle-half" aria-hidden="true" />, desc: 'Tapered bottom arc with curved #badge copy' },
@@ -217,7 +218,7 @@ const createPhotoEntry = ({
   mirrorY = false,
   bgRemoved = false,
   bgColor = 'transparent',
-  bgTolerance = 38
+  edgeSoftness = DEFAULT_EDGE_SOFTNESS
 }) => ({
   id,
   name,
@@ -231,7 +232,7 @@ const createPhotoEntry = ({
   mirrorY,
   bgRemoved,
   bgColor,
-  bgTolerance
+  edgeSoftness
 });
 
 /**
@@ -276,7 +277,8 @@ const createMonochromeSampleVariant = (src) =>
  * Combines perimeter background color clustering, edge-connected flood fill,
  * portrait spatial silhouette weighting, and soft alpha edge feathering.
  */
-const removeImageBackgroundLocal = (imageSrc, tolerance = 38) =>
+// Fallback when the person model can't run here: removes pixels matching the edge colours.
+const removeBackgroundByEdgeColour = (imageSrc, tolerance = 38) =>
   new Promise((resolve) => {
     if (!imageSrc) {
       resolve(null);
@@ -471,6 +473,26 @@ const removeImageBackgroundLocal = (imageSrc, tolerance = 38) =>
     img.onerror = () => resolve(imageSrc);
     img.src = imageSrc;
   });
+
+// Background removal: the MediaPipe person model (src/utils/personSegmenter.js) first, the
+// edge-colour method only if the model can't load or run in this browser.
+const removeImageBackgroundLocal = async (imageSrc, softness = DEFAULT_EDGE_SOFTNESS) => {
+  try {
+    const { cutOutPerson } = await import('../utils/personSegmenter');
+    return await cutOutPerson(imageSrc, softness);
+  } catch {
+    return removeBackgroundByEdgeColour(imageSrc);
+  }
+};
+
+const segmenterNeedsDownload = async () => {
+  try {
+    const { isSegmenterReady } = await import('../utils/personSegmenter');
+    return !isSegmenterReady();
+  } catch {
+    return false;
+  }
+};
 
 /**
  * Core deterministic frame & portrait renderer.
@@ -1052,6 +1074,7 @@ const LinkedInProfileMaker = ({ initialPreset = null }) => {
     setNotice('Sample portrait added.');
   };
 
+  const softnessRunRef = useRef(0);
   const handleToggleRemoveBg = async () => {
     if (!activePhoto) return;
     if (activePhoto.bgRemoved) {
@@ -1061,8 +1084,12 @@ const LinkedInProfileMaker = ({ initialPreset = null }) => {
     }
 
     setIsRemovingBg(true);
-    setNotice('Removing the background in your browser…');
-    const cutout = await removeImageBackgroundLocal(activePhoto.originalSrc, activePhoto.bgTolerance);
+    setNotice(
+      (await segmenterNeedsDownload())
+        ? 'Loading the background tool (about 4 MB, first time only). Your photo stays on this device…'
+        : 'Removing the background in your browser…'
+    );
+    const cutout = await removeImageBackgroundLocal(activePhoto.originalSrc, activePhoto.edgeSoftness);
     setIsRemovingBg(false);
     if (cutout) {
       updateActivePhoto((photo) => ({
@@ -1076,12 +1103,14 @@ const LinkedInProfileMaker = ({ initialPreset = null }) => {
     }
   };
 
-  const handleToleranceChange = async (newTolerance) => {
+  const handleSoftnessChange = async (newSoftness) => {
     if (!activePhoto) return;
-    updateActivePhoto({ bgTolerance: newTolerance });
+    updateActivePhoto({ edgeSoftness: newSoftness });
     if (activePhoto.bgRemoved) {
-      const cutout = await removeImageBackgroundLocal(activePhoto.originalSrc, newTolerance);
-      if (cutout) {
+      const run = ++softnessRunRef.current;
+      const cutout = await removeImageBackgroundLocal(activePhoto.originalSrc, newSoftness);
+      // While the slider is dragged, only the newest result may land.
+      if (cutout && run === softnessRunRef.current) {
         updateActivePhoto({ cutoutSrc: cutout });
       }
     }
@@ -1091,8 +1120,12 @@ const LinkedInProfileMaker = ({ initialPreset = null }) => {
     if (!activePhoto) return;
     if (colorValue !== 'transparent' && !activePhoto.bgRemoved) {
       setIsRemovingBg(true);
-      setNotice('Separating the portrait to apply the color…');
-      const cutout = activePhoto.cutoutSrc || (await removeImageBackgroundLocal(activePhoto.originalSrc, activePhoto.bgTolerance));
+      setNotice(
+        (await segmenterNeedsDownload())
+          ? 'Loading the background tool (about 4 MB, first time only). Your photo stays on this device…'
+          : 'Separating the portrait to apply the color…'
+      );
+      const cutout = activePhoto.cutoutSrc || (await removeImageBackgroundLocal(activePhoto.originalSrc, activePhoto.edgeSoftness));
       setIsRemovingBg(false);
       updateActivePhoto({
         bgRemoved: true,
@@ -1151,7 +1184,7 @@ const LinkedInProfileMaker = ({ initialPreset = null }) => {
       mirrorY: false,
       bgRemoved: false,
       bgColor: 'transparent',
-      bgTolerance: 38
+      edgeSoftness: DEFAULT_EDGE_SOFTNESS
     });
     setNotice('All frame and photo settings reset.');
   };
@@ -1911,16 +1944,17 @@ const LinkedInProfileMaker = ({ initialPreset = null }) => {
                 {activePhoto?.bgRemoved && (
                   <label className="profile-range-control" style={{ marginTop: '.7rem' }}>
                     <span>
-                      <b>EDGE CUTOUT SENSITIVITY</b>
-                      <em>{activePhoto.bgTolerance}</em>
+                      <b>EDGE SOFTNESS</b>
+                      <em>{activePhoto.edgeSoftness ?? DEFAULT_EDGE_SOFTNESS}</em>
                     </span>
                     <input
                       type="range"
-                      min="16"
-                      max="72"
-                      step="2"
-                      value={activePhoto.bgTolerance}
-                      onChange={(event) => handleToleranceChange(Number(event.target.value))}
+                      min="0"
+                      max="100"
+                      step="5"
+                      aria-label="Edge softness"
+                      value={activePhoto.edgeSoftness ?? DEFAULT_EDGE_SOFTNESS}
+                      onChange={(event) => handleSoftnessChange(Number(event.target.value))}
                     />
                   </label>
                 )}

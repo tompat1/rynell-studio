@@ -145,22 +145,22 @@ export const TOOL_PAGES = [
     group: 'Profile Pic',
     title: 'Remove a profile picture background · Free, in-browser',
     description:
-      'Remove a plain background from your profile picture and replace it with a colour, right in your browser. Works best on even backgrounds. Free.',
+      'Remove the background from your profile picture and replace it with a colour, right in your browser. Your photo is never uploaded. Free, no sign-up.',
     h1: 'Remove the background from a profile picture',
     crumb: 'Remove background',
     appName: 'Profile Pic',
     lead: 'Swap a messy wall or a grey studio backdrop for a clean colour that matches your frame. It runs in your browser, so your photo isn’t sent anywhere to be cut out.',
     steps: [
-      'Add your photo, ideally taken against a plain, evenly lit background.',
-      'Press “Remove background”. If too much or too little disappears, move the “Edge cutout sensitivity” slider.',
+      'Add a photo where your head and shoulders are clearly visible.',
+      'Press “Remove background”. The first time, the tool loads its model (about 4 MB); after that it’s instant. Use “Edge softness” for a crisper or softer outline.',
       'Pick a background colour, add a frame if you want one, and download.'
     ],
     notes: [
-      'How it works: the tool reads the colours along the edges of your photo and removes the pixels that match them. That makes it fast and private, and it works well on plain backgrounds.',
-      'It isn’t an AI cut-out. On a busy background, like an office or a street, parts of the background will stay. Plain backgrounds give the best result.'
+      'How it works: a small person-segmentation model (Google’s MediaPipe Selfie Segmenter) finds you in the photo, and everything else is removed. The model runs in your browser and is loaded from this site, so your photo is never sent anywhere.',
+      'It’s made for people: one person, head and shoulders, works best. Very fine flyaway hair gets a slightly soft edge, and objects you hold may be treated as background.'
     ],
     faq: [
-      { q: 'My hair edges look rough. What helps?', a: 'Lower the edge cutout sensitivity a little, then pick a background colour close to the original one, so leftover edge pixels blend in.' },
+      { q: 'The edge around my hair looks too sharp or too soft. What helps?', a: 'Move the “Edge softness” slider: lower gives a crisper outline, higher blends the edge into the new colour.' },
       { q: 'Can I keep a transparent background?', a: 'Yes. Pick the checkered “transparent” swatch; the PNG keeps the transparency.' }
     ],
     related: ['/profile-picture-maker', '/profile-picture-size', '/compress-image']
