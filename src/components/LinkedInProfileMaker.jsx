@@ -838,6 +838,20 @@ const LinkedInProfileMaker = ({ initialPreset = null }) => {
   const [previewTheme, setPreviewTheme] = useState('split'); // 'light' | 'dark' | 'split'
   const [selectedPlatformId, setSelectedPlatformId] = useState('linkedin');
   const [isRemovingBg, setIsRemovingBg] = useState(false);
+  const [showBgInfo, setShowBgInfo] = useState(false);
+  const bgInfoBtnRef = useRef(null);
+
+  // Escape closes the smart cut-out info panel and hands focus back to its (i) button.
+  useEffect(() => {
+    if (!showBgInfo) return undefined;
+    const onKey = (event) => {
+      if (event.key !== 'Escape') return;
+      setShowBgInfo(false);
+      bgInfoBtnRef.current?.focus();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [showBgInfo]);
   const [isExportingPack, setIsExportingPack] = useState(false);
   const [notice, setNotice] = useState('Ready · runs in your browser');
   const [isDragging, setIsDragging] = useState(false);
@@ -1939,7 +1953,59 @@ const LinkedInProfileMaker = ({ initialPreset = null }) => {
                           : 'REMOVE BACKGROUND'}
                     </span>
                   </button>
+                  <button
+                    ref={bgInfoBtnRef}
+                    type="button"
+                    className={`profile-bg-info-btn ${showBgInfo ? 'active' : ''}`}
+                    aria-expanded={showBgInfo}
+                    aria-controls="profile-bg-info"
+                    aria-label="How the smart cut-out works"
+                    title="How the smart cut-out works"
+                    onClick={() => setShowBgInfo((open) => !open)}
+                  >
+                    <i className={`ph ${showBgInfo ? 'ph-x' : 'ph-info'}`} aria-hidden="true" />
+                  </button>
                 </div>
+
+                {showBgInfo && (
+                  <div
+                    id="profile-bg-info"
+                    className="profile-bg-info-panel"
+                    role="region"
+                    aria-label="How the smart cut-out works"
+                  >
+                    <div className="profile-bg-info-title">SMART CUT-OUT</div>
+                    <ul>
+                      <li>
+                        <i className="ph ph-user-focus" aria-hidden="true" />
+                        <span>
+                          <b>Finds you, not the colours.</b> A person-detection model picks you out of the photo, so
+                          hair, glasses and shoulders stay put, even against a wall the same shade as your hair.
+                        </span>
+                      </li>
+                      <li>
+                        <i className="ph ph-shield-check" aria-hidden="true" />
+                        <span>
+                          <b>Never uploaded.</b> It runs entirely in your browser. Your portrait doesn’t leave this
+                          device.
+                        </span>
+                      </li>
+                      <li>
+                        <i className="ph ph-sliders-horizontal" aria-hidden="true" />
+                        <span>
+                          <b>Tune the edge.</b> After removing, use Edge softness for crisper or softer edges, then pick a
+                          new background colour.
+                        </span>
+                      </li>
+                      <li>
+                        <i className="ph ph-download-simple" aria-hidden="true" />
+                        <span>
+                          <b>About 4 MB, once.</b> The first cut-out downloads the model; after that it’s much quicker.
+                        </span>
+                      </li>
+                    </ul>
+                  </div>
+                )}
 
                 {activePhoto?.bgRemoved && (
                   <label className="profile-range-control" style={{ marginTop: '.7rem' }}>
@@ -1989,11 +2055,6 @@ const LinkedInProfileMaker = ({ initialPreset = null }) => {
                   </label>
                 </div>
 
-                <p className="profile-bg-privacy-hint">
-                  ✨ Smart cut-out: a person-detection model finds you in the photo instead of guessing from colours, so
-                  your hair, glasses and shoulders stay put, even when your hair is the same shade as the wall. 🔒 It
-                  runs entirely in your browser, so your portrait is never uploaded.
-                </p>
               </div>
 
               {/* Border Ring Accent */}
@@ -2798,7 +2859,14 @@ const LinkedInProfileMaker = ({ initialPreset = null }) => {
         .profile-bg-swatch.active { transform: scale(1.16); border-color: var(--primary-orange); box-shadow: 0 0 0 2px var(--studio-text); }
         .profile-bg-custom-picker { position: relative; width: 28px; height: 28px; border-radius: 50%; border: 2px dashed var(--studio-text); display: grid; place-items: center; cursor: pointer; font-size: .72rem; overflow: hidden; }
         .profile-bg-custom-picker input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
-        .profile-bg-privacy-hint { margin-top: .55rem; color: var(--studio-text-muted); font: .62rem/1.35 var(--font-body); }
+        .profile-bg-info-btn { flex: 0 0 auto; width: 44px; min-height: 40px; display: grid; place-items: center; border: 2px solid var(--studio-border); background: var(--studio-surface-raised); color: var(--studio-text); font-size: 1.3rem; cursor: pointer; transition: border-color .15s ease, color .15s ease, box-shadow .15s ease; }
+        .profile-bg-info-btn:hover, .profile-bg-info-btn:focus-visible, .profile-bg-info-btn.active { border-color: var(--primary-orange); color: var(--primary-orange); box-shadow: 3px 3px 0 var(--primary-orange); }
+        .profile-bg-info-panel { margin: .7rem 0 1.1rem; padding: 1rem 1.1rem; border: 2px solid var(--primary-orange); background: var(--studio-surface-raised); box-shadow: 5px 5px 0 var(--secondary-blue); color: var(--studio-text); }
+        .profile-bg-info-title { margin: 0 0 .75rem; font: 400 1.35rem/1 var(--font-heading); letter-spacing: 1.5px; transform: skewX(-8deg); transform-origin: left; color: var(--primary-orange); }
+        .profile-bg-info-panel ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .7rem; }
+        .profile-bg-info-panel li { display: grid; grid-template-columns: 1.4rem 1fr; gap: .55rem; align-items: start; margin: 0; font: .86rem/1.45 var(--font-body); color: var(--studio-text-muted); }
+        .profile-bg-info-panel li i { font-size: 1.2rem; color: var(--primary-orange); line-height: 1.2; }
+        .profile-bg-info-panel li b { color: var(--studio-text); font-weight: 600; }
 
         .profile-border-row { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: .65rem; }
         .profile-border-row input[type="range"] { width: 100%; accent-color: var(--studio-accent-orange); }
