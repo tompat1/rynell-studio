@@ -4,17 +4,22 @@
  * Body (JSON): { action: 'activate' | 'validate' | 'deactivate', key, instanceId?, instanceName? }
  * Response:    { valid: boolean, instanceId?: string, reason?: string, message?: string }
  *
- * Talks to the Lemon Squeezy License API server-side, so the browser never sees provider
- * settings. Keys are accepted only for the configured store and product
- * (LEMONSQUEEZY_STORE_ID, LEMONSQUEEZY_PRODUCT_ID, set in the Pages project environment).
- * Test-mode and live keys use the same endpoints, so going live is a config change.
+ * Talks to Polar's license key API (polar.sh, our merchant of record) server-side. Keys are
+ * accepted only for the configured organization and license key benefit (POLAR_ORGANIZATION_ID,
+ * POLAR_BENEFIT_ID, set in the Pages project environment), so a key for another product can't
+ * unlock Pro. `instanceId` is Polar's activation ID: one per device, counted against the
+ * benefit's activation limit.
+ *
+ * Uses Polar's customer-portal license endpoints, which are made for apps and need no access
+ * token. Sandbox and live are separate Polar environments with their own IDs: going live means
+ * changing POLAR_API_BASE (or removing it), the two IDs and PRO_CHECKOUT_URL. No code change.
  *
  * `reason` lets the client tell a definitive "no" (invalid, limit, not-configured) from a
  * temporary failure (`unavailable`), which must never lock out a paying user.
  */
 
-const DEFAULT_API_BASE = 'https://api.lemonsqueezy.com';
-const KEY_PATTERN = /^[A-Za-z0-9-]{8,64}$/;
+const DEFAULT_API_BASE = 'https://api.polar.sh';
+const KEY_PATTERN = /^[A-Za-z0-9_-]{8,100}$/;
 
 const json = (status, data) =>
   new Response(JSON.stringify(data), {
@@ -22,22 +27,31 @@ const json = (status, data) =>
     headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }
   });
 
-const callProvider = async (env, path, fields) => {
-  const base = (env.LICENSE_API_BASE || DEFAULT_API_BASE).replace(/\/+$/, '');
-  const resp = await fetch(`${base}/v1/licenses/${path}`, {
+const callPolar = async (env, path, fields) => {
+  const base = (env.POLAR_API_BASE || DEFAULT_API_BASE).replace(/\/+$/, '');
+  const resp = await fetch(`${base}/v1/customer-portal/license-keys/${path}`, {
     method: 'POST',
-    headers: { Accept: 'application/json', 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams(fields).toString()
+    headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+    body: JSON.stringify({ organization_id: env.POLAR_ORGANIZATION_ID, ...fields })
   });
-  const data = await resp.json().catch(() => null);
+  const data = resp.status === 204 ? null : await resp.json().catch(() => null);
   return { status: resp.status, data };
 };
 
-// Same store and product, so a key bought elsewhere can't unlock Pro.
-const belongsToProduct = (env, meta) =>
-  meta &&
-  String(meta.store_id) === String(env.LEMONSQUEEZY_STORE_ID) &&
-  String(meta.product_id) === String(env.LEMONSQUEEZY_PRODUCT_ID);
+const detailText = (data) => {
+  const d = data?.detail;
+  if (typeof d === 'string') return d;
+  if (Array.isArray(d)) return d.map((x) => x?.msg || '').join(' ');
+  return String(data?.error || '');
+};
+
+// A key is ours only if it validates against our benefit and is still granted.
+const isOurGrantedKey = (env, data) =>
+  Boolean(data) &&
+  (!data.benefit_id || String(data.benefit_id) === String(env.POLAR_BENEFIT_ID)) &&
+  (!data.status || data.status === 'granted');
+
+const UNAVAILABLE = { valid: false, reason: 'unavailable', message: 'The license server is not reachable. Try again in a minute.' };
 
 export async function onRequestPost({ request, env }) {
   const origin = request.headers.get('Origin');
@@ -45,7 +59,7 @@ export async function onRequestPost({ request, env }) {
     return json(403, { valid: false, reason: 'forbidden', message: 'Not allowed.' });
   }
 
-  if (!env.LEMONSQUEEZY_STORE_ID || !env.LEMONSQUEEZY_PRODUCT_ID) {
+  if (!env.POLAR_ORGANIZATION_ID || !env.POLAR_BENEFIT_ID) {
     return json(503, { valid: false, reason: 'not-configured', message: 'Pro checkout is not live yet.' });
   }
 
@@ -66,44 +80,50 @@ export async function onRequestPost({ request, env }) {
 
   try {
     if (action === 'activate') {
-      const instanceName = String(body?.instanceName || 'Rynell Studio device').slice(0, 100);
-      const { status, data } = await callProvider(env, 'activate', { license_key: key, instance_name: instanceName });
-      if (status >= 500 || !data) return json(502, { valid: false, reason: 'unavailable', message: 'The license server is not reachable. Try again in a minute.' });
-      if (data.activated && belongsToProduct(env, data.meta)) {
-        return json(200, { valid: true, instanceId: data.instance?.id });
+      // 1. Check the key belongs to Pro before using up a device slot.
+      const check = await callPolar(env, 'validate', { key, benefit_id: env.POLAR_BENEFIT_ID });
+      if (check.status >= 500 || check.status === 429) return json(502, UNAVAILABLE);
+      if (check.status === 404 || (check.status === 200 && !isOurGrantedKey(env, check.data))) {
+        return json(200, { valid: false, reason: 'invalid', message: 'That key wasn’t recognised. Check for typos and try again.' });
       }
-      if (data.activated) {
-        // Valid key for a different product: free the slot again so it isn't wasted.
-        await callProvider(env, 'deactivate', { license_key: key, instance_id: data.instance?.id || '' }).catch(() => {});
-        return json(200, { valid: false, reason: 'invalid', message: 'That key is for a different product.' });
-      }
-      const error = String(data.error || '');
-      if (/activation limit/i.test(error)) {
+      if (check.status !== 200) return json(502, UNAVAILABLE);
+
+      // 2. Activate this device.
+      const label = String(body?.instanceName || 'Rynell Studio device').slice(0, 100);
+      const { status, data } = await callPolar(env, 'activate', { key, label });
+      if (status >= 500 || status === 429) return json(502, UNAVAILABLE);
+      if (status === 200 && data?.id) return json(200, { valid: true, instanceId: data.id });
+      if (status === 403 && /limit/i.test(detailText(data))) {
         return json(200, {
           valid: false,
           reason: 'limit',
           message: 'This key is already active on the maximum number of devices. Remove Pro on another device (Pro panel → “Remove Pro from this device”), then try again.'
         });
       }
-      if (/expired|disabled/i.test(error) || /expired|disabled/.test(data.license_key?.status || '')) {
+      if (status === 403) {
+        // The benefit has no activation limit set in Polar: a setup problem, not the buyer's fault.
+        return json(503, { valid: false, reason: 'not-configured', message: 'Pro activation isn’t set up correctly yet. Please contact us.' });
+      }
+      if (status === 404) {
         return json(200, { valid: false, reason: 'invalid', message: 'This key is no longer active. Contact us if you think that is wrong.' });
       }
-      return json(200, { valid: false, reason: 'invalid', message: 'That key wasn’t recognised. Check for typos and try again.' });
+      return json(502, UNAVAILABLE);
     }
 
     if (action === 'validate') {
-      const { status, data } = await callProvider(env, 'validate', { license_key: key, instance_id: instanceId });
-      if (status >= 500 || !data) return json(502, { valid: false, reason: 'unavailable' });
-      const ok = Boolean(data.valid) && belongsToProduct(env, data.meta);
-      return json(200, ok ? { valid: true } : { valid: false, reason: 'invalid' });
+      const { status, data } = await callPolar(env, 'validate', { key, activation_id: instanceId, benefit_id: env.POLAR_BENEFIT_ID });
+      if (status >= 500 || status === 429) return json(502, { valid: false, reason: 'unavailable' });
+      if (status === 200) return json(200, isOurGrantedKey(env, data) ? { valid: true } : { valid: false, reason: 'invalid' });
+      // 404: unknown, revoked (e.g. refunded) or disabled key, or the activation was removed.
+      if (status === 404) return json(200, { valid: false, reason: 'invalid' });
+      return json(502, { valid: false, reason: 'unavailable' });
     }
 
-    // deactivate: free this device's slot
-    const { status, data } = await callProvider(env, 'deactivate', { license_key: key, instance_id: instanceId });
-    if (status >= 500 || !data) return json(502, { valid: false, reason: 'unavailable' });
-    return json(200, { valid: false, deactivated: Boolean(data.deactivated) });
+    // deactivate: free this device's slot (204 on success)
+    const { status } = await callPolar(env, 'deactivate', { key, activation_id: instanceId });
+    if (status >= 500 || status === 429) return json(502, { valid: false, reason: 'unavailable' });
+    return json(200, { valid: false, deactivated: status === 204 || status === 200 });
   } catch {
-    return json(502, { valid: false, reason: 'unavailable', message: 'The license server is not reachable. Try again in a minute.' });
+    return json(502, UNAVAILABLE);
   }
 }
-

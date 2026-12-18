@@ -23,7 +23,7 @@ export const PUBLIC_CONFIG_KEYS = [
 
 export const PUBLIC_CONFIG_DEFAULTS = {
   SITE_URL: 'https://studio.rynell.org',
-  PAYMENT_PROVIDER: 'lemonsqueezy',
+  PAYMENT_PROVIDER: 'polar',
   PRO_PRICE_DISPLAY: 'TBD', // Thomas sets the final price
   PRO_PRICE_AMOUNT: '', // number only, e.g. 7 or 7.00: used in /pro's Product structured data
   PRO_PRICE_CURRENCY: 'EUR', // ISO 4217

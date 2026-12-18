@@ -54,7 +54,7 @@ const ProPage = ({ route }) => {
       <Faq items={PRO_FAQ} />
 
       <p className="page-small">
-        Payments are handled by Lemon Squeezy, our merchant of record. See the <a href="/terms">terms</a>,{' '}
+        Payments are handled by Polar, our merchant of record. See the <a href="/terms">terms</a>,{' '}
         <a href="/privacy">privacy</a> and <a href="/refunds">refunds</a> pages.
       </p>
     </PageShell>

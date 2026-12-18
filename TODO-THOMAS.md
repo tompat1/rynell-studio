@@ -4,30 +4,33 @@ What's left after trim-3. Everything here needs your accounts or your decisions.
 
 ## Start selling Pro
 
-- [ ] **1. Payment provider.** Confirm Lemon Squeezy (the code is built for it; Paddle would need extra work). Create the store and the product "Rynell Studio Pro", in **test mode** first:
-  - one-time payment (no subscription);
-  - license keys on;
-  - activation limit about 3 devices.
+- [ ] **1. Polar account** (polar.sh, merchant of record, handles EU VAT). Sign up as a seller based in **Sweden**. Start in the **sandbox** (sandbox.polar.sh), which is a separate environment with its own IDs.
+  - Check during sign-up that Polar/Stripe accepts your business type (individual / enskild firma, or a company).
+  - Create the product "Rynell Studio Pro": one-time payment (no subscription).
+  - Add a **License Keys** benefit to it, with an **activation limit** of about 3 devices. The limit is required: without one, Polar refuses activations and the site shows "Pro activation isn't set up correctly".
+  - Create a checkout link for the product.
 - [ ] **2. Price** (suggested €5–9):
   - `PRO_PRICE_DISPLAY`: the label on the site, e.g. `€7`;
   - `PRO_PRICE_AMOUNT`: the number only, e.g. `7` (used for search engines);
   - `PRO_PRICE_CURRENCY`: defaults to `EUR`.
-- [ ] **3. Provider settings in Cloudflare:**
-  - `PRO_CHECKOUT_URL`: the hosted checkout link (test-mode link first);
-  - secrets for the key check (Pages Functions): `LEMONSQUEEZY_STORE_ID`, `LEMONSQUEEZY_PRODUCT_ID`, `LEMONSQUEEZY_API_KEY`.
-- [ ] **4. Test purchase.**
+- [ ] **3. Polar settings in Cloudflare:**
+  - build-time: `PRO_CHECKOUT_URL` = the checkout link (sandbox first);
+  - Pages Functions (server-side): `POLAR_ORGANIZATION_ID`, `POLAR_BENEFIT_ID` (the License Keys benefit's ID), and `POLAR_API_BASE=https://sandbox-api.polar.sh` while testing.
+- [ ] **4. Test purchase in the sandbox.**
   1. Buy with a test card.
-  2. Paste the key into "I have a key" and check that Pro unlocks.
+  2. Paste the key from the receipt email into "I have a key" and check that Pro unlocks.
   3. Check that "Restore Pro" in the footer works.
+  4. Refund the test order in Polar and check that the key stops working (Pro locks at the next check, or right away when activating again). The refund page promises this.
 
-  Then swap `PRO_CHECKOUT_URL` for the live link. No code change is needed.
+  Then go live: set the live `POLAR_ORGANIZATION_ID`, `POLAR_BENEFIT_ID` and `PRO_CHECKOUT_URL`, and remove `POLAR_API_BASE`. No code change is needed.
+- [ ] **5. Payouts.** Polar pays out (manually, when you request it) through a Stripe account linked to your bank, not to a card. Connect the bank account you want, e.g. Revolut. Check in Stripe's setup that it accepts that account (country and currency, SEK or EUR).
 
 ## Legal pages
 
-- [ ] **5. Review `/terms`, `/privacy` and `/refunds`.** Fill in everything in [square brackets]:
-  - business name and address;
+- [ ] **6. Review `/terms`, `/privacy` and `/refunds`.** Fill in everything in [square brackets]:
+  - business name, Swedish organisation number and address;
   - VAT number;
-  - governing law;
+  - governing law (the drafts now say Swedish law);
   - analytics provider;
   - review date;
   - what happens to keys if Pro ends;
@@ -37,8 +40,8 @@ What's left after trim-3. Everything here needs your accounts or your decisions.
 
 ## Small settings
 
-- [ ] **6. Tip jar:** set `TIP_URL` to your Ko-fi or Buy Me a Coffee link. The link stays hidden until it's set.
-- [ ] **7. Analytics:** pick Plausible, Umami or Cloudflare Web Analytics, all cookieless.
+- [ ] **7. Tip jar:** set `TIP_URL` to your Ko-fi or Buy Me a Coffee link. The link stays hidden until it's set.
+- [ ] **8. Analytics:** pick Plausible, Umami or Cloudflare Web Analytics, all cookieless.
   - Set `ANALYTICS_PROVIDER` (`plausible`, `umami` or `cloudflare`) and `ANALYTICS_ID`.
   - Put the provider's name in the privacy page.
 
@@ -46,18 +49,18 @@ What's left after trim-3. Everything here needs your accounts or your decisions.
 
 The site is already live.
 
-- [ ] **8. Verify the site** in Google Search Console and Bing Webmaster Tools. Either:
+- [ ] **9. Verify the site** in Google Search Console and Bing Webmaster Tools. Either:
   - add the DNS TXT record each one gives you in Cloudflare DNS; or
   - set `GOOGLE_SITE_VERIFICATION` and `BING_SITE_VERIFICATION`.
 
   Then submit `https://studio.rynell.org/sitemap.xml` in both.
-- [ ] **9. Rich Results Test** (search.google.com/test/rich-results) on:
+- [ ] **10. Rich Results Test** (search.google.com/test/rich-results) on:
   - `https://studio.rynell.org/`;
   - one tool page, e.g. `/profile-picture-maker`;
   - `/pro`.
 
   The only expected warning: `/pro` has no price until step 2 is done.
-- [ ] **10. IndexNow:**
+- [ ] **11. IndexNow:**
   1. Set `INDEXNOW_KEY` to any random string (for example from `uuidgen`).
   2. After the next deploy, run `npm run indexnow -- --all` once.
   3. After later deploys, run `npm run indexnow`. It sends only the changed pages.

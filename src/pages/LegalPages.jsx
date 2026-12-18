@@ -10,8 +10,8 @@ export const TermsPage = ({ route }) => (
     <section className="legal-section">
       <h2>Who runs this site</h2>
       <p>
-        studio.rynell.org is run by Thomas Rynell, a digital designer in Tricity, Poland ([business name, address and
-        VAT number]). “We” below means Thomas.
+        studio.rynell.org is run by Thomas Rynell, a digital designer, from Sweden ([business name, Swedish organisation
+        number, address and VAT number]). “We” below means Thomas.
       </p>
     </section>
     <section className="legal-section">
@@ -28,9 +28,8 @@ export const TermsPage = ({ route }) => (
       <h2>Rynell Studio Pro</h2>
       <ul>
         <li>
-          Pro is a one-time purchase that unlocks extra features in Profile Pic. It is sold by Lemon Squeezy, our
-          merchant of record, which handles payment, tax and invoices. Lemon Squeezy’s own terms also apply to the
-          purchase.
+          Pro is a one-time purchase that unlocks extra features in Profile Pic. It is sold by Polar (polar.sh), our
+          merchant of record, which handles payment, tax and invoices. Polar’s own terms also apply to the purchase.
         </li>
         <li>After paying you get a license key by email. The key unlocks Pro in a limited number of browsers at a time.</li>
         <li>
@@ -61,7 +60,7 @@ export const TermsPage = ({ route }) => (
     <section className="legal-section">
       <h2>Changes and contact</h2>
       <p>
-        If these terms change, the new version is posted here with a new date. Polish law applies [Thomas to confirm].
+        If these terms change, the new version is posted here with a new date. Swedish law applies [Thomas to confirm].
         Questions? Use “Let’s talk” at the bottom of any page.
       </p>
     </section>
@@ -100,15 +99,15 @@ export const PrivacyPage = ({ route }) => (
       </p>
       <h3>Buying Pro</h3>
       <p>
-        Checkout runs on Lemon Squeezy, our merchant of record. Lemon Squeezy collects your name, email address,
-        billing country or address and payment details, under its own privacy policy. We receive the order details
+        Checkout runs on Polar (polar.sh), our merchant of record, with payments processed by Stripe. Polar collects
+        your name, email address, billing country or address and payment details, under its own privacy policy. We receive the order details
         (name, email address, country, what you bought) to support you.
       </p>
       <h3>Unlocking Pro</h3>
       <p>
         When you unlock Pro, and when your browser re-checks the key (at most once every 7 days), the license key and a
-        device label such as “Rynell Studio · Chrome on macOS · 17 Dec 2026” are sent through our server to Lemon
-        Squeezy. The label lets you see which devices use your key. Nothing about your files is sent.
+        device label such as “Rynell Studio · Chrome on macOS · 17 Dec 2026” are sent through our server to
+        Polar. The label lets you see which devices use your key. Nothing about your files is sent.
       </p>
       <h3>Statistics</h3>
       <p>
@@ -134,8 +133,8 @@ export const PrivacyPage = ({ route }) => (
       <p>
         The controller of your data is Thomas Rynell, [address]. Under the GDPR you can ask to see, correct or delete
         the data we hold about you, and object to how it is used. Use “Let’s talk” at the bottom of any page. For
-        purchase data you can also contact Lemon Squeezy. You can complain to Poland’s data protection authority, UODO
-        (uodo.gov.pl), or the authority where you live.
+        purchase data you can also contact Polar. You can complain to Sweden’s data protection authority, IMY
+        (imy.se), or the authority where you live.
       </p>
       <p>We don’t sell your data, show ads or use your files to train anything.</p>
     </section>
@@ -155,7 +154,7 @@ export const RefundsPage = ({ route }) => (
     <section className="legal-section">
       <h2>How to ask</h2>
       <ol>
-        <li>Find the receipt email from Lemon Squeezy.</li>
+        <li>Find the receipt email from Polar.</li>
         <li>Reply to it, or use “Let’s talk” at the bottom of any page, with your order number.</li>
         <li>The refund goes back to the way you paid. Banks usually show it within 5–10 working days.</li>
       </ol>

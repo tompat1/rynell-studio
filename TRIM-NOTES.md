@@ -251,7 +251,7 @@ Work log, filled in step by step. The summary, Lighthouse results and acceptance
 
 ## A1. Payment provider
 
-- Default provider: **Lemon Squeezy** (merchant of record, handles EU VAT). Paddle stays the alternative; `PAYMENT_PROVIDER` records the choice. Only Lemon Squeezy is wired up in code (license API); switching to Paddle would need a Paddle branch in `functions/api/license.js`.
+- *Replaced by Polar on 2026-12-18; see "Payment provider switched to Polar" below.* Default provider: **Lemon Squeezy** (merchant of record, handles EU VAT). Paddle stays the alternative; `PAYMENT_PROVIDER` records the choice. Only Lemon Squeezy is wired up in code (license API); switching to Paddle would need a Paddle branch in `functions/api/license.js`.
 - Product: one product, "Rynell Studio Pro", one-time payment, license keys on, activation limit set in the provider (suggest 3).
 - Public settings live in `src/config/publicConfig.js` and are read from environment variables at build time (`vite.config.js` injects them as `__SITE_CONFIG__`): `PRO_PRICE_DISPLAY` (shows `TBD` until set), `PRO_CHECKOUT_URL`, `TIP_URL`, `ANALYTICS_*`, verification tags. Test → live is a change of `PRO_CHECKOUT_URL` (and of the store/product IDs if they differ), not code.
 - All names are in `.env.example`; no values are committed.
@@ -260,7 +260,7 @@ Work log, filled in step by step. The summary, Lighthouse results and acceptance
 
 - **Checkout:** "Get Pro" is a link to the provider's hosted checkout (`PRO_CHECKOUT_URL`), opened in a new tab. No payment form on the site, no card data. While the URL is empty the button reads "checkout opens soon" and is disabled.
 - **Key entry:** "I have a key" form in the Pro panel and on `/pro`; "Restore Pro" in the footer opens the panel at the key field (reads "Pro active" once unlocked).
-- **Server check:** `functions/api/license.js` (Cloudflare Pages Function, `POST /api/license`) calls Lemon Squeezy's License API (`activate`, `validate`, `deactivate`) and accepts a key only if it belongs to `LEMONSQUEEZY_STORE_ID` + `LEMONSQUEEZY_PRODUCT_ID`. It returns `valid` plus a reason code (`invalid`, `limit`, `unavailable`, `not-configured`) so the client can tell a definitive "no" from a network problem. A key for a different product is deactivated again at once, so it doesn't use up a slot.
+- **Server check** *(now Polar, see below)*: `functions/api/license.js` (Cloudflare Pages Function, `POST /api/license`) calls Lemon Squeezy's License API (`activate`, `validate`, `deactivate`) and accepts a key only if it belongs to `LEMONSQUEEZY_STORE_ID` + `LEMONSQUEEZY_PRODUCT_ID`. It returns `valid` plus a reason code (`invalid`, `limit`, `unavailable`, `not-configured`) so the client can tell a definitive "no" from a network problem. A key for a different product is deactivated again at once, so it doesn't use up a slot.
 - **On the device:** `src/pro/` (`ProContext`, `licenseStore`, `ProKeyForm`, `ProDialog`). The key and device ID are kept in `localStorage` (try/catch everywhere). Re-checked at most once every 7 days; only a definitive "invalid" removes Pro, so a network or server error never locks out a paying user.
 - **Device limit:** the provider's activation limit is respected. When it's reached the user sees "This key is already active on the maximum number of devices…", and the Pro panel has "Remove Pro from this device", which frees the slot.
 - **Tested** with `wrangler pages dev` against a local mock of the provider API (valid, unknown, malformed, other-product, limit-reached and provider-down keys; validate; deactivate), and in the browser: wrong key error, unlock, Pro survives reload, Pro survives an unreachable 7-day re-check, remove. The real API was also checked with a made-up key (`license_key not found.`). A purchase with a real test-mode key needs Thomas's store.
@@ -458,9 +458,28 @@ Home: LCP 6.4 s → 3.8 s, TBT 2,860 ms → 0 ms, CLS 0.63 → 0. All targets (p
 - Swedish and Polish versions of the top pages (`/sv/…`, `/pl/…`) with `hreflang`. Profile Pic and the LinkedIn frames are the best candidates: less competition, and Thomas can write the copy. The route table and pre-render already support more routes; each language would need its own titles, descriptions and copy, not machine translation.
 - One or two guides (for example "How to make your LinkedIn photo stand out"), only if Thomas wants to write them. They'd link to `/linkedin-profile-picture-frame` and `/profile-picture-size`.
 
+## Payment provider switched to Polar (2026-12-18)
+
+- **Why:** Lemon Squeezy closed new store sign-ups on 2026-11-16 and stops processing payments on 2027-03-31 ([announcement](https://www.lemonsqueezy.com/blog/saying-goodbye-to-lemon-squeezy)). No store had been created, so nothing to migrate. Its successor, Stripe Managed Payments, has no license keys. Paddle showed no built-in license keys either.
+- **Polar** (polar.sh) is a merchant of record that handles EU VAT, pays out to sellers in Sweden (via Stripe), and has built-in license keys with activation limits. Thomas sells from **Sweden**.
+- **Code:** `functions/api/license.js` now uses Polar's customer-portal license endpoints (`/v1/customer-portal/license-keys/validate|activate|deactivate`, no access token).
+  - Activate first validates the key against `POLAR_BENEFIT_ID`, so a key for another product is rejected before it uses a device slot.
+  - The device's Polar activation ID is stored as `instanceId`, so the client (`src/pro/`) is unchanged.
+  - Same reason codes as before: `invalid`, `limit`, `unavailable`, `not-configured`. A 403 from Polar without "limit" (benefit has no activation limit) is reported as `not-configured`.
+- **Settings:** `LEMONSQUEEZY_*` are gone; `POLAR_ORGANIZATION_ID`, `POLAR_BENEFIT_ID` and `POLAR_API_BASE` (sandbox) replace them. `PAYMENT_PROVIDER` defaults to `polar`. Going live is a settings change (Polar's sandbox is a separate environment).
+- **Copy:** `/pro`, `/terms`, `/privacy` and `/refunds` name Polar. The legal drafts now assume a Swedish seller: Swedish law [to confirm], IMY as the data protection authority, and a Swedish organisation number in brackets. The DRAFT banners stay.
+- **Tested** with `wrangler pages dev` against a local mock of Polar's API:
+  - valid key, then validate, deactivate, and validate after removal;
+  - unknown, other-product, revoked and malformed keys;
+  - limit reached, benefit without a limit, and Polar down (validate and activate);
+  - cross-origin call.
+
+  In Chrome on `/pro`: a wrong key shows the error, a good key unlocks, Pro survives a reload, and "Remove Pro from this device" frees the slot. No console errors. A real sandbox purchase is in TODO-THOMAS.md.
+- **Not changed:** the About strip still says "Digital designer in Tricity, Poland" (Thomas to decide).
+
 ## Pass 3 summary and acceptance checklist
 
-**Built:** Pro unlock with Lemon Squeezy license keys and a Pages Function check (A1–A2); five Pro features in Profile Pic, all working (A3); free stays free, with an optional credit (A4); `/pro` and three draft legal pages (A5); a tip link (A6); pre-rendered HTML for 21 indexable pages plus a real 404 (B1–B2); technical SEO, JSON-LD, speed work, analytics, verification, IndexNow and internal links (B3–B8).
+**Built:** Pro unlock with license keys (Lemon Squeezy, then switched to Polar) and a Pages Function check (A1–A2); five Pro features in Profile Pic, all working (A3); free stays free, with an optional credit (A4); `/pro` and three draft legal pages (A5); a tip link (A6); pre-rendered HTML for 21 indexable pages plus a real 404 (B1–B2); technical SEO, JSON-LD, speed work, analytics, verification, IndexNow and internal links (B3–B8).
 
 **Pro and payments**
 - [ ] Checkout opens the provider's hosted page in test mode; a test purchase issues a key. *Built; needs Thomas's test store.*
