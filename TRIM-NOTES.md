@@ -358,7 +358,7 @@ Plus `/pro`, `/terms`, `/privacy` and `/refunds` (A5).
 - **Uniqueness:** the highest word-triplet overlap between any two tool pages is 9% (png-to-svg vs jpg-to-svg; mostly shared headings). Each page targets a different job: logos vs photos, job seekers vs recruiters, guide vs maker.
 - **Dropped `/images-to-gif`:** it would load the same tool, in the same mode, for the same intent as `/gif-maker` ("turn images into a GIF" is already that page's H1 and title). It couldn't have genuinely distinct copy, so a second page would compete with the first.
 - **Kept `/webp-to-png`:** WebP is supported. Convert reads WebP (every current browser decodes it) and writes PNG.
-- **`/png-to-svg` and `/jpg-to-svg` use Vector, not Convert:** trim-3 lists them under Convert, but Convert's SVG trace and Vector now use the same Sharp trace engine (pass 3 pre-work). Vector adds what those searchers need: style presets, Auto-pick, palette editing and a code view. Vector had no page of its own, so these two are its pages. See Open questions.
+- **`/png-to-svg` and `/jpg-to-svg` use Vector, not Convert:** trim-3 lists them under Convert, but Convert's SVG trace and Vector now use the same Sharp trace engine (pass 3 pre-work). Vector adds what those searchers need: style presets, Auto-pick, palette editing and a code view. Vector had no page of its own, so these two are its pages.
 - **Guide page (`/profile-picture-size`):** the table lists what the tool really does for each app (crop shape, export size, frame scale). I could only find official numbers for Slack (512–1024 px, Slack's help centre); the rest come from third-party guides that disagree, so the page doesn't quote per-app upload limits.
 - **Fixes made while writing true copy:**
   - Slack's export was 1080 × 1080, above Slack's documented 1024 × 1024 maximum. It's now 1024 × 1024; the other nine stay 1080. The ZIP is renamed `rynell-all-10-socials.zip`.
@@ -475,7 +475,7 @@ Home: LCP 6.4 s → 3.8 s, TBT 2,860 ms → 0 ms, CLS 0.63 → 0. All targets (p
 
 ## Open questions (Pass 3)
 
-- **PNG/JPG to SVG pages use Vector, not Convert** (B2). They're grouped under Convert in the footer, as trim-3 lists them, and under Vector on the home page. OK?
+None.
 
 ## Pass 3 summary and acceptance checklist
 
