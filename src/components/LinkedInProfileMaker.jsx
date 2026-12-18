@@ -1996,7 +1996,7 @@ const LinkedInProfileMaker = ({ initialPreset = null }) => {
                     <span>●</span> Sharp: Optimized export is {selectedPlatform.size} × {selectedPlatform.size} px for {selectedPlatform.name}.
                   </li>
                   <li>
-                    <span>●</span> {frameStyle === 'gradient' ? 'Frame style: Gradient 360° ring without text overlay.' : frameStyle === 'none' ? 'Clean portrait mode with no frame or text overlay.' : <>Copy starts with <strong>{badgeText}</strong> and stays legible down to 32 px.</>}
+                    <span>●</span> {frameStyle === 'gradient' ? 'Frame style: Gradient 360° ring without text overlay.' : frameStyle === 'none' ? 'Clean portrait mode with no frame or text overlay.' : <span>Copy starts with <strong>{badgeText}</strong> and stays legible down to 32 px.</span>}
                   </li>
                   <li>
                     <span>●</span> Contrasts cleanly in both light and dark mode across all 10 social apps.
