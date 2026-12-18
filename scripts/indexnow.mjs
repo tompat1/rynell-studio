@@ -1,7 +1,8 @@
 // IndexNow support (trim-3.md B7):
 // 1. At build time, writeIndexNowKey(dist) writes dist/<INDEXNOW_KEY>.txt when INDEXNOW_KEY is set.
-// 2. On deploy, run `npm run indexnow` (or `node scripts/indexnow.mjs --ping`) to submit all
-//    URLs from dist/sitemap.xml to https://api.indexnow.org/indexnow.
+// 2. After a deploy, run `npm run indexnow` (or `node scripts/indexnow.mjs --ping`) to submit the
+//    changed URLs from dist/sitemap.xml (newest lastmod) to https://api.indexnow.org/indexnow.
+//    Add --all to submit every URL (e.g. the first time).
 
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -24,7 +25,11 @@ async function pingIndexNow() {
   const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
   const sitemapPath = path.join(root, 'dist', 'sitemap.xml');
   const xml = await fs.readFile(sitemapPath, 'utf8');
-  const urlList = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
+  // Default: only the URLs whose <lastmod> is the newest in the sitemap (the pages changed by the
+  // latest commit; lastmod comes from git). Pass --all to submit every URL.
+  const entries = [...xml.matchAll(/<url>\s*<loc>([^<]+)<\/loc>\s*(?:<lastmod>([^<]+)<\/lastmod>)?/g)].map((m) => ({ loc: m[1], lastmod: m[2] || '' }));
+  const newest = entries.reduce((max, e) => (e.lastmod > max ? e.lastmod : max), '');
+  const urlList = process.argv.includes('--all') ? entries.map((e) => e.loc) : entries.filter((e) => e.lastmod === newest).map((e) => e.loc);
   if (!urlList.length) {
     console.log('indexnow: no URLs found in dist/sitemap.xml');
     return;

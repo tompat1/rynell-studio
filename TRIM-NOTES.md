@@ -390,3 +390,122 @@ Plus `/pro`, `/terms`, `/privacy` and `/refunds` (A5).
 - **URLs:** lowercase and hyphenated. One style, no trailing slash: Cloudflare Pages answers `/pro/` and `/pro.html` with a 308 to `/pro`. Uppercase paths are forwarded to lowercase in the browser.
 - **https and host:** http → https is already a 301 on the live site (Cloudflare "Always Use HTTPS"). Host is non-www: `www.studio.rynell.org` has no DNS record, so there's nothing to redirect. If Thomas ever adds one, it needs a redirect rule to the bare host (Open questions).
 - **Tested** under `wrangler pages dev`: sitemap.xml (`application/xml`), robots.txt and the share images return 200; tags verified in the HTML.
+
+## B5. Structured data (JSON-LD)
+
+- Built in `src/site/structuredData.js` and written into each pre-rendered page's `<head>` (`buildHead`). Only facts that are visible on the page.
+- **Note on history:** this work landed in commit `2982a02`, which by mistake carries a trim-2 message ("trim-2: second pass – update GIF Maker copy…"). Its content is B5: `structuredData.js`, `PRO_PRICE_AMOUNT` / `PRO_PRICE_CURRENCY`. `main` is already pushed and auto-deploys, so the history wasn't rewritten.
+
+| Page | JSON-LD |
+|---|---|
+| Home | `WebApplication` (MultimediaApplication, `operatingSystem: Any`, offer price 0) + `WebSite` |
+| 16 tool pages | `WebApplication` (`DeveloperApplication` for `/json-to-csv`, otherwise MultimediaApplication; offer price 0) + `BreadcrumbList` + `FAQPage` (each page shows its FAQ visibly) |
+| `/pro` | `Product` "Rynell Studio Pro" with an `Offer` + `BreadcrumbList` + `FAQPage` (the visible Pro FAQ) |
+| `/terms`, `/privacy`, `/refunds` | `BreadcrumbList` |
+| 404 | none |
+
+- **Pro price:** the `Offer` gets a `price` only when `PRO_PRICE_AMOUNT` is set; until then it has the currency and no price, rather than a made-up price. No ratings or reviews anywhere.
+- **Validated locally:** every block parses as JSON, the types per page match the table above, and the required fields are present. **Google's Rich Results Test can only be run against the live URLs** (it needs Google's own crawler). Thomas runs it after the next deploy: home, one tool page and `/pro` (Waiting on Thomas). Expected warning: `/pro`'s `Offer` has no `price` until `PRO_PRICE_AMOUNT` is set.
+
+## B6. Speed and Core Web Vitals
+
+- **Lazy tool code:** each tool is its own chunk (B1), loaded only on the pages that show it. On the home page a tool now **mounts when its section nears the screen** (`ToolSlot whenVisible`), and its chunk is prefetched while the browser is idle. Before, all four tools mounted at load, and Profile Pic alone cost about 4 s of main-thread time on a throttled phone. Any jump to a section mounts every tool first (`src/utils/toolMount.js`): a `/#hash` on load, a nav link or a search result. After that jump, `settleHash` re-aligns the target as the tools above it mount.
+- **Images:** the hero is WebP with set width and height. Phones get a new 828 px version (51 KB instead of 203 KB) through `srcset`. The dark hero (the default theme) has `fetchpriority="high"`. The light hero only shows after the theme toggle, so it's `loading="lazy"` and isn't downloaded unless needed. Nothing else above the fold is lazy. Footer and hero bolt icons have width and height.
+- **No layout shift:** the hero's "glint" shine animated `left`, which re-ran layout on every frame and caused all of the home page's CLS of 0.63. It now animates `transform` and looks the same.
+- **Fonts:** Bebas Neue, Inter and Permanent Marker are self-hosted (`public/fonts/brand/`, latin and latin-ext subsets, `font-display: swap`), and Bebas Neue is preloaded. Google Fonts is gone. The Phosphor icon font CSS no longer blocks rendering: icons only appear inside the tools.
+- **Accessibility fixes found by Lighthouse:**
+  - names on the icon-only buttons (mobile menu open/close, drawer close buttons, GIF frame move/delete);
+  - labels on the border-width slider, the GIF frame delay inputs and the preview scrubber;
+  - `role="listitem"` around Profile Pic's "add photo" button;
+  - 24 px minimum targets (photo remove, GIF frame buttons);
+  - `inert` on the closed search drawer and mobile menu;
+  - empty alt on decorative menu images;
+  - on tool pages, Convert's and GIF Maker's H2 stay for screen readers, so the heading order stays valid under the page H1.
+- **Bug fixed along the way:** the mobile menu links called `document.querySelector('/#convert')`, which throws. The jump still happened, but the menu stayed open over the page. The links are now native anchors that close the menu.
+
+### Lighthouse (mobile, Lighthouse 12, local `wrangler pages dev dist`)
+
+Before = the state at `523f78b` (after B4–B8, before these fixes). After = `f63bf21`. Local runs, simulated throttling; the live site will differ a little.
+
+| Page | Performance | Accessibility | Best practices | SEO |
+|---|---|---|---|---|
+| `/` | 19 → **88** | 85 → **100** | 100 → 100 | 100 → 100 |
+| `/profile-picture-maker` | 65 → **89** | 81 → **100** | 100 → 100 | 100 → 100 |
+| `/convert` | 91 → **91** | 90 → **100** | 100 → 100 | 100 → 100 |
+| `/gif-maker` | 91 → **91** | 78 → **100** | 100 → 100 | 100 → 100 |
+
+Home: LCP 6.4 s → 3.8 s, TBT 2,860 ms → 0 ms, CLS 0.63 → 0. All targets (performance ≥ 85, accessibility ≥ 95, SEO 100, best practices ≥ 95) are met on all four pages.
+
+## B7. Measurement
+
+- **Analytics:** cookieless, and the provider is Thomas's choice. `ANALYTICS_PROVIDER` (`plausible`, `umami` or `cloudflare`) + `ANALYTICS_ID` add the provider's script to every pre-rendered page at build time. Nothing loads while they're empty, so there's no cookie banner and nothing to consent to.
+- **Events** (`src/utils/analytics.js`, sent to Plausible or Umami; Cloudflare Web Analytics has page views only):
+  - `Tool used` (once per tool per page view, on its first export);
+  - `Export clicked` (tool + format: Profile Pic PNG, ZIP, GIF, video and batch; Convert image, PDF, PDF ZIP and CSV; Vector SVG and PNG; GIF Maker);
+  - `Get Pro clicked` (with where it was clicked);
+  - `License activated`.
+  Every event is also pushed to `window.__rsEvents`, so you can check them in the console before a provider is set.
+- **Search Console / Bing:** `GOOGLE_SITE_VERIFICATION` and `BING_SITE_VERIFICATION` add the `google-site-verification` and `msvalidate.01` meta tags to every page. DNS verification also works and needs no code: add the TXT record each tool gives in Cloudflare DNS.
+- **IndexNow:** with `INDEXNOW_KEY` set at build time, the build writes `/<key>.txt`. After a deploy, `npm run indexnow` submits the URLs changed by the latest commit (the newest `lastmod` in the sitemap) to `api.indexnow.org`; add `-- --all` to submit everything. Cloudflare Pages has no post-deploy hook for Git deploys, so it's a command to run (or a later GitHub Action), not automatic.
+
+## B8. Internal links
+
+- **Home:** a quiet link row under each tool section: Profile Pic (6 pages), Convert (7), Vector (PNG to SVG, JPG to SVG) and GIF Maker.
+- **Footer** on every page: tool pages grouped as plain links under Profile Pic, Convert (including PNG/JPG to SVG, as trim-3 groups them) and GIF Maker, plus the Pro · Terms · Privacy · Refunds row.
+- **Sub-pages:** each one links home (logo, breadcrumb, footer) and to 3–4 related pages (B2).
+
+## B9. Later (ideas, not built)
+
+- Swedish and Polish versions of the top pages (`/sv/…`, `/pl/…`) with `hreflang`. Profile Pic and the LinkedIn frames are the best candidates: less competition, and Thomas can write the copy. The route table and pre-render already support more routes; each language would need its own titles, descriptions and copy, not machine translation.
+- One or two guides (for example "How to make your LinkedIn photo stand out"), only if Thomas wants to write them. They'd link to `/linkedin-profile-picture-frame` and `/profile-picture-size`.
+
+## Waiting on Thomas (Pass 3)
+
+1. **Payment provider:** confirm Lemon Squeezy (or Paddle). Create the store and the "Rynell Studio Pro" product (one-time payment, license keys on, activation limit, e.g. 3), first in test mode.
+2. **Cloudflare Pages environment variables** (Settings → Environment variables). Names are in `.env.example`:
+   - build time (public): `PRO_PRICE_DISPLAY`, `PRO_PRICE_AMOUNT`, `PRO_PRICE_CURRENCY`, `PRO_CHECKOUT_URL` (test link first), `TIP_URL`, `ANALYTICS_PROVIDER`, `ANALYTICS_ID`, `GOOGLE_SITE_VERIFICATION`, `BING_SITE_VERIFICATION`, `INDEXNOW_KEY`;
+   - secret (Pages Functions): `LEMONSQUEEZY_STORE_ID`, `LEMONSQUEEZY_PRODUCT_ID`, `LEMONSQUEEZY_API_KEY`.
+   A test purchase then checks the whole flow: checkout → key → "I have a key" → Pro unlocked → "Restore Pro".
+3. **Final price** (suggested €5–9). Set it in `PRO_PRICE_DISPLAY` and `PRO_PRICE_AMOUNT`.
+4. **Legal drafts:** review `/terms`, `/privacy` and `/refunds`, fill in the [square-bracket] facts, and remove the DRAFT banners. Consider a lawyer; they aren't legal advice.
+5. **Tip jar:** pick Ko-fi or Buy Me a Coffee and set `TIP_URL`.
+6. **Analytics:** pick Plausible, Umami or Cloudflare Web Analytics and set the two variables. Then update the provider name in the privacy draft.
+7. **Search Console and Bing Webmaster Tools:** verify (meta tag via the variables, or DNS) and submit `https://studio.rynell.org/sitemap.xml`.
+8. **Rich Results Test** on the live home page, one tool page and `/pro` after the next deploy.
+9. **Pages build settings:** build command `npm run build`, output directory `dist` (see Open questions).
+10. **IndexNow:** after setting `INDEXNOW_KEY`, run `npm run indexnow -- --all` once after the deploy, then `npm run indexnow` after later deploys.
+
+## Open questions (Pass 3)
+
+- **Build command on Cloudflare Pages:** must be `npm run build` (not `vite build`), or the pre-rendered pages, sitemap, robots.txt and share images aren't produced. Please confirm in the dashboard.
+- **Paddle instead of Lemon Squeezy?** Only Lemon Squeezy is wired up. Paddle would need a branch in `functions/api/license.js` and a different checkout link.
+- **PNG/JPG to SVG pages use Vector, not Convert** (B2). They're grouped under Convert in the footer, as trim-3 lists them, and under Vector on the home page. OK?
+- **Dropped `/images-to-gif`** (B2): it would duplicate `/gif-maker`. OK?
+- **AI Studio watermark** ("QWEN AI EDITED // ZERO EGRESS" in `StudioLab.jsx`): not in the production build today. If AI Studio comes back, should its exports keep a watermark, given the "no watermark" rule?
+- **Old "Deluxe" commerce code** (`AuthContext`, `PricingTable`, `AccountDrawer`, `CheckoutDrawer`; all behind `ENABLE_COMMERCE = false`): delete it now that Pro replaces it?
+- **www host:** `www.studio.rynell.org` has no DNS record. If one is ever added, it needs a redirect rule to the bare host.
+- **Commit `2982a02`** has a trim-2 message but contains B5. Leave it, or note it in the next release notes?
+
+## Pass 3 summary and acceptance checklist
+
+**Built:** Pro unlock with Lemon Squeezy license keys and a Pages Function check (A1–A2); five Pro features in Profile Pic, all working (A3); free stays free, with an optional credit (A4); `/pro` and three draft legal pages (A5); a tip link (A6); pre-rendered HTML for 21 indexable pages plus a real 404 (B1–B2); technical SEO, JSON-LD, speed work, analytics, verification, IndexNow and internal links (B3–B8).
+
+**Pro and payments**
+- [ ] Checkout opens the provider's hosted page in test mode; a test purchase issues a key. *Built; needs Thomas's test store (Waiting 1–2).*
+- [x] Pasting a valid test key unlocks Pro; an invalid key shows a clear error; "Restore Pro" works. *Tested against a mock of the provider API; a real test key needs the store.*
+- [x] No secrets in client code or in the repo; `.env.example` lists the variable names.
+- [x] Every Pro feature is working (none marked "Coming soon").
+- [x] All features that were free before this pass still work free, at the same quality, with no watermark.
+- [x] No upsell pop-ups on load or after export.
+- [x] `/pro`, `/terms`, `/privacy` and `/refunds` exist, linked from the footer; drafts marked for Thomas's review.
+- [x] The tip link is hidden while `TIP_URL` is empty.
+
+**SEO**
+- [x] Every B2 page (minus `/images-to-gif`, dropped and logged) exists with a unique title, description, H1 and copy, all in the HTML before JavaScript runs. *Checked by script over `dist/`: 21 unique titles and descriptions, one H1 each, canonical, `lang="en"`.*
+- [x] Each tool page loads the tool in the right mode and it works there.
+- [x] Canonicals, `sitemap.xml`, `robots.txt`, OG images, the 404 page and the redirects are in place.
+- [ ] Structured data passes the Rich Results Test with no errors. *Valid locally; the live test is Thomas's (Waiting 8).*
+- [x] Lighthouse targets in B6 are met (table above).
+- [x] Analytics events fire (`window.__rsEvents`); the Search Console and Bing verification slots are ready.
+- [x] Zero console errors on every page. *All 22 routes loaded in headless Chrome: no errors and no hydration warnings. The only log line is the browser reporting the 404 status on the 404 page itself.*
+- [x] `TRIM-NOTES.md` has the Pass 3 section.
