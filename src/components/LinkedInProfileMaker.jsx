@@ -1498,15 +1498,17 @@ const LinkedInProfileMaker = ({ initialPreset = null }) => {
                   })}
 
                   {photos.length < MAX_PHOTOS && (
-                    <button
-                      type="button"
-                      className="profile-slot-add"
-                      onClick={() => fileInputRef.current?.click()}
-                      title="Add another portrait to compare"
-                      aria-label="Add another photo"
-                    >
-                      <span>+</span>
-                    </button>
+                    <div role="listitem" className="profile-slot-add-item">
+                      <button
+                        type="button"
+                        className="profile-slot-add"
+                        onClick={() => fileInputRef.current?.click()}
+                        title="Add another portrait to compare"
+                        aria-label="Add another photo"
+                      >
+                        <span>+</span>
+                      </button>
+                    </div>
                   )}
                 </div>
 
@@ -1523,7 +1525,6 @@ const LinkedInProfileMaker = ({ initialPreset = null }) => {
                   onKeyDown={(event) => {
                     if (event.key === 'Enter' || event.key === ' ') fileInputRef.current?.click();
                   }}
-                  aria-label="Add portrait images"
                 >
                   <input
                     ref={fileInputRef}
@@ -1971,6 +1972,7 @@ const LinkedInProfileMaker = ({ initialPreset = null }) => {
                     min="0"
                     max="28"
                     step="2"
+                    aria-label="Outer border width"
                     value={borderWidth}
                     onChange={(event) => setBorderWidth(Number(event.target.value))}
                   />
@@ -2682,13 +2684,14 @@ const LinkedInProfileMaker = ({ initialPreset = null }) => {
 
         /* Multi-Photo Slot Bar */
         .profile-slots-bar { display: grid; gap: .75rem; }
+        .profile-slot-add-item { display: contents; }
         .profile-slots-list { display: flex; align-items: center; flex-wrap: wrap; gap: .65rem; }
         .profile-slot-item { position: relative; width: 58px; height: 58px; }
         .profile-slot-thumb-btn { position: relative; width: 100%; height: 100%; padding: 0; border-radius: 50%; border: 2px solid var(--studio-border); background: var(--studio-surface-soft); overflow: hidden; cursor: pointer; transition: transform .15s ease, border-color .15s ease; }
         .profile-slot-item.active .profile-slot-thumb-btn { border: 3px solid var(--primary-orange); box-shadow: 0 0 0 2px var(--secondary-blue); transform: scale(1.04); }
         .profile-slot-thumb-btn img { width: 100%; height: 100%; object-fit: cover; display: block; }
         .profile-slot-index { position: absolute; bottom: 1px; left: 2px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 999px; background: var(--black); color: var(--white); font: .65rem/18px var(--font-heading); text-align: center; }
-        .profile-slot-remove { position: absolute; top: -4px; right: -4px; width: 20px; height: 20px; border-radius: 50%; border: 1px solid var(--studio-text); background: var(--studio-surface); color: var(--studio-text); font: 700 .75rem/1 var(--font-body); cursor: pointer; display: grid; place-items: center; }
+        .profile-slot-remove { position: absolute; top: -6px; right: -6px; width: 24px; height: 24px; border-radius: 50%; border: 1px solid var(--studio-text); background: var(--studio-surface); color: var(--studio-text); font: 700 .75rem/1 var(--font-body); cursor: pointer; display: grid; place-items: center; }
         .profile-slot-remove:hover { background: var(--studio-accent-danger); color: #FFF; }
         .profile-slot-add { width: 56px; height: 56px; border-radius: 50%; border: 2px dashed var(--studio-border); background: var(--studio-surface-raised); color: var(--studio-text); font: 1.5rem/1 var(--font-heading); cursor: pointer; display: grid; place-items: center; transition: border-color .15s ease, color .15s ease; }
         .profile-slot-add:hover { border-color: var(--studio-accent-cyan); color: var(--studio-accent-cyan); }

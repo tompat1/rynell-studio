@@ -105,9 +105,13 @@
 .tool-page-tool { margin: 0.5rem 0 1rem; }
 .tool-page-tool .profile-maker-header,
 .tool-page-tool .profile-maker-section > .section-label,
+.tool-page-tool .vt-header { display: none !important; }
+/* Convert's and GIF Maker's H2 stay for screen readers so their H3s keep a valid heading order under the page H1. */
 .tool-page-tool .convert-header,
-.tool-page-tool .vt-header,
-.tool-page-tool .gif-header-row { display: none !important; }
+.tool-page-tool .gif-header-row {
+  position: absolute !important; width: 1px; height: 1px; overflow: hidden;
+  clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; margin: -1px; padding: 0; border: 0;
+}
 .tool-page-tool > section,
 .tool-page-tool > .tool-placeholder { padding-top: 1rem !important; border-top: 0 !important; }
 .page-steps { counter-reset: step; list-style: none; padding-left: 0 !important; }

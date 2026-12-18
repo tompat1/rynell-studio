@@ -7,6 +7,7 @@ import HomeToolLinks from './components/HomeToolLinks'
 import { TOOLS } from './site/lazyTools'
 import ToolPage from './pages/ToolPage'
 import { requestConvertMode } from './utils/convertModeBus'
+import { mountAllTools } from './utils/toolMount'
 import MadeByStrip from './components/MadeByStrip'
 import Footer from './components/Footer'
 import Shop from './components/Shop'
@@ -111,6 +112,7 @@ function App({ path = '/' }) {
       return
     }
 
+    mountAllTools()
     if (mapped?.convertMode || item.convertMode) {
       requestConvertMode({
         mode: item.convertMode || mapped.convertMode,
@@ -211,7 +213,7 @@ function App({ path = '/' }) {
       {isHome && (
       <main id="main">
         <Hero />
-        <ToolSlot id="profile-pic" name="Profile Pic">
+        <ToolSlot id="profile-pic" name="Profile Pic" whenVisible prefetch={TOOLS.profile.load}>
           <LinkedInProfileMaker />
         </ToolSlot>
         <HomeToolLinks
@@ -230,7 +232,7 @@ function App({ path = '/' }) {
             <StudioLab />
           </ToolSlot>
         )}
-        <ToolSlot id="convert" name="Convert">
+        <ToolSlot id="convert" name="Convert" whenVisible prefetch={TOOLS.convert.load}>
           <ConvertAnything />
         </ToolSlot>
         <HomeToolLinks
@@ -245,7 +247,7 @@ function App({ path = '/' }) {
             { href: '/json-to-csv', label: 'JSON to CSV' }
           ]}
         />
-        <ToolSlot id="vector" name="Vector">
+        <ToolSlot id="vector" name="Vector" whenVisible prefetch={TOOLS.vector.load}>
           <VectorTool />
         </ToolSlot>
         <HomeToolLinks
@@ -255,7 +257,7 @@ function App({ path = '/' }) {
             { href: '/jpg-to-svg', label: 'JPG to SVG' }
           ]}
         />
-        <ToolSlot id="gif" name="GIF Maker">
+        <ToolSlot id="gif" name="GIF Maker" whenVisible prefetch={TOOLS.gif.load}>
           <AnimatedGifMaker />
         </ToolSlot>
         <HomeToolLinks

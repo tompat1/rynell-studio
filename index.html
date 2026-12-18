@@ -8,7 +8,9 @@
     <title>Rynell Studio</title>
     <link rel="preload" href="/fonts/brand/bebas-neue-400-latin.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="/fonts/brand.css" />
-    <link rel="stylesheet" href="/fonts/phosphor.css" />
+    <!-- Icon font is only used inside the tools (below the fold): load it without blocking render. -->
+    <link rel="stylesheet" href="/fonts/phosphor.css" media="print" onload="this.media='all'" />
+    <noscript><link rel="stylesheet" href="/fonts/phosphor.css" /></noscript>
   </head>
   <body>
     <div id="root"></div>

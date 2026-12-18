@@ -1,6 +1,8 @@
 import "react";
 import heroImgDark from "../assets/hero_page_rynell_studio_clean.webp";
 import heroImgLight from "../assets/hero_page_rynell_studio_clean_light.webp";
+import heroImgDarkSmall from "../assets/hero_page_rynell_studio_clean-828.webp";
+import heroImgLightSmall from "../assets/hero_page_rynell_studio_clean_light-828.webp";
 import boltSvg from "../assets/lightning_bolt_sticker_vector.svg";
 import { ENABLE_AI_STUDIO } from "../config/features";
 
@@ -18,6 +20,8 @@ const Hero = () => {
       <div className="hero-bg-container">
         <img
           src={heroImgDark}
+          srcSet={`${heroImgDarkSmall} 828w, ${heroImgDark} 1672w`}
+          sizes="100vw"
           alt="Rynell Studio Background"
           width={1672}
           height={941}
@@ -30,12 +34,14 @@ const Hero = () => {
         />
         <img
           src={heroImgLight}
+          srcSet={`${heroImgLightSmall} 828w, ${heroImgLight} 1672w`}
+          sizes="100vw"
           alt="Rynell Studio Background Light"
           width={1672}
           height={941}
           decoding="async"
           className="hero-bg-img img-light"
-          fetchPriority="high"
+          loading="lazy"
           onError={(e) => {
             e.target.style.display = "none";
           }}
@@ -166,7 +172,7 @@ const Hero = () => {
           content: '';
           position: absolute;
           top: 0;
-          left: -120%;
+          left: 0;
           width: 60%;
           height: 100%;
           background: linear-gradient(
@@ -177,18 +183,20 @@ const Hero = () => {
             rgba(255, 255, 255, 0.04) 55%,
             transparent 70%
           );
-          transform: skewX(-15deg);
+          transform: translateX(-200%) skewX(-15deg);
           animation: hero-glint 6s ease-in-out infinite;
           pointer-events: none;
           z-index: 2;
         }
 
+        /* transform, not left: moving "left" re-runs layout every frame (counted as layout shift).
+           translateX % is of the glint's own width (60% of the hero): -200% = -120%, 266.67% = 160%. */
         @keyframes hero-glint {
-          0%   { left: -120%; opacity: 0; }
+          0%   { transform: translateX(-200%) skewX(-15deg); opacity: 0; }
           5%   { opacity: 1; }
-          40%  { left: 160%; opacity: 1; }
+          40%  { transform: translateX(266.67%) skewX(-15deg); opacity: 1; }
           45%  { opacity: 0; }
-          100% { left: 160%; opacity: 0; }
+          100% { transform: translateX(266.67%) skewX(-15deg); opacity: 0; }
         }
 
         .hero-bg-img {

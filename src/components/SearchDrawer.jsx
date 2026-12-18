@@ -87,7 +87,7 @@ const SearchDrawer = ({ isOpen, setIsOpen, onSelect }) => {
     <>
       <div className={`drawer-backdrop ${isOpen ? 'open' : ''}`} onClick={closeSearch} />
 
-      <aside className={`cart-drawer search-drawer ${isOpen ? 'open' : ''}`} aria-hidden={!isOpen} aria-label="Search Rynell Studio">
+      <aside className={`cart-drawer search-drawer ${isOpen ? 'open' : ''}`} aria-hidden={!isOpen} inert={!isOpen} aria-label="Search Rynell Studio">
         <div className="cart-header">
           <div>
             <span className="search-kicker">FIND ANYTHING</span>

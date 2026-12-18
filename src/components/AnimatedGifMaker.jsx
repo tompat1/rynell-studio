@@ -933,6 +933,7 @@ const AnimatedGifMaker = ({ convertOnPage = true }) => {
                             disabled={index === 0}
                             onClick={(e) => { e.stopPropagation(); handleMoveFrame(index, -1); }}
                             title="Move Left"
+                            aria-label={`Move frame ${index + 1} left`}
                           >
                             ◀
                           </button>
@@ -942,6 +943,7 @@ const AnimatedGifMaker = ({ convertOnPage = true }) => {
                             disabled={index === frames.length - 1}
                             onClick={(e) => { e.stopPropagation(); handleMoveFrame(index, 1); }}
                             title="Move Right"
+                            aria-label={`Move frame ${index + 1} right`}
                           >
                             ▶
                           </button>
@@ -959,6 +961,7 @@ const AnimatedGifMaker = ({ convertOnPage = true }) => {
                             className="mini-btn del"
                             onClick={(e) => { e.stopPropagation(); handleDeleteFrame(index); }}
                             title="Delete Frame"
+                            aria-label={`Delete frame ${index + 1}`}
                           >
                             ✕
                           </button>
@@ -976,6 +979,7 @@ const AnimatedGifMaker = ({ convertOnPage = true }) => {
                           value={frame.delayMs || globalDelayMs}
                           onChange={(e) => handleFrameDelayChange(index, e.target.value)}
                           className="frame-delay-input"
+                          aria-label={`Delay for frame ${index + 1}, in milliseconds`}
                           step="10"
                           min="10"
                         />
@@ -1095,6 +1099,7 @@ const AnimatedGifMaker = ({ convertOnPage = true }) => {
                       setCurrentFrameIndex(parseInt(e.target.value, 10));
                     }}
                     className="scrubber-range"
+                    aria-label="Preview frame"
                   />
                 </div>
               )}
@@ -1600,6 +1605,7 @@ const AnimatedGifMaker = ({ convertOnPage = true }) => {
 
       <style>{`
         .studio-gif-section {
+          scroll-margin-top: 80px;
           padding: 6rem 2rem;
           background-color: var(--bg-primary);
           color: var(--text-primary);
@@ -2487,6 +2493,8 @@ const AnimatedGifMaker = ({ convertOnPage = true }) => {
           font-size: 0.7rem;
           cursor: pointer;
           padding: 0.1rem 0.2rem;
+          min-width: 24px;
+          min-height: 24px;
         }
 
         .mini-btn:hover { color: var(--primary-orange); }

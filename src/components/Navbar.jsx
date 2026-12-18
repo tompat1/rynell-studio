@@ -129,6 +129,8 @@ const Navbar = ({ cartCount, onCartClick, onSearchClick, onAccountClick, onConta
             <button onClick={onContactClick} className="cta-button">Let&apos;s talk</button>
             <button 
               className="mobile-menu-toggle" 
+              aria-label="Open menu"
+              aria-expanded={isMobileMenuOpen}
               onClick={() => setIsMobileMenuOpen(true)}
             >
               <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -142,14 +144,15 @@ const Navbar = ({ cartCount, onCartClick, onSearchClick, onAccountClick, onConta
       </nav>
 
       {/* Mobile Menu Overlay */}
-      <div className={`mobile-menu-overlay ${isMobileMenuOpen ? 'open' : ''}`}>
+      <div className={`mobile-menu-overlay ${isMobileMenuOpen ? 'open' : ''}`} inert={!isMobileMenuOpen}>
         <div className="mobile-menu-header">
           <div className="navbar-logo-wrapper">
-            <img src={boltSvg} alt="Bolt" className="nav-bolt-icon" />
+            <img src={boltSvg} alt="" className="nav-bolt-icon" />
             <div className="navbar-logo">RYNELL STUDIO</div>
           </div>
           <button 
             className="mobile-menu-close" 
+            aria-label="Close menu"
             onClick={() => setIsMobileMenuOpen(false)}
           >
             <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -165,20 +168,12 @@ const Navbar = ({ cartCount, onCartClick, onSearchClick, onAccountClick, onConta
               <a 
                 href={item.link || `#${item.name.toLowerCase()}`} 
                 className="mobile-nav-link-wrapper"
-                onClick={(e) => {
-                  const target = document.querySelector(item.link || `#${item.name.toLowerCase()}`);
-                  if (target) {
-                    e.preventDefault();
-                    const parsedOffset = parseFloat(getComputedStyle(target).scrollMarginTop);
-                    const offset = Number.isFinite(parsedOffset) ? parsedOffset : 80;
-                    const top = target.getBoundingClientRect().top + window.scrollY - offset;
-                    window.scrollTo({ top, behavior: 'auto' });
-                  }
-                  setIsMobileMenuOpen(false);
-                }}
+                // Native anchor jump: scroll-margin-top handles the navbar offset, and the
+                // hashchange mounts the home tools so the target lands in the right place.
+                onClick={() => setIsMobileMenuOpen(false)}
               >
                 <div className="mobile-nav-image-placeholder">
-                  <img src={item.image} alt={item.name} />
+                  <img src={item.image} alt="" />
                 </div>
                 <span className="mobile-nav-link-text">{item.name}</span>
               </a>
