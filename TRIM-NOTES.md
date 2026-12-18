@@ -482,7 +482,6 @@ Home: LCP 6.4 s → 3.8 s, TBT 2,860 ms → 0 ms, CLS 0.63 → 0. All targets (p
 - **AI Studio watermark** ("QWEN AI EDITED // ZERO EGRESS" in `StudioLab.jsx`): not in the production build today. If AI Studio comes back, should its exports keep a watermark, given the "no watermark" rule?
 - **Old "Deluxe" commerce code** (`AuthContext`, `PricingTable`, `AccountDrawer`, `CheckoutDrawer`; all behind `ENABLE_COMMERCE = false`): delete it now that Pro replaces it?
 - **www host:** `www.studio.rynell.org` has no DNS record. If one is ever added, it needs a redirect rule to the bare host.
-- **Commit `2982a02`** has a trim-2 message but contains B5. Leave it, or note it in the next release notes?
 
 ## Pass 3 summary and acceptance checklist
 
