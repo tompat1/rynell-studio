@@ -51,6 +51,19 @@ const isOurGrantedKey = (env, data) =>
   (!data.benefit_id || String(data.benefit_id) === String(env.POLAR_BENEFIT_ID)) &&
   (!data.status || data.status === 'granted');
 
+// Polar answers 404 both for keys that never existed and for revoked or disabled ones
+// (e.g. after a refund); only the detail text tells them apart.
+const isNoLongerActive = (status, data) =>
+  (status === 404 && /no longer active|revoked|disabled/i.test(detailText(data))) ||
+  (status === 200 && ['revoked', 'disabled'].includes(data?.status));
+
+const NOT_RECOGNISED = { valid: false, reason: 'invalid', message: 'That key wasn’t recognised. Check for typos and try again.' };
+const NO_LONGER_ACTIVE = {
+  valid: false,
+  reason: 'invalid',
+  message: 'This key is no longer active, for example after a refund. Contact us if that’s unexpected.'
+};
+
 const UNAVAILABLE = { valid: false, reason: 'unavailable', message: 'The license server is not reachable. Try again in a minute.' };
 
 export async function onRequestPost({ request, env }) {
@@ -83,8 +96,9 @@ export async function onRequestPost({ request, env }) {
       // 1. Check the key belongs to Pro before using up a device slot.
       const check = await callPolar(env, 'validate', { key, benefit_id: env.POLAR_BENEFIT_ID });
       if (check.status >= 500 || check.status === 429) return json(502, UNAVAILABLE);
+      if (isNoLongerActive(check.status, check.data)) return json(200, NO_LONGER_ACTIVE);
       if (check.status === 404 || (check.status === 200 && !isOurGrantedKey(env, check.data))) {
-        return json(200, { valid: false, reason: 'invalid', message: 'That key wasn’t recognised. Check for typos and try again.' });
+        return json(200, NOT_RECOGNISED);
       }
       if (check.status !== 200) return json(502, UNAVAILABLE);
 
@@ -104,9 +118,7 @@ export async function onRequestPost({ request, env }) {
         // The benefit has no activation limit set in Polar: a setup problem, not the buyer's fault.
         return json(503, { valid: false, reason: 'not-configured', message: 'Pro activation isn’t set up correctly yet. Please contact us.' });
       }
-      if (status === 404) {
-        return json(200, { valid: false, reason: 'invalid', message: 'This key is no longer active. Contact us if you think that is wrong.' });
-      }
+      if (status === 404) return json(200, NO_LONGER_ACTIVE);
       return json(502, UNAVAILABLE);
     }
 
