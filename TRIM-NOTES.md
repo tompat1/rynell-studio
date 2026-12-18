@@ -475,7 +475,6 @@ Home: LCP 6.4 s → 3.8 s, TBT 2,860 ms → 0 ms, CLS 0.63 → 0. All targets (p
 
 ## Open questions (Pass 3)
 
-- **Paddle instead of Lemon Squeezy?** Only Lemon Squeezy is wired up. Paddle would need a branch in `functions/api/license.js` and a different checkout link.
 - **PNG/JPG to SVG pages use Vector, not Convert** (B2). They're grouped under Convert in the footer, as trim-3 lists them, and under Vector on the home page. OK?
 - **Dropped `/images-to-gif`** (B2): it would duplicate `/gif-maker`. OK?
 - **AI Studio watermark** ("QWEN AI EDITED // ZERO EGRESS" in `StudioLab.jsx`): not in the production build today. If AI Studio comes back, should its exports keep a watermark, given the "no watermark" rule?
