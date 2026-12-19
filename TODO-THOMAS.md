@@ -52,7 +52,7 @@ What's left after trim-3. Everything here needs your accounts or your decisions.
 
 The site is already live.
 
-- [ ] **9. Verify the site** in Google Search Console and Bing Webmaster Tools. Either:
+- [ ] **9. Verify the site** in Google Search Console and Bing Webmaster Tools. (Google done 2026-12-19: the rynell.org domain property, verified by DNS TXT, covers studio.rynell.org; sitemap submitted. Bing still to do: import the property from Search Console.) Either:
   - add the DNS TXT record each one gives you in Cloudflare DNS; or
   - set `GOOGLE_SITE_VERIFICATION` and `BING_SITE_VERIFICATION`.
 
