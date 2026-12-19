@@ -30,7 +30,7 @@ export const PRO_FAQ = [
   },
   {
     q: 'Do my photos leave my device with Pro?',
-    a: 'No. Pro features run in your browser like the free ones. The only thing Pro sends is your license key, when you unlock it and for a quick check at most once a week.'
+    a: 'No. Pro features run in your browser like the free ones. The only thing Pro sends is your license key, when you unlock it and for a quick check at most once a day.'
   },
   {
     q: 'What if Pro isn’t for me?',

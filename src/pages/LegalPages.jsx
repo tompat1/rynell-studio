@@ -105,7 +105,7 @@ export const PrivacyPage = ({ route }) => (
       </p>
       <h3>Unlocking Pro</h3>
       <p>
-        When you unlock Pro, and when your browser re-checks the key (at most once every 7 days), the license key and a
+        When you unlock Pro, and when your browser re-checks the key (at most once a day), the license key and a
         device label such as “Rynell Studio · Chrome on macOS · 17 Dec 2026” are sent through our server to
         Polar. The label lets you see which devices use your key. Nothing about your files is sent.
       </p>

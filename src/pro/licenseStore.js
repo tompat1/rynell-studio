@@ -2,7 +2,7 @@
 // Every storage access is wrapped in try/catch (private mode, disabled storage).
 
 const STORAGE_KEY = 'rynell_pro_v1';
-export const REVALIDATE_AFTER_MS = 7 * 24 * 60 * 60 * 1000;
+export const REVALIDATE_AFTER_MS = 24 * 60 * 60 * 1000; // once a day
 
 const listeners = new Set();
 let cache; // undefined = not read yet

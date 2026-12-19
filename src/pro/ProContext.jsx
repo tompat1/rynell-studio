@@ -21,7 +21,7 @@ export const ProProvider = ({ children }) => {
     const stored = readLicense();
     if (!stored) return;
 
-    // Re-check at most once every 7 days. Only a definitive "invalid" removes Pro;
+    // Re-check at most once a day. Only a definitive "invalid" removes Pro;
     // network errors and server problems keep it unlocked.
     if (Date.now() - (stored.checkedAt || 0) < REVALIDATE_AFTER_MS) return;
     callLicenseApi({ action: 'validate', key: stored.key, instanceId: stored.instanceId })
