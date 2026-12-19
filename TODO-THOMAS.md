@@ -4,7 +4,7 @@ What's left after trim-3. Everything here needs your accounts or your decisions.
 
 ## Start selling Pro
 
-- [x] **1. Polar account** (sandbox done 2026-12-18: org "Rynell Studio", product "Rynell Studio Pro", licence-key benefit with 3 activations; the live account is still to do) (polar.sh, merchant of record, handles EU VAT). Sign up as a seller based in **Sweden**. Start in the **sandbox** (sandbox.polar.sh), which is a separate environment with its own IDs.
+- [x] **1. Polar account** (sandbox done 2026-12-18: org "Rynell Studio", product "Rynell Studio Pro", licence-key benefit with 3 activations; live account set up 2026-12-19: product, License Keys benefit (prefix RS, 3 activations), checkout link; submitted for Polar review) (polar.sh, merchant of record, handles EU VAT). Sign up as a seller based in **Sweden**. Start in the **sandbox** (sandbox.polar.sh), which is a separate environment with its own IDs.
   - Check during sign-up that Polar/Stripe accepts your business type (individual / enskild firma, or a company).
   - Create the product "Rynell Studio Pro": one-time payment (no subscription).
   - Add a **License Keys** benefit to it, with an **activation limit** of about 3 devices. The limit is required: without one, Polar refuses activations and the site shows "Pro activation isn't set up correctly".
@@ -23,7 +23,7 @@ What's left after trim-3. Everything here needs your accounts or your decisions.
   4. Refund the test order in Polar and check that the key stops working (Pro locks at the next check, or right away when activating again). The refund page promises this.
 
   Then go live: set the live `POLAR_ORGANIZATION_ID`, `POLAR_BENEFIT_ID` and `PRO_CHECKOUT_URL`, and remove `POLAR_API_BASE`. No code change is needed.
-- [ ] **5. Payouts.** Polar pays out (manually, when you request it) through a Stripe account linked to your bank, not to a card. Connect the bank account you want, e.g. Revolut. Check in Stripe's setup that it accepts that account (country and currency, SEK or EUR).
+- [x] **5. Payouts.** (done 2026-12-19: Revolut Pro EUR account via Stripe) Polar pays out (manually, when you request it) through a Stripe account linked to your bank, not to a card. Connect the bank account you want, e.g. Revolut. Check in Stripe's setup that it accepts that account (country and currency, SEK or EUR).
 
 ## Legal pages
 
