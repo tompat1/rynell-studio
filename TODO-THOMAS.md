@@ -40,7 +40,7 @@ What's left after trim-3. Everything here needs your accounts or your decisions.
 
 ## Small settings
 
-- [ ] **7. Tip jar (Polar):** in the live Polar account, add a second product, e.g. "Buy me a coffee".
+- [x] **7. Tip jar (Polar):** (done 2026-12-19: "Buy me a coffee" product in the live account; its checkout link is set as `TIP_URL` on Production) in the live Polar account, add a second product, e.g. "Buy me a coffee".
   - Pricing: **pay what you want**, with a suggested amount (e.g. €3) and a minimum.
   - No benefit needed. Create a checkout link for it; success URL `https://studio.rynell.org/`.
   - Send Claude the checkout link to set as `TIP_URL`. Until then the tip links stay hidden: the footer and About strip "Tip jar", and the "Happy with it? Buy me a coffee" line under the downloads in Profile Pic, Convert, Vector and GIF Maker.
