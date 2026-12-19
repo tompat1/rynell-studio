@@ -111,10 +111,11 @@ export const PrivacyPage = ({ route }) => (
       </p>
       <h3>Statistics</h3>
       <p>
-        [Thomas to pick the provider: Plausible, Umami or Cloudflare Web Analytics.] We count visits and a few
-        anonymous events (a tool was used, an export was clicked, “Get Pro” was clicked, a license was activated) with a
-        privacy-friendly service that sets no cookies and builds no profile of you. File names and file contents are
-        never part of an event. Until a provider is chosen, no statistics are collected.
+        We count visits with Cloudflare Web Analytics, run by Cloudflare, which also hosts the site. It sets no
+        cookies, does no fingerprinting and builds no profile of you. For each page view it records the page address,
+        the site you came from, your browser and device type, your country and how fast the page loaded. It does not
+        store your IP address. Nothing about what you do inside a tool is sent, and file names and file contents are
+        never part of it.
       </p>
     </section>
     <section className="legal-section">

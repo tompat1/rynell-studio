@@ -31,7 +31,7 @@ What's left after trim-3. Everything here needs your accounts or your decisions.
   - business name, Swedish organisation number and address;
   - VAT number;
   - governing law (the drafts now say Swedish law);
-  - analytics provider;
+  - ~~analytics provider~~ (done: Cloudflare Web Analytics);
   - review date;
   - what happens to keys if Pro ends;
   - confirmation of the 14-day refund window.
@@ -44,7 +44,7 @@ What's left after trim-3. Everything here needs your accounts or your decisions.
   - Pricing: **pay what you want**, with a suggested amount (e.g. €3) and a minimum.
   - No benefit needed. Create a checkout link for it; success URL `https://studio.rynell.org/`.
   - Send Claude the checkout link to set as `TIP_URL`. Until then the tip links stay hidden: the footer and About strip "Tip jar", and the "Happy with it? Buy me a coffee" line under the downloads in Profile Pic, Convert, Vector and GIF Maker.
-- [ ] **8. Analytics:** pick Plausible, Umami or Cloudflare Web Analytics, all cookieless.
+- [x] **8. Analytics:** (done 2026-12-20: Cloudflare Web Analytics, manual snippet; `ANALYTICS_PROVIDER=cloudflare` and `ANALYTICS_ID` set on Production; named on /privacy. Page views only: Cloudflare has no custom events, so the tool/export/Pro events are not sent.) pick Plausible, Umami or Cloudflare Web Analytics, all cookieless.
   - Set `ANALYTICS_PROVIDER` (`plausible`, `umami` or `cloudflare`) and `ANALYTICS_ID`.
   - Put the provider's name in the privacy page.
 
