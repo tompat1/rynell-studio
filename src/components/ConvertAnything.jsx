@@ -16,6 +16,7 @@ import {
 } from '../utils/pdfCompressor';
 import { triggerBlobDownload, stripFileExtension } from '../utils/downloadHelper';
 import { track, trackToolUsed } from '../utils/analytics';
+import TipLine from './TipLine';
 
 import sampleSvgUrl from '../assets/lightning_bolt_sticker_vector.svg';
 import sampleJpgUrl from '../assets/studio_portrait.jpg';
@@ -1026,6 +1027,7 @@ const ConvertAnything = ({ preset = null }) => {
                     {imgResult ? `Download .${imgResult.ext.toUpperCase()} (${formatBytes(imgResult.outputBytes)})` : 'Download file'}
                   </button>
                 </div>
+                {imgResult && <TipLine tool="convert-image" className="convert-tip-line" />}
               </div>
             </div>
           )}
@@ -1264,6 +1266,7 @@ const ConvertAnything = ({ preset = null }) => {
                       : 'Download compressed PDF'}
                   </button>
                 </div>
+                {activePdf?.result && <TipLine tool="convert-pdf" className="convert-tip-line" />}
               </div>
             </div>
           )}
@@ -1401,6 +1404,7 @@ const ConvertAnything = ({ preset = null }) => {
                     Download CSV
                   </button>
                 </div>
+                {csvResult.csv && <TipLine tool="convert-data" className="convert-tip-line" />}
               </div>
             </div>
           )}

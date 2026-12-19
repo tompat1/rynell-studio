@@ -3,6 +3,7 @@ import { encodeFramesToAnimatedGif } from '../utils/gifEncoder';
 import { extractArchive } from '../utils/archiveExtractor';
 import { BG_COLOR_MAP, DEMO_SEQUENCES, getDefaultFrames } from '../utils/gifSequencePresets';
 import { track, trackToolUsed } from '../utils/analytics';
+import TipLine from './TipLine';
 
 const MAX_FILE_SIZE_BYTES = 200 * 1024 * 1024; // 200MB
 
@@ -1589,6 +1590,7 @@ const AnimatedGifMaker = ({ convertOnPage = true }) => {
                       Open in new tab
                     </button>
                   </div>
+                  <TipLine tool="gif-maker" className="gif-tip-line" />
                 </div>
 
                 {sentNotice && (

@@ -28,7 +28,7 @@ export const PUBLIC_CONFIG_DEFAULTS = {
   PRO_PRICE_AMOUNT: '', // number only, e.g. 7 or 7.00: used in /pro's Product structured data
   PRO_PRICE_CURRENCY: 'EUR', // ISO 4217
   PRO_CHECKOUT_URL: '', // hosted checkout link from the provider (test mode first)
-  TIP_URL: '', // Ko-fi or Buy Me a Coffee; the tip link is hidden while empty
+  TIP_URL: '', // Polar pay-what-you-want checkout link; tip links are hidden while empty
   ANALYTICS_PROVIDER: '', // 'plausible' | 'umami' | 'cloudflare'
   ANALYTICS_ID: '', // Plausible domain, Umami website ID or Cloudflare beacon token
   GOOGLE_SITE_VERIFICATION: '', // content of the google-site-verification meta tag

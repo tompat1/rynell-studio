@@ -40,7 +40,10 @@ What's left after trim-3. Everything here needs your accounts or your decisions.
 
 ## Small settings
 
-- [ ] **7. Tip jar:** set `TIP_URL` to your Ko-fi or Buy Me a Coffee link. The link stays hidden until it's set.
+- [ ] **7. Tip jar (Polar):** in the live Polar account, add a second product, e.g. "Buy me a coffee".
+  - Pricing: **pay what you want**, with a suggested amount (e.g. €3) and a minimum.
+  - No benefit needed. Create a checkout link for it; success URL `https://studio.rynell.org/`.
+  - Send Claude the checkout link to set as `TIP_URL`. Until then the tip links stay hidden: the footer and About strip "Tip jar", and the "Happy with it? Buy me a coffee" line under the downloads in Profile Pic, Convert, Vector and GIF Maker.
 - [ ] **8. Analytics:** pick Plausible, Umami or Cloudflare Web Analytics, all cookieless.
   - Set `ANALYTICS_PROVIDER` (`plausible`, `umami` or `cloudflare`) and `ANALYTICS_ID`.
   - Put the provider's name in the privacy page.

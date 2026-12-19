@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import samplePortrait from '../assets/studio_portrait.jpg';
 import { createZipArchive } from '../utils/imageCompressor';
 import { triggerBlobDownload } from '../utils/downloadHelper';
+import TipLine from './TipLine';
 import { track, trackToolUsed } from '../utils/analytics';
 import { DEFAULT_BADGE_FONT, drawRoundedRectPath, drawCurvedText, ensureHashtag, hexToRgba } from '../utils/frameDrawing';
 import {
@@ -2718,6 +2719,7 @@ const LinkedInProfileMaker = ({ initialPreset = null }) => {
               <input type="checkbox" checked={addCredit} onChange={(event) => setAddCredit(event.target.checked)} />
               Add a small “made with studio.rynell.org” credit
             </label>
+            <TipLine tool="profile-pic" className="profile-tip-line" />
             <div className="profile-pro-exports" aria-label="Pro exports">
               <span className="profile-pro-exports-label">PRO EXPORTS {!isPro && <ProBadge className="tiny" />}</span>
               <label className="profile-motion-select">

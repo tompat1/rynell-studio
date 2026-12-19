@@ -4,6 +4,7 @@ import { defaultSharpSettings, sharpPresets, sharpTraceDataUrl } from '../utils/
 import { scoreSvg } from '../utils/scoreSvg';
 import BeforeAfterSlider from './BeforeAfterSlider';
 import { track, trackToolUsed } from '../utils/analytics';
+import TipLine from './TipLine';
 import sampleLogoUrl from '../assets/lightning_bolt_sticker_vector.svg';
 import samplePhotoUrl from '../assets/studio_portrait.jpg';
 
@@ -806,6 +807,7 @@ const VectorTool = ({ initialStyle = 'flat' }) => {
                   {svg ? `Download .SVG (${formatBytes(svgBytes)})` : 'Download SVG'}
                 </button>
               </div>
+              {svg && <TipLine tool="vector" className="vt-tip-line" />}
             </div>
           </div>
         </div>
