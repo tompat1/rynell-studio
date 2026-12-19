@@ -57,7 +57,7 @@ The site is already live.
   - set `GOOGLE_SITE_VERIFICATION` and `BING_SITE_VERIFICATION`.
 
   Then submit `https://studio.rynell.org/sitemap.xml` in both.
-- [ ] **10. Rich Results Test** (search.google.com/test/rich-results) on:
+- [x] **10. Rich Results Test** (passed 2026-12-20 on all three; the Pro offer now carries the 14-day refund as a MerchantReturnPolicy) (search.google.com/test/rich-results) on:
   - `https://studio.rynell.org/`;
   - one tool page, e.g. `/profile-picture-maker`;
   - `/pro`.
