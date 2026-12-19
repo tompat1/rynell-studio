@@ -37,7 +37,8 @@ export const TermsPage = ({ route }) => (
           share, sell or publish your key.
         </li>
         <li>
-          Pro features may change. If we remove a Pro feature, we replace it with something of similar value.
+          Pro features may change. If we remove a Pro feature, we replace it with something of similar value. If we
+          stop offering Pro, what you have already unlocked keeps working.
         </li>
         <li>Refunds are covered on the <a href="/refunds">refunds page</a>.</li>
       </ul>
