@@ -27,7 +27,7 @@ What's left after trim-3. Everything here needs your accounts or your decisions.
 
 ## Legal pages
 
-- [ ] **6. Review `/terms`, `/privacy` and `/refunds`.** Fill in everything in [square brackets]:
+- [x] **6. Review `/terms`, `/privacy` and `/refunds`.** (done 2026-12-20: private individual trading as rynell, Smedvägen 8, 146 36 Tullinge; Swedish law; 14-day refunds; removed Pro features are replaced with something of similar value; DRAFT banners removed, also on /pro.) Fill in everything in [square brackets]:
   - business name, Swedish organisation number and address;
   - VAT number;
   - governing law (the drafts now say Swedish law);

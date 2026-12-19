@@ -1,8 +1,7 @@
-// Draft legal pages. Every page is marked DRAFT until Thomas reviews it.
-// Square brackets mark facts only Thomas can supply (business name, address, final numbers).
+// Legal pages: terms, privacy and refunds. Reviewed by Thomas 2026-12-20.
 import PageShell from './PageShell';
 
-const Updated = () => <p className="page-updated">Last updated: [date of review]</p>;
+const Updated = () => <p className="page-updated">Last updated: 20 December 2026</p>;
 
 export const TermsPage = ({ route }) => (
   <PageShell route={route} lead="Plain-language terms for the free tools and for Rynell Studio Pro.">
@@ -10,8 +9,9 @@ export const TermsPage = ({ route }) => (
     <section className="legal-section">
       <h2>Who runs this site</h2>
       <p>
-        studio.rynell.org is run by Thomas Rynell, a digital designer, from Sweden ([business name, Swedish organisation
-        number, address and VAT number]). “We” below means Thomas.
+        studio.rynell.org is run by Thomas Rynell (trading as rynell), a digital designer, Smedvägen 8, 146 36 Tullinge,
+        Sweden.
+        Pro is sold by Polar, our merchant of record, which also handles VAT. “We” below means Thomas.
       </p>
     </section>
     <section className="legal-section">
@@ -36,7 +36,9 @@ export const TermsPage = ({ route }) => (
           Your license is personal. You may use what you make with Pro for personal and commercial work, but you may not
           share, sell or publish your key.
         </li>
-        <li>We may improve or change Pro features. [Thomas to decide: what happens to existing keys if Pro features are removed or Pro ends.]</li>
+        <li>
+          Pro features may change. If we remove a Pro feature, we replace it with something of similar value.
+        </li>
         <li>Refunds are covered on the <a href="/refunds">refunds page</a>.</li>
       </ul>
     </section>
@@ -60,7 +62,7 @@ export const TermsPage = ({ route }) => (
     <section className="legal-section">
       <h2>Changes and contact</h2>
       <p>
-        If these terms change, the new version is posted here with a new date. Swedish law applies [Thomas to confirm].
+        If these terms change, the new version is posted here with a new date. Swedish law applies.
         Questions? Use “Let’s talk” at the bottom of any page.
       </p>
     </section>
@@ -132,7 +134,7 @@ export const PrivacyPage = ({ route }) => (
     <section className="legal-section">
       <h2>Your rights</h2>
       <p>
-        The controller of your data is Thomas Rynell, [address]. Under the GDPR you can ask to see, correct or delete
+        The controller of your data is Thomas Rynell, Smedvägen 8, 146 36 Tullinge, Sweden. Under the GDPR you can ask to see, correct or delete
         the data we hold about you, and object to how it is used. Use “Let’s talk” at the bottom of any page. For
         purchase data you can also contact Polar. You can complain to Sweden’s data protection authority, IMY
         (imy.se), or the authority where you live.
@@ -148,8 +150,7 @@ export const RefundsPage = ({ route }) => (
     <section className="legal-section">
       <h2>14 days, no questions asked</h2>
       <p>
-        Ask within 14 days of your purchase and you get a full refund. You don’t need to give a reason. [Thomas to
-        confirm the 14-day window.]
+        Ask within 14 days of your purchase and you get a full refund. You don’t need to give a reason.
       </p>
     </section>
     <section className="legal-section">

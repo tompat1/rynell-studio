@@ -16,7 +16,6 @@ export const CONTENT_PAGES = [
     path: '/pro',
     kind: 'page',
     page: 'pro',
-    draft: true,
     title: 'Rynell Studio Pro · Extra Profile Pic features',
     description:
       'A one-time unlock for Profile Pic: premium frames and fonts, animated GIF and video export, batch export and saved presets. No subscription, no account.',
@@ -28,7 +27,6 @@ export const CONTENT_PAGES = [
     path: '/terms',
     kind: 'page',
     page: 'terms',
-    draft: true,
     title: 'Terms of use · Rynell Studio',
     description: 'The terms for using the free tools on studio.rynell.org and for buying Rynell Studio Pro.',
     h1: 'Terms of use',
@@ -39,7 +37,6 @@ export const CONTENT_PAGES = [
     path: '/privacy',
     kind: 'page',
     page: 'privacy',
-    draft: true,
     title: 'Privacy · Rynell Studio',
     description:
       'What studio.rynell.org does with your data: the tools run in your browser, so your files stay on your device. Here is the full list of what is and isn’t sent.',
@@ -51,7 +48,6 @@ export const CONTENT_PAGES = [
     path: '/refunds',
     kind: 'page',
     page: 'refunds',
-    draft: true,
     title: 'Refunds · Rynell Studio Pro',
     description: 'How refunds work for Rynell Studio Pro: ask within 14 days of purchase for a full refund, no questions asked.',
     h1: 'Refunds',
