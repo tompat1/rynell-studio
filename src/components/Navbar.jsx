@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import boltSvg from '../assets/lightning_bolt_sticker_vector.svg';
 import { useAuth } from '../contexts/AuthContext';
+import { usePro } from '../pro/ProContext';
 import { ENABLE_COMMERCE, ENABLE_AI_STUDIO } from '../config/features';
 import aboutImg from '../assets/studio_portrait.jpg';
 
@@ -18,6 +19,8 @@ const Navbar = ({ cartCount, onCartClick, onSearchClick, onAccountClick, onConta
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const { user, isRegistered } = useAuth();
+  const { isPro, openPanel } = usePro();
+  const proLabel = isPro ? 'Pro active' : 'Let\u2019s go Pro';
   const navItems = FIXED_NAV_ITEMS;
 
   useEffect(() => {
@@ -126,7 +129,7 @@ const Navbar = ({ cartCount, onCartClick, onSearchClick, onAccountClick, onConta
               )}
             </div>
 
-            <button onClick={onContactClick} className="cta-button">Let&apos;s talk</button>
+            <button type="button" onClick={() => openPanel()} className="cta-button" aria-haspopup="dialog">{proLabel}</button>
             <button 
               className="mobile-menu-toggle" 
               aria-label="Open menu"
@@ -180,7 +183,7 @@ const Navbar = ({ cartCount, onCartClick, onSearchClick, onAccountClick, onConta
             </div>
           ))}
 
-          <button onClick={() => { setIsMobileMenuOpen(false); onContactClick(); }} className="mobile-cta-button" style={{ border: 'none', cursor: 'pointer' }}>Let&apos;s talk</button>
+          <button type="button" onClick={() => { setIsMobileMenuOpen(false); openPanel(); }} className="mobile-cta-button" aria-haspopup="dialog" style={{ border: 'none', cursor: 'pointer' }}>{proLabel}</button>
         </div>
 
         {/* Minified Mobile Footer */}

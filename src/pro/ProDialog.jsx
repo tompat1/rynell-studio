@@ -27,7 +27,7 @@ export const GetProButton = ({ source = 'panel', className = '' }) => {
   );
 };
 
-/** The only place Pro is offered: opened from a PRO badge, /pro, or "Restore Pro" in the footer. */
+/** The only place Pro is offered: opened from a PRO badge, /pro, "Let's go Pro" in the navbar, or "Restore Pro" in the footer. */
 const ProDialog = () => {
   const { panel, closePanel, isPro, deactivate } = usePro();
   const closeRef = useRef(null);
