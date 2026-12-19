@@ -63,7 +63,7 @@ The site is already live.
   - `/pro`.
 
   The only expected warning: `/pro` has no price until step 2 is done.
-- [ ] **11. IndexNow:**
+- [x] **11. IndexNow:** (done 2026-12-20: `INDEXNOW_KEY` = `64069a8c2adc44b1ade2fb0abba7d7f8` set on Production, key file live at /64069a8c2adc44b1ade2fb0abba7d7f8.txt, all 21 URLs submitted, HTTP 202. Later: `INDEXNOW_KEY=64069a8c2adc44b1ade2fb0abba7d7f8 npm run indexnow` after a deploy.)
   1. Set `INDEXNOW_KEY` to any random string (for example from `uuidgen`).
   2. After the next deploy, run `npm run indexnow -- --all` once.
   3. After later deploys, run `npm run indexnow`. It sends only the changed pages.
