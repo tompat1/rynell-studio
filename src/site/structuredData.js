@@ -39,6 +39,23 @@ const faqPage = (items) => ({
   }))
 });
 
+// The /refunds page and the Pro FAQ: a full refund within 14 days, no reason needed, nothing to send back.
+// The policy applies to every buyer; Google takes at most 50 countries, so this lists the EU/EEA and the
+// largest other markets.
+const REFUND_COUNTRIES = [
+  'AT', 'BE', 'BG', 'HR', 'CY', 'CZ', 'DK', 'EE', 'FI', 'FR', 'DE', 'GR', 'HU', 'IE', 'IT', 'LV', 'LT', 'LU',
+  'MT', 'NL', 'PL', 'PT', 'RO', 'SK', 'SI', 'ES', 'SE', 'IS', 'LI', 'NO', 'CH', 'GB', 'US', 'CA', 'AU', 'NZ', 'JP'
+];
+const REFUND_POLICY = {
+  '@type': 'MerchantReturnPolicy',
+  applicableCountry: REFUND_COUNTRIES,
+  returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow',
+  merchantReturnDays: 14,
+  returnFees: 'https://schema.org/FreeReturn',
+  refundType: 'https://schema.org/FullRefund',
+  merchantReturnLink: abs('/refunds')
+};
+
 const product = (route) => {
   const offer = {
     '@type': 'Offer',
@@ -48,6 +65,7 @@ const product = (route) => {
   };
   // No price until Thomas sets one (PRO_PRICE_AMOUNT): better a missing field than a made-up price.
   if (PRO_PRICE_AMOUNT && !Number.isNaN(Number(PRO_PRICE_AMOUNT))) offer.price = String(Number(PRO_PRICE_AMOUNT));
+  offer.hasMerchantReturnPolicy = REFUND_POLICY;
   return {
     '@context': 'https://schema.org',
     '@type': 'Product',
