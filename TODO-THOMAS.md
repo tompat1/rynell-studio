@@ -46,6 +46,10 @@ What's left after trim-3. Everything here needs your accounts or your decisions.
 
   **Convert**
   - Batch image conversion: many images at once, same settings, one ZIP
+  - Resize on export: longest side, exact size or a percentage
+  - Keep under a file size: the best JPG or WebP quality that fits a limit like 500 KB
+  - Images to one PDF: photos or scans as one multi-page PDF, on A4, Letter or fitted pages
+  - PDF to images: every page as a PNG or JPG at 72, 150 or 300 DPI, in one ZIP
 
   **Vector**
   - Batch tracing: many images traced with the same settings, one ZIP of SVGs

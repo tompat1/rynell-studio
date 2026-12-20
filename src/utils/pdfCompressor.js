@@ -88,14 +88,14 @@ export const PDF_COMPRESSION_PRESETS = [
 let pdfLibPromise = null;
 let pdfjsPromise = null;
 
-async function getPdfLib() {
+export async function getPdfLib() {
   if (!pdfLibPromise) {
     pdfLibPromise = import('pdf-lib');
   }
   return pdfLibPromise;
 }
 
-async function getPdfJs() {
+export async function getPdfJs() {
   if (!pdfjsPromise) {
     pdfjsPromise = (async () => {
       const pdfjs = await import('pdfjs-dist');
@@ -425,7 +425,7 @@ function stripPdfMetadata(pdfDoc, PDFName) {
 /**
  * Safely release PDF.js document & loadingTask resources across pdfjs-dist v4/v5/v6.
  */
-async function disposePdfDocument(pdf, loadingTask) {
+export async function disposePdfDocument(pdf, loadingTask) {
   try {
     if (typeof pdf?.cleanup === 'function') {
       await pdf.cleanup();

@@ -19,6 +19,19 @@ import { track, trackToolUsed } from '../utils/analytics';
 import TipLine from './TipLine';
 import { usePro } from '../pro/ProContext';
 import ProBadge from '../pro/ProBadge';
+import {
+  RESIZE_MODES,
+  RESIZE_LIMIT,
+  RESIZABLE_FORMATS,
+  TARGET_SIZE_FORMATS,
+  PDF_PAGE_SIZES,
+  PDF_MARGINS,
+  PAGE_IMAGE_DPI,
+  resizeImageFile,
+  encodeUnderSize,
+  imagesToPdf,
+  pdfToImages
+} from '../pro/convertExtras';
 
 import sampleSvgUrl from '../assets/lightning_bolt_sticker_vector.svg';
 import sampleJpgUrl from '../assets/studio_portrait.jpg';
@@ -202,6 +215,77 @@ const convertImage = async ({ file, sourceUrl, meta, formatId, useCompress, pres
   return { blob: outBlob, svgText: outSvgText, ext: outExt, format, originalBytes };
 };
 
+/**
+ * convertImage plus the Pro extras: a resize first, then either a search for the best quality under a
+ * size limit (JPG, WebP) or the normal conversion. The original's size stays the "before" figure.
+ */
+const convertImageWithExtras = async (params, { resize = null, targetBytes = 0 } = {}) => {
+  const originalBytes = params.file?.size || params.meta?.size || 0;
+  let { file, sourceUrl, meta } = params;
+  let tempUrl = null;
+  let dims = null;
+  try {
+    if (resize && RESIZABLE_FORMATS.has(params.formatId)) {
+      const resized = await resizeImageFile(sourceUrl, meta?.name, resize);
+      if (resized) {
+        file = resized.file;
+        tempUrl = URL.createObjectURL(resized.file);
+        sourceUrl = tempUrl;
+        meta = { name: resized.file.name, size: resized.file.size, type: 'image/png' };
+        dims = { w: resized.width, h: resized.height };
+      }
+    }
+    const targetMime = TARGET_SIZE_FORMATS[params.formatId];
+    if (targetBytes > 0 && targetMime) {
+      const fit = await encodeUnderSize(sourceUrl, { mime: targetMime, targetBytes, bg: params.bg });
+      const format = ALL_IMAGE_FORMATS.find((f) => f.id === params.formatId);
+      return {
+        blob: fit.blob,
+        svgText: null,
+        ext: format.ext,
+        format,
+        originalBytes,
+        dims: { w: fit.width, h: fit.height },
+        target: { ...fit, targetBytes }
+      };
+    }
+    const res = await convertImage({ ...params, file, sourceUrl, meta });
+    return { ...res, originalBytes, dims, target: null };
+  } finally {
+    if (tempUrl) URL.revokeObjectURL(tempUrl);
+  }
+};
+
+/** A number field that applies its value on Enter or when it loses focus, so typing doesn't re-convert per keystroke. */
+const CommitNumber = ({ value, min, max, label, onCommit }) => (
+  <input
+    key={value}
+    type="number"
+    inputMode="numeric"
+    className="convert-number"
+    defaultValue={value}
+    min={min}
+    max={max}
+    aria-label={label}
+    onBlur={(e) => {
+      const n = Math.round(Number(e.target.value));
+      if (!Number.isFinite(n) || n < min) {
+        e.target.value = String(value);
+        return;
+      }
+      const next = Math.min(max, n);
+      e.target.value = String(next);
+      if (next !== value) onCommit(next);
+    }}
+    onKeyDown={(e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        e.currentTarget.blur();
+      }
+    }}
+  />
+);
+
 const ConvertAnything = ({ preset = null }) => {
   // Start-up mode: a request made before this chunk loaded (old anchors), else the page's preset.
   const [startup] = useState(() => peekPendingConvertMode() || preset || {});
@@ -227,6 +311,18 @@ const ConvertAnything = ({ preset = null }) => {
   const [imgBatch, setImgBatch] = useState([]);
   const [batchProgress, setBatchProgress] = useState(null); // { done, total } while converting
   const [batchNotice, setBatchNotice] = useState(null);
+  // Pro extras: resize on export, a size limit, and images to one PDF.
+  const [resizeMode, setResizeMode] = useState('none');
+  const [resizeLong, setResizeLong] = useState(1600);
+  const [resizeW, setResizeW] = useState(1200);
+  const [resizeH, setResizeH] = useState(630);
+  const [resizePct, setResizePct] = useState(50);
+  const [targetOn, setTargetOn] = useState(false);
+  const [targetKb, setTargetKb] = useState(500);
+  const [pdfPageSize, setPdfPageSize] = useState('a4');
+  const [pdfMargin, setPdfMargin] = useState('small');
+  const [pdfMakeProgress, setPdfMakeProgress] = useState(null);
+  const [pdfMakeNotice, setPdfMakeNotice] = useState(null);
 
   // --- PDF MODE STATE ---
   const [pdfPresetId, setPdfPresetId] = useState('balanced');
@@ -243,6 +339,10 @@ const ConvertAnything = ({ preset = null }) => {
   const [pdfZipBusy, setPdfZipBusy] = useState(false);
   const [pdfPreviewPage, setPdfPreviewPage] = useState(1);
   const [pdfPreview, setPdfPreview] = useState({ loading: false, originalUrl: null, compressedUrl: null, pageCount: 0 });
+  const [pageImgFormat, setPageImgFormat] = useState('png');
+  const [pageImgDpi, setPageImgDpi] = useState(150);
+  const [pageImgProgress, setPageImgProgress] = useState(null);
+  const [pageImgNotice, setPageImgNotice] = useState(null);
 
   // --- DATA (JSON -> CSV) MODE STATE ---
   const [jsonInput, setJsonInput] = useState(SAMPLE_JSON);
@@ -252,6 +352,15 @@ const ConvertAnything = ({ preset = null }) => {
 
   const { isPro, openPanel } = usePro();
   const fileInputRef = useRef(null);
+
+  // The extras only apply while Pro is active, so a free download is never resized or size-capped.
+  const imageExtras = useMemo(() => {
+    if (!isPro) return { resize: null, targetBytes: 0 };
+    const resize = resizeMode === 'none'
+      ? null
+      : { mode: resizeMode, long: resizeLong, width: resizeW, height: resizeH, percent: resizePct };
+    return { resize, targetBytes: targetOn ? targetKb * 1024 : 0 };
+  }, [isPro, resizeMode, resizeLong, resizeW, resizeH, resizePct, targetOn, targetKb]);
   const blobUrlsRef = useRef([]);
 
   const trackUrl = useCallback((url) => {
@@ -330,16 +439,22 @@ const ConvertAnything = ({ preset = null }) => {
     return lower.endsWith('.svg') || lower.endsWith('.svgz') || imgMeta.type === 'image/svg+xml';
   }, [imgMeta]);
 
+  // Each run gets a number; only the latest may show its result, so a slow earlier run can't overwrite a newer one.
+  const imageRunRef = useRef(0);
+
   const runImagePipeline = useCallback(
-    async ({ file, sourceUrl, meta, formatId, useCompress, presetId, qualityVal, bg, vecPreset }) => {
+    async ({ file, sourceUrl, meta, formatId, useCompress, presetId, qualityVal, bg, vecPreset, extras }) => {
       if (!sourceUrl) return;
+      const runId = ++imageRunRef.current;
       setImgProcessing(true);
       setErrorNotice(null);
 
       try {
-        const { blob: outBlob, svgText: outSvgText, ext: outExt, format, originalBytes } = await convertImage({
-          file, sourceUrl, meta, formatId, useCompress, presetId, qualityVal, bg, vecPreset
-        });
+        const { blob: outBlob, svgText: outSvgText, ext: outExt, format, originalBytes, dims, target } = await convertImageWithExtras(
+          { file, sourceUrl, meta, formatId, useCompress, presetId, qualityVal, bg, vecPreset },
+          extras
+        );
+        if (runId !== imageRunRef.current) return;
         const outUrl = trackUrl(URL.createObjectURL(outBlob));
         const outBytes = outBlob.size;
         const savedBytes = Math.max(0, originalBytes - outBytes);
@@ -354,13 +469,15 @@ const ConvertAnything = ({ preset = null }) => {
           outputBytes: outBytes,
           savedBytes,
           savedPct,
-          canVisualDiff: ['png', 'jpg', 'webp', 'avif', 'gif', 'svg'].includes(format.id)
+          canVisualDiff: ['png', 'jpg', 'webp', 'avif', 'gif', 'svg'].includes(format.id),
+          dims,
+          target
         });
         setGlobalNotice(`Converted to ${format.label} (${formatBytes(outBytes)})`);
       } catch (err) {
-        setErrorNotice(err?.message || 'Conversion failed for this image.');
+        if (runId === imageRunRef.current) setErrorNotice(err?.message || 'Conversion failed for this image.');
       } finally {
-        setImgProcessing(false);
+        if (runId === imageRunRef.current) setImgProcessing(false);
       }
     },
     [trackUrl]
@@ -378,10 +495,12 @@ const ConvertAnything = ({ preset = null }) => {
         presetId: compressPresetId,
         qualityVal: imgQuality,
         bg: bgColor,
-        vecPreset: vectorPreset
+        vecPreset: vectorPreset,
+        extras: imageExtras
       });
     }
   }, [
+    imageExtras,
     activeMode,
     imgFile,
     imgSourceUrl,
@@ -427,7 +546,7 @@ const ConvertAnything = ({ preset = null }) => {
       setBatchProgress({ done: i, total: imgBatch.length });
       const url = URL.createObjectURL(file);
       try {
-        const res = await convertImage({
+        const res = await convertImageWithExtras({
           file,
           sourceUrl: url,
           meta: { name: file.name, size: file.size, type: file.type },
@@ -437,7 +556,7 @@ const ConvertAnything = ({ preset = null }) => {
           qualityVal: imgQuality,
           bg: bgColor,
           vecPreset: vectorPreset
-        });
+        }, imageExtras);
         exts.add(res.ext);
         const base = stripFileExtension(file.name) || 'image';
         const count = seen.get(`${base}.${res.ext}`) || 0;
@@ -468,6 +587,56 @@ const ConvertAnything = ({ preset = null }) => {
       setBatchNotice({ tone: 'error', text: `ZIP export failed: ${err?.message || 'Unknown error'}` });
     } finally {
       setBatchProgress(null);
+    }
+  };
+
+  // --- PRO EXTRAS: resize, size limit, images to one PDF ---
+  const chooseResizeMode = (id) => {
+    if (id !== 'none' && !isPro) {
+      openPanel('overview', 'convert-resize');
+      return;
+    }
+    setResizeMode(id);
+  };
+
+  const toggleTarget = (on) => {
+    if (!isPro) {
+      openPanel('overview', 'convert-target');
+      return;
+    }
+    setTargetOn(on);
+  };
+
+  const pdfSourceImages = imgBatch.length > 1 ? imgBatch : imgFile ? [imgFile] : [];
+
+  const handleMakePdf = async () => {
+    if (!isPro) {
+      openPanel('overview', 'convert-pdf-merge');
+      return;
+    }
+    if (pdfMakeProgress || !pdfSourceImages.length) return;
+    setPdfMakeNotice(null);
+    try {
+      const { blob, pages, failed } = await imagesToPdf(pdfSourceImages, {
+        pageSize: pdfPageSize,
+        margin: pdfMargin,
+        onProgress: (done, total) => setPdfMakeProgress({ done, total })
+      });
+      const name = pages > 1
+        ? `rynell-images-${pages}-pages.pdf`
+        : `${stripFileExtension(pdfSourceImages[0].name) || 'image'}.pdf`;
+      triggerBlobDownload(blob, name);
+      trackToolUsed('convert-image');
+      track('Export clicked', { tool: 'convert-image', format: 'pdf' });
+      const failedNote = failed.length ? ` · couldn’t add ${failed.join(', ')}` : '';
+      setPdfMakeNotice({
+        tone: failed.length ? 'warn' : 'ok',
+        text: `PDF downloaded · ${pages} page${pages > 1 ? 's' : ''} · ${formatBytes(blob.size)}${failedNote}`
+      });
+    } catch (err) {
+      setPdfMakeNotice({ tone: 'error', text: err?.message || 'The PDF could not be made.' });
+    } finally {
+      setPdfMakeProgress(null);
     }
   };
 
@@ -653,6 +822,43 @@ const ConvertAnything = ({ preset = null }) => {
       setErrorNotice(`ZIP export failed: ${err?.message || 'Unknown error'}`);
     } finally {
       setPdfZipBusy(false);
+    }
+  };
+
+  // Pro: every page of the selected PDF (the original, not the compressed copy) as an image.
+  const handlePdfToImages = async () => {
+    if (!isPro) {
+      openPanel('overview', 'convert-pdf-images');
+      return;
+    }
+    if (!activePdf || pageImgProgress) return;
+    setPageImgNotice(null);
+    try {
+      const entries = await pdfToImages(activePdf.file, {
+        format: pageImgFormat,
+        dpi: pageImgDpi,
+        onProgress: (done, total) => setPageImgProgress({ done, total })
+      });
+      const base = stripFileExtension(activePdf.name) || 'document';
+      let size;
+      if (entries.length === 1) {
+        triggerBlobDownload(entries[0].blob, entries[0].name);
+        size = entries[0].blob.size;
+      } else {
+        const zipBlob = await createZipArchive(entries);
+        triggerBlobDownload(zipBlob, `${base}-pages-${pageImgFormat}.zip`);
+        size = zipBlob.size;
+      }
+      trackToolUsed('convert-pdf');
+      track('Export clicked', { tool: 'convert-pdf', format: `pages-${pageImgFormat}` });
+      setPageImgNotice({
+        tone: 'ok',
+        text: `${entries.length} page${entries.length > 1 ? 's' : ''} saved as ${pageImgFormat.toUpperCase()} at ${pageImgDpi} DPI · ${formatBytes(size)}`
+      });
+    } catch (err) {
+      setPageImgNotice({ tone: 'error', text: err?.message || 'The pages could not be saved as images.' });
+    } finally {
+      setPageImgProgress(null);
     }
   };
 
@@ -1018,6 +1224,80 @@ const ConvertAnything = ({ preset = null }) => {
                   )}
                 </div>
 
+                {/* Size (Pro): resize on export and a file-size limit */}
+                <div className="convert-group">
+                  <div className="convert-group-head">
+                    <span className="convert-head-with-badge">Size {!isPro && <ProBadge className="tiny" />}</span>
+                    {isPro && imgResult?.dims && <small>{imgResult.dims.w} × {imgResult.dims.h} px</small>}
+                  </div>
+                  <div className="convert-inline-pills" role="radiogroup" aria-label="Resize">
+                    {RESIZE_MODES.map((mode) => (
+                      <button
+                        key={mode.id}
+                        type="button"
+                        role="radio"
+                        aria-checked={(isPro ? resizeMode : 'none') === mode.id}
+                        className={`convert-chip ${(isPro ? resizeMode : 'none') === mode.id ? 'active' : ''}`}
+                        onClick={() => chooseResizeMode(mode.id)}
+                      >
+                        {mode.label}
+                      </button>
+                    ))}
+                  </div>
+                  {isPro && resizeMode === 'long' && (
+                    <div className="convert-size-fields">
+                      <label>Longest side <CommitNumber value={resizeLong} min={16} max={RESIZE_LIMIT} label="Longest side in pixels" onCommit={setResizeLong} /> px</label>
+                      <small>Shrinks bigger images to fit. Smaller ones keep their size.</small>
+                    </div>
+                  )}
+                  {isPro && resizeMode === 'exact' && (
+                    <div className="convert-size-fields">
+                      <label>W <CommitNumber value={resizeW} min={16} max={RESIZE_LIMIT} label="Width in pixels" onCommit={setResizeW} /></label>
+                      <span aria-hidden="true">×</span>
+                      <label>H <CommitNumber value={resizeH} min={16} max={RESIZE_LIMIT} label="Height in pixels" onCommit={setResizeH} /> px</label>
+                      <small>Fills the size and trims the edges evenly.</small>
+                    </div>
+                  )}
+                  {isPro && resizeMode === 'percent' && (
+                    <div className="convert-size-fields">
+                      <label>Scale <CommitNumber value={resizePct} min={1} max={400} label="Scale in percent" onCommit={setResizePct} /> %</label>
+                    </div>
+                  )}
+                  {isPro && resizeMode !== 'none' && !RESIZABLE_FORMATS.has(targetFormatId) && (
+                    <p className="convert-muted-note">{currentFormat.label} keeps its own size. Resizing works for PNG, JPG, WebP, AVIF, GIF, APNG and JXL.</p>
+                  )}
+
+                  <label className="convert-compress-toggle">
+                    <input
+                      type="checkbox"
+                      checked={isPro && targetOn}
+                      onChange={(e) => toggleTarget(e.target.checked)}
+                    />
+                    <div>
+                      <strong className="convert-head-with-badge">Keep under a file size {!isPro && <ProBadge className="tiny" />}</strong>
+                      <span>Finds the best quality that fits, for upload forms with a size limit. JPG and WebP.</span>
+                    </div>
+                  </label>
+                  {isPro && targetOn && (
+                    <div className="convert-size-fields">
+                      <label>Max <CommitNumber value={targetKb} min={5} max={100000} label="Maximum file size in KB" onCommit={setTargetKb} /> KB</label>
+                    </div>
+                  )}
+                  {isPro && targetOn && !TARGET_SIZE_FORMATS[targetFormatId] && (
+                    <p className="convert-muted-note">Pick JPG or WebP to use a size limit.</p>
+                  )}
+                  {isPro && targetOn && TARGET_SIZE_FORMATS[targetFormatId] && compressEnabled && (
+                    <p className="convert-muted-note">The size limit picks the quality, so the compression preset is skipped.</p>
+                  )}
+                  {isPro && imgResult?.target && (
+                    <p className={`convert-batch-notice ${imgResult.target.met ? 'ok' : 'warn'}`} role="status">
+                      {imgResult.target.met
+                        ? `${formatBytes(imgResult.outputBytes)}, under ${formatBytes(imgResult.target.targetBytes)} at quality ${imgResult.target.quality}%${imgResult.target.scaled ? `, shrunk to ${imgResult.target.width} × ${imgResult.target.height} px` : ''}.`
+                        : `Couldn’t get under ${formatBytes(imgResult.target.targetBytes)}. The smallest it got was ${formatBytes(imgResult.outputBytes)}.`}
+                    </p>
+                  )}
+                </div>
+
                 {/* Vector trace preset when SVG is selected on a raster image */}
                 {targetFormatId === 'svg' && !isSourceSvg && (
                   <div className="convert-group">
@@ -1171,6 +1451,59 @@ const ConvertAnything = ({ preset = null }) => {
                     {batchNotice && <p className={`convert-batch-notice ${batchNotice.tone}`} role="status">{batchNotice.text}</p>}
                   </div>
                 )}
+                {imgSourceUrl && (
+                  <div className="convert-batch convert-make-pdf" role="group" aria-label="Make a PDF">
+                    <div className="convert-batch-copy">
+                      <strong className="convert-head-with-badge">Make a PDF {!isPro && <ProBadge className="tiny" />}</strong>
+                      <span>
+                        {pdfSourceImages.length > 1
+                          ? `Put all ${pdfSourceImages.length} images into one PDF, one per page, in the order you added them.`
+                          : 'Put this image on a PDF page. Add several images to get one multi-page PDF.'}
+                      </span>
+                      <div className="convert-pdf-options">
+                        <div className="convert-inline-pills" role="radiogroup" aria-label="PDF page size">
+                          {PDF_PAGE_SIZES.map((size) => (
+                            <button
+                              key={size.id}
+                              type="button"
+                              role="radio"
+                              aria-checked={pdfPageSize === size.id}
+                              className={`convert-chip ${pdfPageSize === size.id ? 'active' : ''}`}
+                              onClick={() => setPdfPageSize(size.id)}
+                            >
+                              {size.label}
+                            </button>
+                          ))}
+                        </div>
+                        <div className="convert-inline-pills" role="radiogroup" aria-label="PDF margins">
+                          {PDF_MARGINS.map((m) => (
+                            <button
+                              key={m.id}
+                              type="button"
+                              role="radio"
+                              aria-checked={pdfMargin === m.id}
+                              className={`convert-chip ${pdfMargin === m.id ? 'active' : ''}`}
+                              onClick={() => setPdfMargin(m.id)}
+                            >
+                              {m.label}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      className="convert-btn secondary convert-batch-btn"
+                      onClick={handleMakePdf}
+                      disabled={Boolean(pdfMakeProgress) || !pdfSourceImages.length}
+                    >
+                      {pdfMakeProgress
+                        ? `Adding page ${pdfMakeProgress.done + 1} of ${pdfMakeProgress.total}…`
+                        : <>Make PDF ({pdfSourceImages.length} page{pdfSourceImages.length > 1 ? 's' : ''}) {!isPro && <ProBadge className="tiny" />}</>}
+                    </button>
+                    {pdfMakeNotice && <p className={`convert-batch-notice ${pdfMakeNotice.tone}`} role="status">{pdfMakeNotice.text}</p>}
+                  </div>
+                )}
                 {imgResult && <TipLine tool="convert-image" className="convert-tip-line" />}
               </div>
             </div>
@@ -1315,6 +1648,59 @@ const ConvertAnything = ({ preset = null }) => {
                       ))}
                     </ul>
                   )}
+                </div>
+
+                {/* Pages to images (Pro) */}
+                <div className="convert-group">
+                  <div className="convert-group-head">
+                    <span className="convert-head-with-badge">Pages to images {!isPro && <ProBadge className="tiny" />}</span>
+                  </div>
+                  <p className="convert-muted-note">
+                    {activePdf
+                      ? `Save every page of ${activePdf.name} as an image, in one ZIP.`
+                      : 'Save every page of a PDF as an image, in one ZIP.'}
+                  </p>
+                  <div className="convert-pill-row">
+                  <div className="convert-inline-pills" role="radiogroup" aria-label="Page image format">
+                    {['png', 'jpg'].map((fmt) => (
+                      <button
+                        key={fmt}
+                        type="button"
+                        role="radio"
+                        aria-checked={pageImgFormat === fmt}
+                        className={`convert-chip ${pageImgFormat === fmt ? 'active' : ''}`}
+                        onClick={() => setPageImgFormat(fmt)}
+                      >
+                        {fmt.toUpperCase()}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="convert-inline-pills" role="radiogroup" aria-label="Page image resolution">
+                    {PAGE_IMAGE_DPI.map((dpi) => (
+                      <button
+                        key={dpi}
+                        type="button"
+                        role="radio"
+                        aria-checked={pageImgDpi === dpi}
+                        className={`convert-chip ${pageImgDpi === dpi ? 'active' : ''}`}
+                        onClick={() => setPageImgDpi(dpi)}
+                      >
+                        {dpi} DPI
+                      </button>
+                    ))}
+                  </div>
+                  </div>
+                  <button
+                    type="button"
+                    className="convert-btn secondary convert-batch-btn convert-pages-btn"
+                    onClick={handlePdfToImages}
+                    disabled={!activePdf || Boolean(pageImgProgress)}
+                  >
+                    {pageImgProgress
+                      ? `Rendering page ${pageImgProgress.done + 1} of ${pageImgProgress.total}…`
+                      : <>Save pages as {pageImgFormat.toUpperCase()} {!isPro && <ProBadge className="tiny" />}</>}
+                  </button>
+                  {pageImgNotice && <p className={`convert-batch-notice ${pageImgNotice.tone}`} role="status">{pageImgNotice.text}</p>}
                 </div>
               </div>
 
@@ -2080,6 +2466,25 @@ const ConvertAnything = ({ preset = null }) => {
         .convert-batch-btn { display: inline-flex; align-items: center; gap: .45rem; white-space: nowrap; }
         .convert-batch-notice { grid-column: 1 / -1; margin: 0; font: 600 .8rem/1.45 var(--font-body); color: var(--cv-text); }
         .convert-batch-notice.ok { color: var(--cv-green); }
+        .convert-batch-notice.warn { color: var(--primary-orange); }
+        .convert-batch-notice.error { color: #ff6b6b; }
+        .convert-head-with-badge { display: inline-flex; align-items: center; gap: .45rem; }
+        .convert-size-fields { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; font: 600 .8rem var(--font-body); }
+        .convert-size-fields label { display: inline-flex; align-items: center; gap: .4rem; }
+        .convert-size-fields small { flex-basis: 100%; font: .74rem var(--font-body); color: var(--cv-muted); }
+        .convert-number {
+          width: 6.5ch;
+          box-sizing: content-box;
+          padding: .35rem .5rem;
+          border: 1px solid var(--cv-border);
+          background: var(--cv-surface-soft);
+          color: var(--cv-text);
+          font: 600 .85rem var(--font-body);
+        }
+        .convert-number:focus-visible { outline: 2px solid var(--primary-orange); outline-offset: 1px; }
+        .convert-pdf-options { display: flex; flex-direction: column; gap: .4rem; margin-top: .6rem; }
+        .convert-pill-row { display: flex; flex-wrap: wrap; gap: .4rem 1rem; }
+        .convert-pages-btn { align-self: flex-start; }
 
         @media (max-width: 980px) {
           .convert-panel-grid { grid-template-columns: 1fr; }

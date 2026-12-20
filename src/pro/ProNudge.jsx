@@ -16,7 +16,7 @@ const NUDGES = {
   },
   convert: {
     title: `${NUDGE_AFTER} files done`,
-    text: 'Pro converts a whole folder of images at once, in one ZIP. Single images and PDF batches stay free.',
+    text: 'Pro adds batch conversion, resizing, a file-size limit, images to one PDF and PDF pages to images. Single images and PDF compression stay free.',
     feature: 'convert-batch'
   },
   vector: {

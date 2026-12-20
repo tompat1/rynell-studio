@@ -12,6 +12,10 @@ export const PRO_FEATURES = [
   { id: 'gif-video', tool: 'GIF Maker', title: 'Video export', text: 'Save your animation as an MP4 or WebM video (whichever your browser records), for places that take video but not GIFs.' },
   { id: 'gif-captions', tool: 'GIF Maker', title: 'Captions', text: 'Put a line of text over every frame, at the top or bottom, in one of five bold fonts.' },
   { id: 'convert-batch', tool: 'Convert', title: 'Batch image conversion', text: 'Drop many images at once and convert them all with the same format and compression settings, downloaded as one ZIP.' },
+  { id: 'convert-resize', tool: 'Convert', title: 'Resize on export', text: 'Set the longest side, an exact width and height, or a percentage, for one image or a whole batch.' },
+  { id: 'convert-target', tool: 'Convert', title: 'Target file size', text: 'Say “under 500 KB” and Convert finds the best JPG or WebP quality that fits, for upload forms with size limits.' },
+  { id: 'convert-pdf-merge', tool: 'Convert', title: 'Images to one PDF', text: 'Put photos or scans into one multi-page PDF, on A4, Letter or pages sized to each image.' },
+  { id: 'convert-pdf-images', tool: 'Convert', title: 'PDF to images', text: 'Save every page of a PDF as a PNG or JPG at 72, 150 or 300 DPI, in one ZIP.' },
   { id: 'vector-batch', tool: 'Vector', title: 'Batch tracing', text: 'Drop many images at once and trace them all with the same engine, style and settings, downloaded as one ZIP of SVGs.' },
   { id: 'vector-layers', tool: 'Vector', title: 'Colour layers', text: 'Download each colour as its own SVG, lined up on the same canvas, in one ZIP. Made for screen printing and vinyl or laser cutters.' },
   { id: 'vector-png', tool: 'Vector', title: 'Large PNG export', text: 'Save the vector as a PNG 4096 or 8192 pixels wide, for print. The 2048 px PNG stays free.' }
