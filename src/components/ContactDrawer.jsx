@@ -60,7 +60,7 @@ const ContactDrawer = ({ isOpen, setIsOpen }) => {
         onClick={handleClose}
       ></div>
 
-      <div className={`cart-drawer ${isOpen ? 'open' : ''}`}>
+      <div className={`cart-drawer ${isOpen ? 'open' : ''}`} role="dialog" aria-label="Let's talk" aria-hidden={!isOpen} inert={!isOpen}>
         <div className="cart-header">
           <h2>LET'S TALK</h2>
           <button className="cart-close" onClick={handleClose} aria-label="Close contact form">

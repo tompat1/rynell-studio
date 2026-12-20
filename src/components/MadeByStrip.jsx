@@ -121,7 +121,7 @@ const MadeByStrip = ({ onContactClick }) => {
           min-height: 46px;
           padding: 0.7rem 1.35rem;
           font-family: var(--font-body);
-          font-size: 0.92rem;
+          font-size: var(--text-action);
           font-weight: 700;
           text-decoration: none;
           cursor: pointer;

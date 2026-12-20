@@ -103,7 +103,7 @@ const Footer = ({ onContactClick }) => {
           cursor: pointer;
         }
         .footer-restore-pro:hover { color: var(--primary-orange); }
-        .footer-legal { display: flex; flex-wrap: wrap; gap: 0.3rem 1.1rem; font-size: 0.85rem; }
+        .footer-legal { display: flex; flex-wrap: wrap; gap: 0.3rem 1.1rem; font-size: var(--text-meta); }
         .footer-legal a { color: var(--text-secondary); text-decoration: none; }
         .footer-legal a:hover { color: var(--primary-orange); }
         .global-footer {
@@ -186,13 +186,15 @@ const Footer = ({ onContactClick }) => {
           padding: 0;
           display: flex;
           flex-wrap: wrap;
-          gap: 0.35rem 1rem;
+          gap: 0.15rem 1rem;
         }
         .footer-group-list a {
+          display: inline-block;
+          padding-block: 0.1rem;
           color: var(--text-secondary);
           text-decoration: none;
           font-family: var(--font-body);
-          font-size: 0.84rem;
+          font-size: var(--text-meta);
         }
         .footer-group-list a:hover {
           color: var(--primary-orange);
@@ -215,14 +217,14 @@ const Footer = ({ onContactClick }) => {
           margin: 0;
           color: var(--text-secondary);
           font-family: var(--font-body);
-          font-size: 0.82rem;
+          font-size: var(--text-meta);
           line-height: 1.5;
         }
         .footer-copy {
           margin: 0;
           color: var(--text-secondary);
           font-family: var(--font-body);
-          font-size: 0.82rem;
+          font-size: var(--text-meta);
           white-space: nowrap;
         }
       `}</style>

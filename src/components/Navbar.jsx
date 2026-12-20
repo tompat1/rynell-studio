@@ -425,10 +425,25 @@ const Navbar = ({ cartCount, onCartClick, onSearchClick, onAccountClick, onConta
           align-items: center;
           justify-content: center;
           padding: 0;
+          position: relative;
+        }
+
+        /* 44px touch target around the 22px icon; the 24px gap between icons keeps them apart. */
+        .icon-btn::before {
+          content: '';
+          position: absolute;
+          inset: -11px;
+        }
+
+        .icon-btn svg {
+          transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
         }
 
         .icon-btn:hover {
           color: #0078FF;
+        }
+
+        .icon-btn:hover svg {
           transform: translateY(-2px);
         }
 
@@ -489,6 +504,13 @@ const Navbar = ({ cartCount, onCartClick, onSearchClick, onAccountClick, onConta
           color: #FFF;
           cursor: pointer;
           padding: 0;
+          position: relative;
+        }
+
+        .mobile-menu-toggle::before {
+          content: '';
+          position: absolute;
+          inset: -8px;
         }
 
         /* Mobile Overlay Styles */

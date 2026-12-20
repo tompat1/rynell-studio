@@ -191,7 +191,7 @@ function App({ path = '/' }) {
         title="Back to top"
         aria-label="Back to top"
       >
-        <span>↑</span>
+        <i className="ph-bold ph-arrow-up" aria-hidden="true" />
       </button>
 
       <Navbar 

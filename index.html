@@ -6,6 +6,32 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <!--app-head-->
     <title>Rynell Studio</title>
+    <!-- Hero strike: start the entrance when the hero art has loaded (not when styles apply),
+         and run it once, so a theme switch never replays it. Before load there are no pixels,
+         so holding the art in its start state hides nothing. Any failure ends in the plain image. -->
+    <script>
+      (function () {
+        var root = document.documentElement;
+        root.classList.add('hero-strike-wait');
+        function done() { root.classList.remove('hero-strike-wait', 'hero-strike-go'); root.classList.add('hero-strike-done'); }
+        function isArt(t) { return t && t.classList && t.classList.contains('hero-bg-img') && t.classList.contains('img-dark'); }
+        document.addEventListener('load', function (e) {
+          if (!isArt(e.target) || !root.classList.contains('hero-strike-wait')) return;
+          var img = e.target;
+          // Start once the pixels are decoded, so the first frame of the strike is painted.
+          (img.decode ? img.decode() : Promise.resolve()).catch(function () {}).then(function () {
+            if (!root.classList.contains('hero-strike-wait')) return;
+            root.classList.remove('hero-strike-wait'); root.classList.add('hero-strike-go');
+          });
+        }, true);
+        document.addEventListener('error', function (e) { if (isArt(e.target)) done(); }, true);
+        document.addEventListener('animationend', function (e) {
+          if (isArt(e.target) && /^hero-(strike-flash|fade)$/.test(e.animationName)) done();
+        }, true);
+        // Image never arrived: show it plain. Never cuts short a strike that has started.
+        setTimeout(function () { if (root.classList.contains('hero-strike-wait')) done(); }, 4000);
+      })();
+    </script>
     <link rel="preload" href="/fonts/brand/bebas-neue-400-latin.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="/fonts/brand.css" />
     <!-- Icon font is only used inside the tools (below the fold): load it without blocking render. -->

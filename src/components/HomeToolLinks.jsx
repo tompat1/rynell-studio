@@ -26,7 +26,7 @@ const HomeToolLinks = ({ label, links }) => {
           flex-wrap: wrap;
           gap: 0.45rem 0.85rem;
           font-family: var(--font-body);
-          font-size: 0.86rem;
+          font-size: var(--text-meta);
         }
         .home-tool-links-label {
           color: var(--text-secondary);
