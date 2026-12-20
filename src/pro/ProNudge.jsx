@@ -21,7 +21,7 @@ const NUDGES = {
   },
   vector: {
     title: `${NUDGE_AFTER} vectors made`,
-    text: 'Pro adds batch tracing, colour layers for print and cutting, and PNGs up to 8192 px. Tracing and SVG downloads stay free.',
+    text: 'Pro adds batch tracing, colour layers and outline mode for print and cutting, smaller SVG files, and PNGs up to 8192 px. Tracing and SVG downloads stay free.',
     feature: 'vector-batch'
   }
 };

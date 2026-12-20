@@ -59,6 +59,8 @@ What's left after trim-3. Everything here needs your accounts or your decisions.
   - Batch tracing: many images traced with the same settings, one ZIP of SVGs
   - Colour layers: each colour as its own aligned SVG, for screen printing and vinyl or laser cutters
   - Large PNG export at 4096 or 8192 px, for print
+  - Outline mode: strokes only, with a line width, for cutters, plotters and line art
+  - Smaller SVG: rounded numbers, merged same-colour shapes and less markup, with the bytes saved shown
 
   **How it works**
   After checkout you get a license key by email. Paste it into "I have a key" on studio.rynell.org and Pro unlocks in that browser. One key works on up to 3 browsers. Your files never leave your device. The only thing Pro sends is the key, to check it.

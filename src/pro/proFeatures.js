@@ -22,7 +22,9 @@ export const PRO_FEATURES = [
   { id: 'convert-pdf-images', tool: 'Convert', title: 'PDF to images', text: 'Save every page of a PDF as a PNG or JPG at 72, 150 or 300 DPI, in one ZIP.' },
   { id: 'vector-batch', tool: 'Vector', title: 'Batch tracing', text: 'Drop many images at once and trace them all with the same engine, style and settings, downloaded as one ZIP of SVGs.' },
   { id: 'vector-layers', tool: 'Vector', title: 'Colour layers', text: 'Download each colour as its own SVG, lined up on the same canvas, in one ZIP. Made for screen printing and vinyl or laser cutters.' },
-  { id: 'vector-png', tool: 'Vector', title: 'Large PNG export', text: 'Save the vector as a PNG 4096 or 8192 pixels wide, for print. The 2048 px PNG stays free.' }
+  { id: 'vector-png', tool: 'Vector', title: 'Large PNG export', text: 'Save the vector as a PNG 4096 or 8192 pixels wide, for print. The 2048 px PNG stays free.' },
+  { id: 'vector-outline', tool: 'Vector', title: 'Outline mode', text: 'Turn the filled trace into strokes only, with a line width and your colours or plain black. For cutters, plotters and line art.' },
+  { id: 'vector-smaller', tool: 'Vector', title: 'Smaller SVG', text: 'Round the numbers, merge same-colour shapes and drop extra markup, with a decimals slider and the bytes saved shown.' }
 ];
 
 /**

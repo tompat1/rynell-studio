@@ -7,6 +7,7 @@ import { track, trackToolUsed } from '../utils/analytics';
 import TipLine from './TipLine';
 import { usePro } from '../pro/ProContext';
 import ProBadge from '../pro/ProBadge';
+import { OUTLINE_COLOURS, OUTLINE_WIDTH, PRECISION, optimizeSvg, outlineSvg } from '../pro/svgExtras';
 import sampleLogoUrl from '../assets/lightning_bolt_sticker_vector.svg';
 import samplePhotoUrl from '../assets/studio_portrait.jpg';
 
@@ -227,6 +228,12 @@ const VectorTool = ({ initialStyle = 'flat' }) => {
   const [batch, setBatch] = useState([]);
   const [batchProgress, setBatchProgress] = useState(null); // { done, total }
   const [batchNotice, setBatchNotice] = useState(null); // { tone, text }
+  // Finish (Pro): applied on top of the trace and its edits, for the preview and every download.
+  const [outline, setOutline] = useState(false);
+  const [outlineWidth, setOutlineWidth] = useState(OUTLINE_WIDTH.initial);
+  const [outlineColour, setOutlineColour] = useState('layers');
+  const [smaller, setSmaller] = useState(false);
+  const [precision, setPrecision] = useState(PRECISION.initial);
   const { isPro, openPanel } = usePro();
 
   const fileInputRef = useRef(null);
@@ -238,10 +245,26 @@ const VectorTool = ({ initialStyle = 'flat' }) => {
   const current = results[engine];
   const busy = Boolean(source) && !(current && current.source === source && current.style === style && current.cfg === cfg);
   const svg = current?.svg || '';
-  const svgBytes = useMemo(() => (svg ? byteLength(svg) : 0), [svg]);
-  const pathCount = useMemo(() => (svg.match(/<path\b/g) || []).length, [svg]);
   const palette = useMemo(() => (svg ? readPalette(svg) : []), [svg]);
-  const previewUrl = useMemo(() => (svg ? svgDataUrl(svg) : null), [svg]);
+  const outlineOn = isPro && outline;
+  const smallerOn = isPro && smaller;
+  const finishOn = outlineOn || smallerOn;
+  const finish = useCallback((text) => {
+    let out = text;
+    if (outlineOn) out = outlineSvg(out, { width: outlineWidth, colour: outlineColour });
+    if (smallerOn) out = optimizeSvg(out, { decimals: precision });
+    return out;
+  }, [outlineOn, outlineWidth, outlineColour, smallerOn, precision]);
+  // What the preview shows and every export writes. The code view edits `svg` underneath it.
+  const outSvg = useMemo(() => (svg && finishOn ? finish(svg) : svg), [svg, finishOn, finish]);
+  const svgBytes = useMemo(() => (outSvg ? byteLength(outSvg) : 0), [outSvg]);
+  const smallerSaved = useMemo(() => {
+    if (!smallerOn || !svg) return null;
+    const before = byteLength(outlineOn ? outlineSvg(svg, { width: outlineWidth, colour: outlineColour }) : svg);
+    return { before, saved: Math.max(0, before - svgBytes) };
+  }, [smallerOn, outlineOn, svg, outlineWidth, outlineColour, svgBytes]);
+  const pathCount = useMemo(() => (outSvg.match(/<path\b/g) || []).length, [outSvg]);
+  const previewUrl = useMemo(() => (outSvg ? svgDataUrl(outSvg) : null), [outSvg]);
   const isEdited = Boolean(current?.traced && current.svg !== current.traced);
 
   const loadFile = useCallback(async (file) => {
@@ -402,11 +425,11 @@ const VectorTool = ({ initialStyle = 'flat' }) => {
   };
 
   const downloadSvg = () => {
-    if (!svg) return;
-    const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
+    if (!outSvg) return;
+    const url = URL.createObjectURL(new Blob([outSvg], { type: 'image/svg+xml' }));
     triggerDownload(url, `${stripExtension(source?.name)}.svg`);
     trackToolUsed('vector');
-    track('Export clicked', { tool: 'vector', format: 'svg' });
+    track('Export clicked', { tool: 'vector', format: 'svg', outline: outlineOn, smaller: smallerOn });
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
@@ -456,10 +479,10 @@ const VectorTool = ({ initialStyle = 'flat' }) => {
       const base = stripExtension(source?.name);
       const layers = splitColourLayers(svg, palette);
       const entries = [
-        { name: `${base}-all-colours.svg`, blob: new Blob([svg], { type: 'image/svg+xml' }) },
+        { name: `${base}-all-colours.svg`, blob: new Blob([outSvg], { type: 'image/svg+xml' }) },
         ...layers.map((l, i) => ({
           name: `${base}-layer-${String(i + 1).padStart(2, '0')}-${l.hex.slice(1)}.svg`,
-          blob: new Blob([l.svg], { type: 'image/svg+xml' })
+          blob: new Blob([finish(l.svg)], { type: 'image/svg+xml' })
         }))
       ];
       const createZipArchive = await loadZip();
@@ -497,7 +520,7 @@ const VectorTool = ({ initialStyle = 'flat' }) => {
         try {
           if (file.size > MAX_FILE_BYTES) throw new Error('too large');
           const dataUrl = isSvgFile(file) ? await rasterizeSvg(file) : await readAsDataUrl(file);
-          const out = await runEngine(engine, dataUrl, style, cfg);
+          const out = finish(await runEngine(engine, dataUrl, style, cfg));
           entries.push({ name: uniqueName(seen, stripExtension(file.name), 'svg'), blob: new Blob([out], { type: 'image/svg+xml' }) });
         } catch {
           failed.push(file.name);
@@ -525,10 +548,26 @@ const VectorTool = ({ initialStyle = 'flat' }) => {
     }
   };
 
+  const toggleOutline = () => {
+    if (!isPro) {
+      openPanel('overview', 'vector-outline');
+      return;
+    }
+    setOutline((v) => !v);
+  };
+
+  const toggleSmaller = () => {
+    if (!isPro) {
+      openPanel('overview', 'vector-smaller');
+      return;
+    }
+    setSmaller((v) => !v);
+  };
+
   const copySvg = async () => {
-    if (!svg) return;
+    if (!outSvg) return;
     try {
-      await navigator.clipboard.writeText(svg);
+      await navigator.clipboard.writeText(outSvg);
       setCopied(true);
       window.setTimeout(() => setCopied(false), 1800);
     } catch {
@@ -821,6 +860,56 @@ const VectorTool = ({ initialStyle = 'flat' }) => {
                   {palette.length > 32 && <p className="vt-note">Showing the first 32 colours.</p>}
                 </div>
               )}
+
+              {svg && (
+                <div className="vt-group">
+                  <div className="vt-group-head">
+                    <span>Finish</span>
+                  </div>
+                  <label className="vt-check">
+                    <input type="checkbox" checked={outlineOn} onChange={toggleOutline} />
+                    <span>Outline mode {!isPro && <ProBadge className="tiny" />}</span>
+                  </label>
+                  {outlineOn ? (
+                    <div className="vt-finish-opts">
+                      <label className="vt-range">
+                        <span>Line width <b>{outlineWidth}</b></span>
+                        <input type="range" min={OUTLINE_WIDTH.min} max={OUTLINE_WIDTH.max} step={OUTLINE_WIDTH.step} value={outlineWidth} onChange={(e) => setOutlineWidth(Number(e.target.value))} />
+                        <small className="vt-range-ends"><span>Hairline</span><span>Bold</span></small>
+                      </label>
+                      <div className="vt-inline-pills" role="group" aria-label="Line colour">
+                        {OUTLINE_COLOURS.map((c) => (
+                          <button key={c.id} type="button" className={`vt-chip ${outlineColour === c.id ? 'active' : ''}`} aria-pressed={outlineColour === c.id} onClick={() => setOutlineColour(c.id)}>
+                            {c.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  ) : (
+                    <p className="vt-note">Strokes only, no fills. For cutters, plotters and line art.</p>
+                  )}
+                  <label className="vt-check">
+                    <input type="checkbox" checked={smallerOn} onChange={toggleSmaller} />
+                    <span>Smaller SVG {!isPro && <ProBadge className="tiny" />}</span>
+                  </label>
+                  {smallerOn ? (
+                    <div className="vt-finish-opts">
+                      <label className="vt-range">
+                        <span>Decimals <b>{precision}</b></span>
+                        <input type="range" min={PRECISION.min} max={PRECISION.max} step={1} value={precision} onChange={(e) => setPrecision(Number(e.target.value))} />
+                        <small className="vt-range-ends"><span>Smallest</span><span>Finest</span></small>
+                      </label>
+                      {smallerSaved && (
+                        <p className="vt-note" role="status">
+                          {formatBytes(smallerSaved.before)} → {formatBytes(svgBytes)}, {smallerSaved.before ? Math.round((smallerSaved.saved / smallerSaved.before) * 100) : 0}% smaller.
+                        </p>
+                      )}
+                    </div>
+                  ) : (
+                    <p className="vt-note">Rounds the numbers, merges same-colour shapes and drops extra markup.</p>
+                  )}
+                </div>
+              )}
             </div>
 
             <div className="vt-preview">
@@ -941,7 +1030,7 @@ const VectorTool = ({ initialStyle = 'flat' }) => {
               </div>
 
               {view === 'code' && svg && (
-                <p className="vt-note">Edit the markup and every view updates. {isEdited && <button type="button" className="vt-link" onClick={restoreTrace}>Restore trace</button>}</p>
+                <p className="vt-note">Edit the markup and every view updates.{finishOn && ' This is the trace before Finish: outline and size savings apply to the preview and every download.'} {isEdited && <button type="button" className="vt-link" onClick={restoreTrace}>Restore trace</button>}</p>
               )}
 
               <div className="vt-actions">
@@ -952,7 +1041,7 @@ const VectorTool = ({ initialStyle = 'flat' }) => {
                   Download PNG · {isPro ? pngSize : PNG_EXPORT_SIZE} px
                 </button>
                 <button type="button" className="vt-btn primary" onClick={downloadSvg} disabled={!svg || busy}>
-                  {svg ? `Download .SVG (${formatBytes(svgBytes)})` : 'Download SVG'}
+                  {outSvg ? `Download .SVG (${formatBytes(svgBytes)})` : 'Download SVG'}
                 </button>
               </div>
               {svg && (
@@ -1241,6 +1330,8 @@ const VectorTool = ({ initialStyle = 'flat' }) => {
         .vt-range-ends { display: flex; justify-content: space-between; font: .7rem var(--font-body); color: var(--vt-muted); }
         .vt-check { display: inline-flex; align-items: center; gap: .5rem; font: 600 .8rem var(--font-body); cursor: pointer; }
         .vt-check input { accent-color: var(--primary-orange); width: 16px; height: 16px; }
+        .vt-check span { display: inline-flex; align-items: center; gap: .4rem; }
+        .vt-finish-opts { display: flex; flex-direction: column; gap: .75rem; padding: 0 0 .25rem 1.5rem; }
 
         .vt-palette { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .35rem; max-height: 300px; overflow-y: auto; }
         .vt-swatch-row {
