@@ -14,6 +14,11 @@
  * token. Sandbox and live are separate Polar environments with their own IDs: going live means
  * changing POLAR_API_BASE (or removing it), the two IDs and PRO_CHECKOUT_URL. No code change.
  *
+ * Owner key: PRO_OWNER_KEY (a secret, set only in Cloudflare) unlocks Pro on any number of
+ * devices without asking Polar, for testing. It never appears in the site's code. Change or
+ * delete the variable and the old key stops working at each device's next daily check.
+ * It must be at least 24 characters, so a weak value can't be guessed.
+ *
  * `reason` lets the client tell a definitive "no" (invalid, limit, not-configured) from a
  * temporary failure (`unavailable`), which must never lock out a paying user.
  */
@@ -64,16 +69,30 @@ const NO_LONGER_ACTIVE = {
   message: 'This key is no longer active, for example after a refund. Contact us if that’s unexpected.'
 };
 
+const OWNER_KEY_MIN_LENGTH = 24;
+
+// Constant-time comparison, so response timing gives nothing away about the owner key.
+const isOwnerKey = async (env, key) => {
+  const owner = String(env.PRO_OWNER_KEY || '').trim();
+  if (owner.length < OWNER_KEY_MIN_LENGTH || !key) return false;
+  const enc = new TextEncoder();
+  const [a, b] = await Promise.all([
+    crypto.subtle.digest('SHA-256', enc.encode(owner)),
+    crypto.subtle.digest('SHA-256', enc.encode(key))
+  ]);
+  const x = new Uint8Array(a);
+  const y = new Uint8Array(b);
+  let diff = 0;
+  for (let i = 0; i < x.length; i += 1) diff |= x[i] ^ y[i];
+  return diff === 0;
+};
+
 const UNAVAILABLE = { valid: false, reason: 'unavailable', message: 'The license server is not reachable. Try again in a minute.' };
 
 export async function onRequestPost({ request, env }) {
   const origin = request.headers.get('Origin');
   if (origin && new URL(origin).host !== new URL(request.url).host) {
     return json(403, { valid: false, reason: 'forbidden', message: 'Not allowed.' });
-  }
-
-  if (!env.POLAR_ORGANIZATION_ID || !env.POLAR_BENEFIT_ID) {
-    return json(503, { valid: false, reason: 'not-configured', message: 'Pro checkout is not live yet.' });
   }
 
   const body = await request.json().catch(() => null);
@@ -83,6 +102,17 @@ export async function onRequestPost({ request, env }) {
 
   if (!['activate', 'validate', 'deactivate'].includes(action)) {
     return json(400, { valid: false, reason: 'bad-request', message: 'Unknown action.' });
+  }
+
+  // The owner key works on any number of devices and never reaches Polar.
+  if (await isOwnerKey(env, key)) {
+    if (action === 'activate') return json(200, { valid: true, instanceId: `owner-${crypto.randomUUID()}` });
+    if (action === 'validate') return json(200, { valid: true });
+    return json(200, { valid: false, deactivated: true });
+  }
+
+  if (!env.POLAR_ORGANIZATION_ID || !env.POLAR_BENEFIT_ID) {
+    return json(503, { valid: false, reason: 'not-configured', message: 'Pro checkout is not live yet.' });
   }
   if (!KEY_PATTERN.test(key)) {
     return json(200, { valid: false, reason: 'invalid', message: 'That doesn’t look like a license key. Copy it from your receipt email.' });

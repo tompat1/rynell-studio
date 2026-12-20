@@ -23,6 +23,12 @@ What's left after trim-3. Everything here needs your accounts or your decisions.
 
   Then go live: set the live `POLAR_ORGANIZATION_ID`, `POLAR_BENEFIT_ID` and `PRO_CHECKOUT_URL`, and remove `POLAR_API_BASE`. No code change is needed.
 - [x] **5. Payouts.** (done 2026-12-19: Revolut Pro EUR account via Stripe) Polar pays out (manually, when you request it) through a Stripe account linked to your bank, not to a card. Connect the bank account you want, e.g. Revolut. Check in Stripe's setup that it accepts that account (country and currency, SEK or EUR).
+- [ ] **4a. Your own owner key, to test Pro** (added 2026-12-20). A key only you know that unlocks Pro on all your devices, without Polar. It lives only in Cloudflare, never in the site's code.
+  1. Make one in Terminal: `echo RS-OWNER-$(openssl rand -hex 24)`. Keep it in your password manager.
+  2. Cloudflare Pages → Settings → Environment variables → Production → add `PRO_OWNER_KEY` with that value, and press **Encrypt**. It works only from 24 characters up.
+  3. Redeploy (or wait for the next push), then paste the key into "I have a key" on any browser.
+  4. To revoke it, change or delete the variable: devices drop Pro at their next daily check.
+  5. Once, also buy Pro for €0 with a one-use 100% discount code in Polar, to see what a buyer sees.
 - [ ] **5a. Update the Pro description in Polar** (added 2026-12-20). Pro now has extras in all four tools, so the live product "Rynell Studio Pro" should list them. Paste this into the product's description (Polar takes Markdown). It matches the feature list in `src/pro/proFeatures.js`, so if Pro changes, update both. Check that "up to 3 browsers" still matches the License Keys activation limit.
 
   Short version, where Polar asks for one: "One-time unlock: extra features in Profile Pic, GIF Maker, Convert and Vector. No subscription, no account."
