@@ -19,8 +19,10 @@ export const hexToRgba = (hex, alpha = 1) => {
   return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 };
 
-/** The badge type used before Pass 3. Pro fonts swap in their own spec. */
-export const DEFAULT_BADGE_FONT = (px) => `800 ${px}px Poppins, Arial, sans-serif`;
+/** The free "Studio" badge type: Inter ExtraBold, the site's self-hosted body face (variable,
+    so 800 is a real weight). ensureBadgeFont loads it before any canvas draw. Pro fonts swap in
+    their own spec. */
+export const DEFAULT_BADGE_FONT = (px) => `800 ${px}px Inter, Arial, sans-serif`;
 
 export const drawCurvedText = (context, text, options) => {
   const {

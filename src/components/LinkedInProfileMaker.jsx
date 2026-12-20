@@ -2767,7 +2767,7 @@ const LinkedInProfileMaker = ({ initialPreset = null }) => {
         .profile-maker-title::first-line { color: var(--primary-orange); }
         .profile-maker-subtitle { max-width: 780px; color: var(--text-secondary); font-size: 1rem; }
         .profile-local-stamp { padding: 1rem 1.15rem .85rem; border: 3px solid var(--primary-orange); color: var(--primary-orange); box-shadow: 6px 6px 0 var(--secondary-blue); font: 2rem/.8 var(--font-heading); letter-spacing: 1px; text-align: center; transform: rotate(4deg); }
-        /* Type roles for the editor (Bebas caps for labels and controls, Poppins for help text). 14px floor except the PRO tag. */
+        /* Type roles for the editor (Bebas caps for labels and controls, Inter for help text). 14px floor except the PRO tag. */
         .profile-maker-section { --pp-type-label: .875rem; --pp-type-control: 1rem; --pp-type-help: .9375rem; --pp-type-tag: .75rem; }
         .profile-workbench { border: 3px solid var(--studio-text); background: var(--studio-surface); color: var(--studio-text); box-shadow: 12px 12px 0 var(--primary-orange); }
         .profile-workbench-bar, .profile-panel-heading, .profile-export-bar { display: flex; align-items: center; gap: .7rem; font: var(--pp-type-label)/1 var(--font-heading); letter-spacing: .06em; }

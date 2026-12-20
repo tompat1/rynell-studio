@@ -33,10 +33,18 @@ const fontLoads = new Map();
 
 /** Loads a Pro badge font on first use (nothing is downloaded for people who never pick one). */
 export const ensureBadgeFont = (fontId) => {
+  if (typeof document === 'undefined') return Promise.resolve();
   const font = BADGE_FONTS.find((f) => f.id === fontId);
-  if (!font || !font.family || typeof document === 'undefined' || typeof FontFace === 'undefined') {
-    return Promise.resolve();
+  if (!font || !font.family) {
+    // Free font: Inter is declared in brand.css, but a canvas doesn't trigger a web-font load,
+    // so request weight 800 in both subsets (latin + latin-ext, e.g. "ł") before drawing.
+    if (!document.fonts?.load) return Promise.resolve();
+    if (!fontLoads.has('default')) {
+      fontLoads.set('default', document.fonts.load('800 32px Inter', 'Aa\u0100').then(() => {}).catch(() => {}));
+    }
+    return fontLoads.get('default');
   }
+  if (typeof FontFace === 'undefined') return Promise.resolve();
   if (!fontLoads.has(font.id)) {
     const face = new FontFace(font.family, `url(${font.file}) format("woff2")`, { display: 'swap' });
     fontLoads.set(
