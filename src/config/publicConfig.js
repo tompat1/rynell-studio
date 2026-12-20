@@ -18,7 +18,8 @@ export const PUBLIC_CONFIG_KEYS = [
   'ANALYTICS_PROVIDER',
   'ANALYTICS_ID',
   'GOOGLE_SITE_VERIFICATION',
-  'BING_SITE_VERIFICATION'
+  'BING_SITE_VERIFICATION',
+  'LINKEDIN_URL'
 ];
 
 export const PUBLIC_CONFIG_DEFAULTS = {
@@ -34,7 +35,8 @@ export const PUBLIC_CONFIG_DEFAULTS = {
   ANALYTICS_PROVIDER: '', // 'plausible' | 'umami' | 'cloudflare'
   ANALYTICS_ID: '', // Plausible domain, Umami website ID or Cloudflare beacon token
   GOOGLE_SITE_VERIFICATION: '', // content of the google-site-verification meta tag
-  BING_SITE_VERIFICATION: '' // content of the msvalidate.01 meta tag
+  BING_SITE_VERIFICATION: '', // content of the msvalidate.01 meta tag
+  LINKEDIN_URL: '' // Thomas's LinkedIn profile URL, for the Person sameAs in the JSON-LD; left out while empty
 };
 
 /** Resolve the public config from an env object (process.env or Vite's loadEnv result). */

@@ -4,7 +4,7 @@
 
 // Breadcrumb section per tool (see breadcrumbs.js); a page can override it.
 const SECTION_BY_TOOL = { profile: 'profile', convert: 'convert', vector: 'vector', gif: 'gif' };
-const page = (p) => ({ kind: 'tool', priority: 0.8, category: 'MultimediaApplication', section: SECTION_BY_TOOL[p.tool], ...p });
+const page = (p) => ({ kind: 'tool', priority: 0.8, section: SECTION_BY_TOOL[p.tool], ...p });
 
 export const TOOL_PAGES = [
   // ---------- Profile Pic ----------
@@ -390,7 +390,6 @@ export const TOOL_PAGES = [
     tool: 'convert',
     toolProps: { preset: { mode: 'data' } },
     group: 'Convert',
-    category: 'DeveloperApplication',
     title: 'JSON to CSV converter · Flattens nested data, free',
     description:
       'Paste or drop JSON and get a CSV you can open in Excel or Google Sheets. Nested objects become columns; pick comma, semicolon, tab or pipe.',
