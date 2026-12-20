@@ -114,7 +114,7 @@ const ProDialog = () => {
                 </p>
               )}
               <p className="pro-lead">
-                A one-time payment of <strong>{proPriceLabel()}</strong> unlocks these extras in Profile Pic, GIF Maker and Convert. No subscription, no account.
+                A one-time payment of <strong>{proPriceLabel()}</strong> unlocks these extras across the tools. No subscription, no account.
               </p>
               <ProFeatureGroups />
               <p className="pro-free-note">{PRO_FREE_PROMISE}</p>

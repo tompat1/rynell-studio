@@ -5,6 +5,8 @@ import { scoreSvg } from '../utils/scoreSvg';
 import BeforeAfterSlider from './BeforeAfterSlider';
 import { track, trackToolUsed } from '../utils/analytics';
 import TipLine from './TipLine';
+import { usePro } from '../pro/ProContext';
+import ProBadge from '../pro/ProBadge';
 import sampleLogoUrl from '../assets/lightning_bolt_sticker_vector.svg';
 import samplePhotoUrl from '../assets/studio_portrait.jpg';
 
@@ -15,7 +17,13 @@ import samplePhotoUrl from '../assets/studio_portrait.jpg';
 
 const MAX_FILE_BYTES = 25 * 1024 * 1024;
 const SVG_RASTER_SIZE = 1024; // long side when an SVG is dropped in and has to be traced again
-const PNG_EXPORT_SIZE = 2048;
+const PNG_EXPORT_SIZE = 2048; // free
+// PNG long side. The larger sizes are Pro; very large canvases can fail on phones, which is reported.
+const PNG_SIZES = [
+  { px: 2048, pro: false },
+  { px: 4096, pro: true },
+  { px: 8192, pro: true }
+];
 const ZOOM_MIN = 0.5;
 const ZOOM_MAX = 4;
 
@@ -159,6 +167,31 @@ const runEngine = async (engine, dataUrl, style, cfg) => {
   return res.svgString;
 };
 
+// One SVG per colour layer, all on the original canvas (same viewBox), in palette order.
+const splitColourLayers = (svg, palette) => {
+  const doc = new DOMParser().parseFromString(svg, 'image/svg+xml');
+  if (doc.querySelector('parsererror') || doc.documentElement.nodeName !== 'svg') {
+    throw new Error('This SVG code does not parse, so it cannot be split. Restore the trace or fix the code.');
+  }
+  const serializer = new XMLSerializer();
+  return palette.map((c) => {
+    const root = doc.documentElement.cloneNode(true);
+    root.querySelectorAll('path').forEach((el) => {
+      if (el.getAttribute('fill') !== c.fill) el.remove();
+    });
+    return { ...c, svg: serializer.serializeToString(root) };
+  });
+};
+
+const uniqueName = (seen, base, ext) => {
+  const key = `${base}.${ext}`;
+  const count = seen.get(key) || 0;
+  seen.set(key, count + 1);
+  return count === 0 ? key : `${base}-${count + 1}.${ext}`;
+};
+
+const loadZip = () => import('../utils/imageCompressor').then((m) => m.createZipArchive);
+
 const triggerDownload = (href, filename) => {
   const a = document.createElement('a');
   a.href = href;
@@ -188,6 +221,13 @@ const VectorTool = ({ initialStyle = 'flat' }) => {
   const [copied, setCopied] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
   const [isPanning, setIsPanning] = useState(false);
+  const [pngSize, setPngSize] = useState(PNG_EXPORT_SIZE);
+  const [layersBusy, setLayersBusy] = useState(false);
+  // Batch (Pro): every usable image from the last multi-file drop; the preview traces the first.
+  const [batch, setBatch] = useState([]);
+  const [batchProgress, setBatchProgress] = useState(null); // { done, total }
+  const [batchNotice, setBatchNotice] = useState(null); // { tone, text }
+  const { isPro, openPanel } = usePro();
 
   const fileInputRef = useRef(null);
   const stageRef = useRef(null);
@@ -230,6 +270,18 @@ const VectorTool = ({ initialStyle = 'flat' }) => {
     }
   }, []);
 
+  // Drop, picker and paste all come through here. Several images become a batch (Pro).
+  const loadFiles = useCallback(async (list) => {
+    const files = [...(list || [])].filter((f) => f && (f.type.startsWith('image/') || isSvgFile(f)));
+    if (!files.length) {
+      if (list?.length) setError('That is not an image. Drop a PNG, JPG, WebP, GIF or SVG.');
+      return;
+    }
+    await loadFile(files[0]);
+    setBatch(files.length > 1 ? files : []);
+    setBatchNotice(null);
+  }, [loadFile]);
+
   const loadSample = async (kind) => {
     const isLogo = kind === 'logo';
     try {
@@ -239,7 +291,7 @@ const VectorTool = ({ initialStyle = 'flat' }) => {
       setStyle(nextStyle);
       setSharpCfg(sharpPresetFor(nextStyle));
       setClassicCfg(classicPresetFor(nextStyle));
-      await loadFile(new File([blob], isLogo ? 'rynell-bolt-sample.svg' : 'rynell-portrait-sample.jpg', { type: isLogo ? 'image/svg+xml' : 'image/jpeg' }));
+      await loadFiles([new File([blob], isLogo ? 'rynell-bolt-sample.svg' : 'rynell-portrait-sample.jpg', { type: isLogo ? 'image/svg+xml' : 'image/jpeg' })]);
     } catch {
       setError('Could not load the sample image.');
     }
@@ -345,6 +397,8 @@ const VectorTool = ({ initialStyle = 'flat' }) => {
     setNotice(null);
     setError(null);
     setAutoPicking(false);
+    setBatch([]);
+    setBatchNotice(null);
   };
 
   const downloadSvg = () => {
@@ -362,19 +416,112 @@ const VectorTool = ({ initialStyle = 'flat' }) => {
       const img = await loadImage(previewUrl);
       const w = img.naturalWidth || 1024;
       const h = img.naturalHeight || 1024;
-      const scale = PNG_EXPORT_SIZE / Math.max(w, h);
+      const size = isPro ? pngSize : PNG_EXPORT_SIZE;
+      const scale = size / Math.max(w, h);
       const canvas = document.createElement('canvas');
       canvas.width = Math.round(w * scale);
       canvas.height = Math.round(h * scale);
       canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
       const blob = await new Promise((r) => canvas.toBlob(r, 'image/png'));
+      if (!blob) {
+        setError(`This browser can’t make a PNG ${size} px wide. Choose a smaller size.`);
+        return;
+      }
       const url = URL.createObjectURL(blob);
-      triggerDownload(url, `${stripExtension(source?.name)}-${PNG_EXPORT_SIZE}px.png`);
+      triggerDownload(url, `${stripExtension(source?.name)}-${size}px.png`);
       trackToolUsed('vector');
-      track('Export clicked', { tool: 'vector', format: 'png' });
+      track('Export clicked', { tool: 'vector', format: 'png', size });
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch {
       setError('Could not render this SVG to PNG. Check the SVG code or restore the trace.');
+    }
+  };
+
+  const choosePngSize = (option) => {
+    if (option.pro && !isPro) {
+      openPanel('overview', 'vector-png');
+      return;
+    }
+    setPngSize(option.px);
+  };
+
+  const downloadLayers = async () => {
+    if (!isPro) {
+      openPanel('overview', 'vector-layers');
+      return;
+    }
+    if (!svg || layersBusy) return;
+    setLayersBusy(true);
+    try {
+      const base = stripExtension(source?.name);
+      const layers = splitColourLayers(svg, palette);
+      const entries = [
+        { name: `${base}-all-colours.svg`, blob: new Blob([svg], { type: 'image/svg+xml' }) },
+        ...layers.map((l, i) => ({
+          name: `${base}-layer-${String(i + 1).padStart(2, '0')}-${l.hex.slice(1)}.svg`,
+          blob: new Blob([l.svg], { type: 'image/svg+xml' })
+        }))
+      ];
+      const createZipArchive = await loadZip();
+      const zip = await createZipArchive(entries);
+      const url = URL.createObjectURL(zip);
+      triggerDownload(url, `${base}-colour-layers.zip`);
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      trackToolUsed('vector');
+      track('Export clicked', { tool: 'vector', format: 'layers-zip' });
+      setNotice(`Colour layers downloaded: ${layers.length} SVGs plus the full image, in one ZIP.`);
+    } catch (err) {
+      setError(err?.message || 'Could not build the colour layers.');
+    } finally {
+      setLayersBusy(false);
+    }
+  };
+
+  // Trace every image in the batch with the current engine, style and sliders, one ZIP of SVGs.
+  const traceBatch = async () => {
+    if (!isPro) {
+      openPanel('overview', 'vector-batch');
+      return;
+    }
+    if (batchProgress || batch.length < 2) return;
+    setBatchNotice(null);
+    const entries = [];
+    const failed = [];
+    const seen = new Map();
+    try {
+      for (let i = 0; i < batch.length; i += 1) {
+        const file = batch[i];
+        setBatchProgress({ done: i, total: batch.length });
+        // Let the progress paint before the tracer takes the main thread.
+        await new Promise((r) => window.setTimeout(r, 30));
+        try {
+          if (file.size > MAX_FILE_BYTES) throw new Error('too large');
+          const dataUrl = isSvgFile(file) ? await rasterizeSvg(file) : await readAsDataUrl(file);
+          const out = await runEngine(engine, dataUrl, style, cfg);
+          entries.push({ name: uniqueName(seen, stripExtension(file.name), 'svg'), blob: new Blob([out], { type: 'image/svg+xml' }) });
+        } catch {
+          failed.push(file.name);
+        }
+      }
+      if (!entries.length) {
+        setBatchNotice({ tone: 'error', text: 'None of these images could be traced.' });
+        return;
+      }
+      const createZipArchive = await loadZip();
+      const zip = await createZipArchive(entries);
+      const url = URL.createObjectURL(zip);
+      triggerDownload(url, `rynell-vectors-${entries.length}.zip`);
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      trackToolUsed('vector');
+      track('Export clicked', { tool: 'vector', format: 'zip' });
+      setBatchNotice({
+        tone: failed.length ? 'warn' : 'ok',
+        text: `ZIP downloaded · ${entries.length} SVG${entries.length > 1 ? 's' : ''} · ${formatBytes(zip.size)}${failed.length ? ` · couldn’t trace ${failed.join(', ')}` : ''}`
+      });
+    } catch (err) {
+      setBatchNotice({ tone: 'error', text: `ZIP export failed: ${err?.message || 'Unknown error'}` });
+    } finally {
+      setBatchProgress(null);
     }
   };
 
@@ -394,7 +541,7 @@ const VectorTool = ({ initialStyle = 'flat' }) => {
     const file = [...(e.clipboardData?.files || [])].find((f) => f.type.startsWith('image/'));
     if (file) {
       e.preventDefault();
-      loadFile(file);
+      loadFiles([file]);
     }
   };
 
@@ -469,7 +616,7 @@ const VectorTool = ({ initialStyle = 'flat' }) => {
       onDrop={(e) => {
         e.preventDefault();
         setIsDragging(false);
-        loadFile(e.dataTransfer?.files?.[0]);
+        loadFiles(e.dataTransfer?.files);
       }}
       onPaste={handlePaste}
     >
@@ -533,10 +680,11 @@ const VectorTool = ({ initialStyle = 'flat' }) => {
               <input
                 ref={fileInputRef}
                 type="file"
+                multiple
                 accept="image/png,image/jpeg,image/webp,image/gif,image/bmp,image/avif,image/svg+xml,.svg"
                 style={{ display: 'none' }}
                 onChange={(e) => {
-                  loadFile(e.target.files?.[0]);
+                  loadFiles(e.target.files);
                   e.target.value = '';
                 }}
               />
@@ -801,12 +949,49 @@ const VectorTool = ({ initialStyle = 'flat' }) => {
                   {copied ? 'Copied SVG' : 'Copy SVG code'}
                 </button>
                 <button type="button" className="vt-btn secondary" onClick={downloadPng} disabled={!svg || busy}>
-                  Download PNG
+                  Download PNG · {isPro ? pngSize : PNG_EXPORT_SIZE} px
                 </button>
                 <button type="button" className="vt-btn primary" onClick={downloadSvg} disabled={!svg || busy}>
                   {svg ? `Download .SVG (${formatBytes(svgBytes)})` : 'Download SVG'}
                 </button>
               </div>
+              {svg && (
+                <div className="vt-export-extras">
+                  <div className="vt-inline-pills" role="group" aria-label="PNG size">
+                    <span className="vt-extras-label">PNG size, px</span>
+                    {PNG_SIZES.map((o) => {
+                      const active = (isPro ? pngSize : PNG_EXPORT_SIZE) === o.px;
+                      return (
+                        <button key={o.px} type="button" className={`vt-chip ${active ? 'active' : ''}`} aria-pressed={active} onClick={() => choosePngSize(o)}>
+                          {o.px} {o.pro && !isPro && <ProBadge className="tiny" />}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <button type="button" className="vt-btn secondary vt-layers-btn" onClick={downloadLayers} disabled={busy || layersBusy || palette.length < 1}>
+                    {layersBusy ? 'Building layers…' : <>Colour layers (ZIP) {!isPro && <ProBadge className="tiny" />}</>}
+                  </button>
+                </div>
+              )}
+
+              {batch.length > 1 && (
+                <div className="vt-batch" role="group" aria-label="All dropped images">
+                  <div className="vt-batch-copy">
+                    <strong>{batch.length} images dropped</strong>
+                    <span>
+                      {isPro
+                        ? `Trace all ${batch.length} with ${ENGINE_LABEL[engine]}, this style and these sliders, in one ZIP. Colour edits apply only to the preview.`
+                        : `The preview traces the first one, free as always. Pro traces all ${batch.length} at once, in one ZIP.`}
+                    </span>
+                  </div>
+                  <button type="button" className="vt-btn secondary vt-batch-btn" onClick={traceBatch} disabled={Boolean(batchProgress) || autoPicking}>
+                    {batchProgress
+                      ? `Tracing ${batchProgress.done + 1} of ${batchProgress.total}…`
+                      : <>Trace all {batch.length} (ZIP) {!isPro && <ProBadge className="tiny" />}</>}
+                  </button>
+                  {batchNotice && <p className={`vt-batch-notice ${batchNotice.tone}`} role="status">{batchNotice.text}</p>}
+                </div>
+              )}
               {svg && <TipLine tool="vector" className="vt-tip-line" />}
             </div>
           </div>
@@ -1191,6 +1376,22 @@ const VectorTool = ({ initialStyle = 'flat' }) => {
         @keyframes vtSpin { to { transform: rotate(360deg); } }
 
         .vt-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: .65rem; }
+        .vt-export-extras { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .65rem 1rem; }
+        .vt-export-extras .vt-chip { display: inline-flex; align-items: center; gap: .35rem; min-height: 32px; white-space: nowrap; }
+        .vt-extras-label { align-self: center; margin-right: .2rem; font: 700 .78rem var(--font-body); color: var(--vt-muted); }
+        .vt-layers-btn, .vt-batch-btn { display: inline-flex; align-items: center; justify-content: center; gap: .45rem; white-space: nowrap; }
+        .vt-batch {
+          display: grid;
+          grid-template-columns: minmax(0, 1fr) auto;
+          align-items: center;
+          gap: .65rem 1rem;
+          padding: .85rem 1rem;
+          border: 2px dashed var(--vt-border);
+        }
+        .vt-batch-copy strong { display: block; font: 700 .9rem var(--font-body); }
+        .vt-batch-copy span { display: block; margin-top: .15rem; font: .8rem/1.45 var(--font-body); color: var(--vt-muted); }
+        .vt-batch-notice { grid-column: 1 / -1; margin: 0; font: 600 .8rem/1.45 var(--font-body); color: var(--vt-text); }
+        .vt-batch-notice.ok { color: var(--vt-green); }
         .vt-btn {
           min-height: 44px;
           padding: .65rem 1.2rem;
@@ -1212,6 +1413,11 @@ const VectorTool = ({ initialStyle = 'flat' }) => {
           .vt-controls { border-right: 0; border-bottom: 2px solid var(--vt-border); }
         }
         @media (max-width: 640px) {
+          .vt-batch { grid-template-columns: 1fr; }
+          .vt-export-extras { flex-direction: column; align-items: stretch; }
+          .vt-extras-label { flex-basis: 100%; }
+          .vt-export-extras .vt-chip { flex: 1; justify-content: center; }
+          .vt-batch-btn { white-space: normal; }
           .vt-dropzone { grid-template-columns: 1fr; text-align: center; justify-items: center; }
           .vt-drop-copy strong { white-space: normal; }
           .vt-stage { height: 360px; }

@@ -21,8 +21,8 @@ const NUDGES = {
   },
   vector: {
     title: `${NUDGE_AFTER} vectors made`,
-    text: 'Glad it helps. Pro adds video export and captions in GIF Maker, and premium frames in Profile Pic. Vector stays free.',
-    feature: null
+    text: 'Pro adds batch tracing, colour layers for print and cutting, and PNGs up to 8192 px. Tracing and SVG downloads stay free.',
+    feature: 'vector-batch'
   }
 };
 
