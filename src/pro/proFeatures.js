@@ -4,7 +4,7 @@ export const PRO_FEATURES = [
   { id: 'frames', tool: 'Profile Pic', title: 'Premium frame styles', text: 'Halftone burst, comic panel, neon outline and split two-tone frames in the studio style.' },
   { id: 'fonts', tool: 'Profile Pic', title: 'Premium badge fonts', text: 'Four display fonts for your badge text: Bangers, Anton, Bungee and Archivo Black.' },
   { id: 'animated', tool: 'Profile Pic', title: 'Animated frame export', text: 'A subtly pulsing or rotating frame as a GIF or a video (MP4 or WebM, whichever your browser records), for places that show animated avatars.' },
-  { id: 'batch', tool: 'Profile Pic', title: 'Batch export', text: 'All 10 platform sizes for every uploaded photo (up to 6) in one ZIP.' },
+  { id: 'batch', tool: 'Profile Pic', title: 'Batch export for several photos', text: 'All 10 platform sizes for every photo you add (up to 6), in one ZIP. The 10 sizes of one photo in a ZIP stay free.' },
   { id: 'presets', tool: 'Profile Pic', title: 'Saved presets', text: 'Save frame, colours, badge text and font as named presets on this device.' },
   { id: 'backdrops', tool: 'Profile Pic', title: 'Backdrops', text: 'Put a gradient, a spotlight glow, halftone dots or a blurred copy of your own background behind the cut-out.' },
   { id: 'looks', tool: 'Profile Pic', title: 'Photo looks', text: 'Black & white, duotone in your frame colour, warm, cool or punchy, with a strength slider.' },
@@ -32,7 +32,7 @@ export const PRO_FEATURES = [
  * Keep `free` true to the free tool: /pro shows it next to the Pro extras.
  */
 export const PRO_TOOLS = [
-  { tool: 'Profile Pic', href: '/profile-picture-maker', free: 'Four frames, your own badge text and colours, background removal and the right size for 10 apps.' },
+  { tool: 'Profile Pic', href: '/profile-picture-maker', free: 'Four frames, your own badge text and colours, background removal, and all 10 app sizes of a photo in one ZIP.' },
   { tool: 'GIF Maker', href: '/gif-maker', free: 'GIFs from photos, frames or a ZIP of images, with timing, size, loop and crossfades.' },
   { tool: 'Convert', href: '/convert', free: 'PNG, JPG, WebP, AVIF, SVG, ICO and more, one image at a time with compression, plus PDF compression and JSON to CSV.' },
   { tool: 'Vector', href: '/png-to-svg', free: 'Two tracing engines, editable colours, the SVG code and PNGs up to 2048 px.' }

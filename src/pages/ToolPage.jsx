@@ -1,5 +1,6 @@
 import PageShell from './PageShell';
 import Faq from './Faq';
+import { Section } from './RichText';
 import ToolSlot from '../components/ToolSlot';
 import { TOOLS } from '../site/lazyTools';
 import { routeByPath } from '../site/routes';
@@ -62,6 +63,8 @@ export const RelatedLinks = ({ paths, heading = 'Related tools' }) => {
 
 const ToolPage = ({ route }) => {
   const tool = TOOLS[route.tool];
+  // Only once the guide exists, so a page never links to a 404.
+  const guide = route.guide ? routeByPath(route.guide) : null;
   const { Component } = tool;
   return (
     <PageShell
@@ -82,9 +85,15 @@ const ToolPage = ({ route }) => {
         </ol>
       </section>
       {route.sizeTable && <SizeTable />}
+      {(route.sections || []).map((s) => <Section key={s.h} heading={s.h} blocks={s.blocks} />)}
       <section aria-labelledby="notes-heading">
         <h2 id="notes-heading">Good to know</h2>
         {route.notes.map((n) => <p key={n}>{n}</p>)}
+        {guide && (
+          <p className="page-guide-link">
+            Read the guide: <a href={guide.path}>{guide.h1}</a>
+          </p>
+        )}
       </section>
       <Faq items={route.faq} />
       <RelatedLinks paths={route.related} />

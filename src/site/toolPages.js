@@ -18,11 +18,19 @@ export const TOOL_PAGES = [
     h1: 'Profile picture maker',
     crumb: 'Profile picture maker',
     appName: 'Profile Pic',
-    lead: 'Put a frame and a short badge on your photo, see it at the size people will actually see it, and download a ready version for 10 apps. Your photo never leaves your browser.',
+    lead: 'Make a profile picture with a frame, a badge and your own colours, then export it at the right size for LinkedIn, Instagram, TikTok, Slack and six more apps. It’s free, there’s no watermark, and your photo never leaves your browser.',
     steps: [
       'Add up to six photos and pick the one you like best. Drag to move it, zoom and rotate until your face sits in the middle.',
       'Choose a frame (arc, ring, badge or gradient), type your badge text and pick colours that match your brand.',
       'Pick an app to preview the crop, then download that PNG, or all 10 at once in one ZIP.'
+    ],
+    sections: [
+      { h: 'What you can make', blocks: [
+        { list: ['**A clean professional headshot** with a thin ring in your brand colour.', '**A badge picture** with short text like “Hiring”, “Speaker” or “Available”.', '**A campaign or event frame**, using a gradient or arc in your team’s colours.', '**One look across every profile.** Export a matched version for every app so your face looks the same everywhere.'] }
+      ] },
+      { h: 'Tips for a better profile picture', blocks: [
+        'Start with a square photo of at least 1080 × 1080 px and keep your face in the middle third. Nine of the ten apps crop to a circle, so keep text and frame details away from the corners. Plain or blurred backgrounds read best at small sizes. If yours is busy, [remove the background](/remove-background-profile-picture) first. Keep badge text to one or two words so it stays readable in a comment thread.'
+      ] }
     ],
     notes: [
       'Each app crops your picture differently. Most use a circle; Slack uses a rounded square. Profile Pic keeps the frame and text inside each app’s crop, so nothing is cut off at the edge.',
@@ -30,7 +38,11 @@ export const TOOL_PAGES = [
     ],
     faq: [
       { q: 'Is it free?', a: 'Yes. Every frame, badge and app size shown here is free, without a watermark or an account.' },
-      { q: 'Are my photos uploaded?', a: 'No. Everything happens in your browser, and closing the tab clears it.' }
+      { q: 'Are my photos uploaded?', a: 'No. Everything happens in your browser, and closing the tab clears it.' },
+      { q: 'Which apps does it export for?', a: 'LinkedIn, Instagram, TikTok, Slack, Facebook, X, Threads, Discord, WhatsApp and YouTube. See the [size guide](/profile-picture-size) for the crop and size each one uses.' },
+      { q: 'Can I download every size at once?', a: 'Yes. Download a PNG for one app, or all ten sizes of your photo in one ZIP, free. If you add several photos, [Pro](/pro) packs all ten sizes for every photo into one ZIP.' },
+      { q: 'Can I make an animated frame?', a: 'Animated frame export is part of [Rynell Studio Pro](/pro), alongside premium frames, extra badge fonts and a matching LinkedIn or X banner.' },
+      { q: 'Will the frame look sharp?', a: 'Yes, if you start from at least 1080 px. The tool exports PNG, which keeps text and frame edges crisp.' }
     ],
     related: ['/linkedin-profile-picture-frame', '/open-to-work-frame', '/profile-picture-size', '/remove-background-profile-picture']
   }),
@@ -40,23 +52,38 @@ export const TOOL_PAGES = [
     group: 'Profile Pic',
     title: 'LinkedIn profile picture frame · Custom text and colours',
     description:
-      'Add a custom frame to your LinkedIn profile picture: your own words, your colours, curved text. Preview it next to a post, then download a PNG.',
+      'Add a frame to your LinkedIn profile picture with your own words and colours. Preview it next to a post, then download a sharp PNG. Free, no upload.',
     h1: 'LinkedIn profile picture frame',
     crumb: 'LinkedIn frame',
     appName: 'Profile Pic',
-    lead: 'LinkedIn’s built-in frames come in a few fixed phrases and colours. Here you write your own text, pick your own colours and bake the frame into the photo, ready to upload.',
+    lead: 'Make a LinkedIn profile picture frame with your own words and colours. LinkedIn’s built-in frames give you a few fixed phrases; here you write your own text, pick the colours, and preview the result next to a post and a comment before you download it.',
     steps: [
       'Add your photo. LinkedIn is already selected, so the preview shows its circular crop.',
       'Pick a frame style, type your text (it starts with # automatically) and choose a frame colour and a text colour.',
       'Open “On a profile” to see it at post and comment size, then download the 1080 × 1080 PNG and upload it in LinkedIn.'
     ],
+    sections: [
+      { h: 'Ideas for your frame text', blocks: [
+        'Keep it short. The frame text sits on a small circle and has to survive being shown at thumbnail size. Some that work:',
+        { list: ['Open to work / Available now', 'Hiring / We’re hiring', 'Speaker / Mentor / Freelance', 'Your company or campaign name', 'A launch: “New book”, “Now live”'] },
+        'One to three words reads best. Leave the full story for your headline and About section.'
+      ] },
+      { h: 'How to upload it to LinkedIn', blocks: [
+        { steps: ['Download your PNG.', 'On LinkedIn, open your profile and select your profile photo.', 'Choose to change the photo and pick the file you downloaded.', 'Adjust the crop so the frame sits evenly, then save.'] },
+        'If you already have a LinkedIn frame switched on, remove it first, or the two frames will stack.'
+      ] }
+    ],
     notes: [
       'Short text reads best. On LinkedIn your picture is often shown at about the size of a fingertip, so two or three words in strong contrast beat a full sentence.',
       'Because the frame is part of the image, everyone who sees your photo sees it, on every device and in every LinkedIn view.'
     ],
+    guide: '/guides/linkedin-profile-picture',
     faq: [
       { q: 'Will this replace LinkedIn’s own frame?', a: 'Use one or the other. If you upload a framed picture, turn LinkedIn’s frame off so they don’t stack.' },
-      { q: 'What size should I upload?', a: 'Use the 1080 × 1080 PNG this tool makes. LinkedIn scales it down and keeps it sharp.' }
+      { q: 'What size should I upload?', a: 'Use the 1080 × 1080 PNG this tool makes. LinkedIn scales it down and keeps it sharp.' },
+      { q: 'What colours work best?', a: 'High contrast with your photo. A bright frame on a neutral background stands out in a feed, and brand colours keep you recognisable.' },
+      { q: 'Does it work for company pages?', a: 'It’s made for personal profile photos, which LinkedIn crops to a circle. A company page logo is shown as a square, so a circular frame doesn’t suit it.' },
+      { q: 'Is it free?', a: 'Yes. No watermark and no account.' }
     ],
     related: ['/open-to-work-frame', '/hiring-frame', '/profile-picture-maker']
   }),
@@ -67,23 +94,35 @@ export const TOOL_PAGES = [
     group: 'Profile Pic',
     title: '#OPEN TO WORK frame for your profile picture · Free',
     description:
-      'Add an #OPEN TO WORK frame to your profile picture in your own colours and type, then use it on LinkedIn and 9 other apps. Free, private, no sign-up.',
+      'Make an #OPEN TO WORK frame in any colour with your own words. Go beyond LinkedIn’s green banner and download a sharp PNG. Free and private.',
     h1: '#OPEN TO WORK frame',
     crumb: 'Open to work frame',
     appName: 'Profile Pic',
-    lead: 'Looking for your next role? Add an #OPEN TO WORK frame to your photo in a colour that fits you, and use the same picture on every app recruiters might find you on.',
+    lead: 'An #OPEN TO WORK frame tells recruiters at a glance that you’re looking for your next role. This one isn’t stuck in LinkedIn green: pick your colours, change the wording, and download a picture that still looks like you.',
     steps: [
       'Add a clear, well-lit photo. The #OPEN TO WORK text and a green frame are already set up.',
       'Change the green if you like, adjust the frame thickness and text size, or swap the arc for a ring or a badge.',
       'Download the LinkedIn version, or all 10 apps in one ZIP, so the message is the same everywhere.'
     ],
+    sections: [
+      { h: 'LinkedIn’s frame or a custom one?', blocks: [
+        'LinkedIn’s own #OpenToWork frame is tied to its job-seeking settings and comes in one style. A custom frame is part of the image itself, so you control the colour, the wording and where else you use it: Slack, X, your CV site or a conference badge. Some people prefer a subtler colour that signals they’re open without shouting it. Others want the loudest version possible. You can make either here.'
+      ] },
+      { h: 'Wording that works', blocks: [
+        { list: ['Open to work', 'Open to new roles', 'Available for freelance', 'Seeking: UX roles (keep the role to one or two words)', 'Open to work · Stockholm'] }
+      ] }
+    ],
     notes: [
       'Want a more specific message? Replace the text with your field, for example #UX DESIGNER or #OPEN TO REMOTE. Up to 28 characters fit.',
       'Keep a copy without the frame. When you’ve found your job, you can switch back in a minute.'
     ],
+    guide: '/guides/open-to-work-frame',
     faq: [
       { q: 'Is this the same as LinkedIn’s Open to Work feature?', a: 'No. LinkedIn’s setting also tells recruiters through its own tools. This frame is only the visual, and it works on any app.' },
-      { q: 'Can I hide the frame from my current employer?', a: 'No. The frame is part of the picture, so anyone who sees the photo sees it.' }
+      { q: 'Can I hide the frame from my current employer?', a: 'No. The frame is part of the picture, so anyone who sees the photo sees it.' },
+      { q: 'Will recruiters still find me?', a: 'The frame is a visual signal only. To show up in recruiter searches, also switch on open-to-work in your LinkedIn job preferences. You can set it so only recruiters can see it.' },
+      { q: 'Can I use it on other apps?', a: 'Yes. Export the matched versions for Instagram, X, Slack and more from the [profile picture maker](/profile-picture-maker).' },
+      { q: 'How do I remove it later?', a: 'Upload your original photo again. The frame is part of the picture, so swapping the photo removes it. This site keeps nothing.' }
     ],
     related: ['/hiring-frame', '/linkedin-profile-picture-frame', '/profile-picture-size']
   }),
@@ -94,15 +133,23 @@ export const TOOL_PAGES = [
     group: 'Profile Pic',
     title: '#HIRING profile picture frame · Free and private',
     description:
-      'Tell people you’re hiring with a #HIRING frame on your profile picture. Pick your brand colours, check it at small sizes and download it for 10 apps.',
+      'Make a #HIRING frame for your LinkedIn photo in your brand colours. Add the role or team, preview it, download a PNG. Free, no sign-up, nothing uploaded.',
     h1: '#HIRING frame',
     crumb: 'Hiring frame',
     appName: 'Profile Pic',
-    lead: 'Recruiting? Your profile picture shows up next to every post and comment you write. A #HIRING frame turns each one into a small job ad, in your company colours.',
+    lead: 'Add a #HIRING frame to your profile picture and let candidates know before they read a word. Pick your company colours, add the role or team if you like, and download it ready for LinkedIn and nine other apps.',
     steps: [
       'Add your photo. The #HIRING text and a purple frame are ready to go.',
       'Set the frame to your brand colour, check that the text colour has enough contrast, and pick arc, ring or badge.',
       'Download it for LinkedIn, or all 10 apps in one ZIP so your team pages, Slack and X match.'
+    ],
+    sections: [
+      { h: 'Make the whole team match', blocks: [
+        'Hiring is easier when the whole team signals it. Agree on the colours and wording, then everyone makes their own frame with their own photo. Everyone’s picture stays on their own device.'
+      ] },
+      { h: 'Wording that works', blocks: [
+        { list: ['Hiring', 'We’re hiring', 'Hiring: designers', 'Join our team', 'Hiring · Remote'] }
+      ] }
     ],
     notes: [
       'Hiring for one role? Name it: #HIRING DESIGNERS or #HIRING IN BERLIN tells people at a glance whether to reach out.',
@@ -110,7 +157,10 @@ export const TOOL_PAGES = [
     ],
     faq: [
       { q: 'Does it work for a company logo?', a: 'Yes. Upload the logo instead of a photo and pick a background colour behind it.' },
-      { q: 'Can I add our company font?', a: 'Not your own font, but Pro adds four bold display fonts for the badge text.' }
+      { q: 'Can I add our company font?', a: 'Not your own font, but Pro adds four bold display fonts for the badge text.' },
+      { q: 'Can I add a job title?', a: 'Yes. Keep it to one or two words, like “Hiring: devs”, so it stays readable at thumbnail size.' },
+      { q: 'Can I use our brand colours?', a: 'Yes. Pick any colour for the frame and the text.' },
+      { q: 'Is it the same as LinkedIn’s #Hiring frame?', a: 'It looks similar, but this one is part of the image, so you control the colour and wording. LinkedIn’s own frame is tied to posting a job on LinkedIn.' }
     ],
     related: ['/open-to-work-frame', '/linkedin-profile-picture-frame', '/profile-picture-maker']
   }),
@@ -125,19 +175,31 @@ export const TOOL_PAGES = [
     crumb: 'Profile picture size',
     appName: 'Profile Pic',
     sizeTable: true,
-    lead: 'One square photo can work everywhere, as long as it’s big enough and nothing important sits in the corners. Here’s what each app does with your picture, and the file Profile Pic makes for it.',
+    lead: 'What size should a profile picture be? Start from a square of at least 1080 × 1080 px and you’re covered almost everywhere. The table below shows the crop shape and export size for ten apps, and why Slack is the odd one out.',
     steps: [
       'Start from a square of at least 1080 × 1080 px, with your face in the middle third.',
       'Keep text and frames away from the corners: nine of these apps crop to a circle.',
       'Download each app’s version below; the frame is pulled in slightly where an app crops tighter.'
     ],
+    sections: [
+      { h: 'The one rule that fixes most blurry photos', blocks: [
+        'Apps shrink your picture down to a small circle, and they also compress it. If the original is small, the result looks soft. Starting at 1080 px or larger gives the app enough detail to throw away. Export as PNG to keep text and frame edges crisp, especially if your picture has a badge or frame.'
+      ] },
+      { h: 'Circle vs rounded square', blocks: [
+        'Nine of these apps show your picture as a circle, which cuts off the corners of the square. Slack uses a rounded square, so it shows more of the corners. Design for the circle, keeping faces, text and logos in the centre, and your picture works everywhere.'
+      ] }
+    ],
     notes: [
       'Slack is the exception: it shows a rounded square, and its help pages ask for 512 × 512 to 1024 × 1024 px, so Profile Pic exports 1024 px for Slack.',
       'Apps shrink your picture to a few dozen pixels next to posts and messages. Check the small preview before you upload: thin text and fine detail disappear first.'
     ],
+    guide: '/guides/linkedin-profile-picture',
     faq: [
       { q: 'Should I upload a PNG or a JPG?', a: 'Every app here accepts both. PNG keeps text and frame edges crisp, which is why Profile Pic exports PNG.' },
-      { q: 'Why does my picture look blurry?', a: 'Usually the original was too small or was cropped from a larger photo. Start from at least 1080 px.' }
+      { q: 'Why does my picture look blurry?', a: 'Usually the original was too small or was cropped from a larger photo. Start from at least 1080 px.' },
+      { q: 'What’s the best size for a LinkedIn profile picture?', a: 'Upload a square of at least 1080 × 1080 px. LinkedIn crops it to a circle, so keep your face centred.' },
+      { q: 'What’s the maximum file size?', a: 'Each app has its own limit, and they change. A 1080 px PNG of a photo is usually well under them. If yours is too big, [compress it](/compress-image).' },
+      { q: 'Can I make all the sizes at once?', a: 'Yes. The [profile picture maker](/profile-picture-maker) exports a PNG for each app, or all ten in one ZIP, free.' }
     ],
     related: ['/profile-picture-maker', '/linkedin-profile-picture-frame', '/remove-background-profile-picture']
   }),
@@ -151,11 +213,19 @@ export const TOOL_PAGES = [
     h1: 'Remove the background from a profile picture',
     crumb: 'Remove background',
     appName: 'Profile Pic',
-    lead: 'Swap a messy wall or a grey studio backdrop for a clean colour that matches your frame. A person-detection model finds you in the photo, not just the colours around you, so your hair, glasses and shoulders come out clean, in a second or two. It all happens in your browser: your photo is never uploaded.',
+    lead: 'Remove the background from your profile picture in seconds, then swap in a solid colour or keep it transparent. An AI model finds the person, not just nearby colours, and it all runs in your browser. Your photo is never uploaded.',
     steps: [
       'Add a photo where your head and shoulders are clearly visible.',
       'Press “Remove background”. The first time, the tool loads its model (about 4 MB); after that it’s instant. Use “Edge softness” for a crisper or softer outline.',
       'Pick a background colour, add a frame if you want one, and download.'
+    ],
+    sections: [
+      { h: 'Best results', blocks: [
+        { list: ['One person, head and shoulders in the frame.', 'Good light and a background that’s different from your hair and clothes.', 'Use the Edge softness slider if the edge looks too sharp or too soft.', 'Fine flyaway hair gets a slightly soft edge, which usually looks natural at profile-picture size.', 'Things you’re holding may be treated as background. Crop them out first if they matter.'] }
+      ] },
+      { h: 'What to do next', blocks: [
+        'A solid backdrop in your brand colour is the quickest way to look consistent across apps. Pick one here, then add a frame in the [profile picture maker](/profile-picture-maker). If you need a transparent file for a website or slide, choose the transparent swatch and download a PNG.'
+      ] }
     ],
     notes: [
       'How it works: a small person-segmentation model (Google’s MediaPipe Selfie Segmenter) finds you in the photo, and everything else is removed. The model runs in your browser and is loaded from this site, so your photo is never sent anywhere.',
@@ -163,7 +233,10 @@ export const TOOL_PAGES = [
     ],
     faq: [
       { q: 'The edge around my hair looks too sharp or too soft. What helps?', a: 'Move the “Edge softness” slider: lower gives a crisper outline, higher blends the edge into the new colour.' },
-      { q: 'Can I keep a transparent background?', a: 'Yes. Pick the checkered “transparent” swatch; the PNG keeps the transparency.' }
+      { q: 'Can I keep a transparent background?', a: 'Yes. Pick the checkered “transparent” swatch; the PNG keeps the transparency.' },
+      { q: 'How does it work?', a: 'It uses an AI person-segmentation model, Google’s MediaPipe Selfie Segmenter. The model and its runtime, about 4 MB, load from this site the first time you press Remove background, then run on your device.' },
+      { q: 'Does it work on product photos or pets?', a: 'It’s trained to find people, so other subjects are hit and miss.' },
+      { q: 'Is it free?', a: 'Yes, with no watermark and no sign-up.' }
     ],
     related: ['/profile-picture-maker', '/profile-picture-size', '/compress-image']
   }),
@@ -180,11 +253,19 @@ export const TOOL_PAGES = [
     h1: 'Convert images, PDFs and data',
     crumb: 'Convert',
     appName: 'Convert',
-    lead: 'One converter for the files you deal with every week: images, PDFs and JSON. Drop a file in and it’s handled on your own device.',
+    lead: 'Convert images, PDFs and data in your browser: PNG, JPG, WebP, AVIF, GIF, ICO and more, plus PDF shrinking and JSON to CSV. Files stay on your device, so there’s no upload and no daily limit.',
     steps: [
       'Drop in an image, an SVG, a PDF or a JSON file. Convert switches to the right mode.',
       'Pick the output: an image format and a compression level, a PDF preset, or a CSV separator.',
       'Download the result. You can see the before and after size first.'
+    ],
+    sections: [
+      { h: 'Popular conversions', blocks: [
+        { list: ['[PNG to JPG](/png-to-jpg): smaller files for photos', '[JPG to PNG](/jpg-to-png): lossless copies for editing', '[PNG to WebP](/png-to-webp): lighter images for websites', '[WebP to JPG](/webp-to-jpg): open WebP files anywhere', '[WebP to PNG](/webp-to-png): keep the transparency', '[PNG to SVG](/png-to-svg) and [JPG to SVG](/jpg-to-svg): trace to vector', '[SVG to PNG](/svg-to-png): for apps that don’t take SVG', '[Image to favicon](/image-to-favicon): one ICO for your site', '[Compress images](/compress-image) and [compress a PDF](/compress-pdf)', '[JSON to CSV](/json-to-csv): for spreadsheets'] }
+      ] },
+      { h: 'Which format should I pick?', blocks: [
+        { list: ['**JPG:** photos, when small size matters more than perfect detail. No transparency.', '**PNG:** screenshots, graphics, text and anything with transparency. Lossless, larger.', '**WebP / AVIF:** modern formats for the web. Smaller than JPG or PNG at similar quality, and they support transparency.', '**SVG:** logos and icons that need to scale to any size.', '**ICO:** favicons, with several sizes in one file.'] }
+      ] }
     ],
     notes: [
       'Image formats: PNG, JPG, WebP, an SVG trace and a multi-size ICO, plus AVIF, GIF, APNG, JPEG XL and SVGZ under “More formats”. What your browser can open depends on the browser; every current one opens PNG, JPG, WebP, GIF and SVG.',
@@ -192,7 +273,10 @@ export const TOOL_PAGES = [
     ],
     faq: [
       { q: 'Is there a daily limit?', a: 'No. Convert as many files as you like; it’s your computer doing the work.' },
-      { q: 'Does it keep transparency?', a: 'Yes, when the output format supports it: PNG, WebP, AVIF and ICO do; JPG fills the background with a colour you choose.' }
+      { q: 'Does it keep transparency?', a: 'Yes, when the output format supports it: PNG, WebP, AVIF and ICO do; JPG fills the background with a colour you choose.' },
+      { q: 'Which browsers does it work in?', a: 'Any current browser. All of them open PNG, JPG, WebP, GIF and SVG. Newer formats like AVIF and JPEG XL depend on your browser.' },
+      { q: 'Can I convert lots of files at once?', a: 'The free version converts one image at a time. Batch conversion, resizing on export and target file sizes are in [Pro](/pro).' },
+      { q: 'Is it safe for private files?', a: 'Yes. Nothing is uploaded. Your browser does the work.' }
     ],
     related: ['/compress-image', '/compress-pdf', '/json-to-csv', '/png-to-svg']
   }),
@@ -207,19 +291,31 @@ export const TOOL_PAGES = [
     h1: 'PNG to SVG',
     crumb: 'PNG to SVG',
     appName: 'Vector',
-    lead: 'Got a logo only as a PNG? Trace it into a real SVG with shapes you can scale to any size, recolour and edit in Figma or Illustrator.',
+    lead: 'Turn a PNG logo, icon or drawing into a scalable SVG. The tracer redraws your image as vector shapes, so it stays sharp at any size, from a favicon to a billboard. It runs in your browser and nothing is uploaded.',
     steps: [
       'Drop in the PNG. Flat colour is selected, which suits logos, icons and flat illustrations.',
       'Press Auto-pick to compare both tracing engines, or choose one and adjust the number of colours.',
       'Click a colour in the palette to change it, check the result in the code view, then download the SVG.'
     ],
+    sections: [
+      { h: 'What traces well', blocks: [
+        'Tracing works best on images with clear edges and a few flat colours: logos, icons, signatures, line art, stamps and simple illustrations. Photos and soft gradients turn into thousands of small shapes, which makes a heavy file. For a photo, use the poster style on the [JPG to SVG](/jpg-to-svg) page, or keep it as a [compressed image](/compress-image) or [WebP](/png-to-webp).'
+      ] },
+      { h: 'Get a cleaner trace', blocks: [
+        { list: ['Start from the largest, sharpest version of the PNG you have.', 'Remove noise, shadows and textures first.', 'A transparent or plain white background gives the cleanest outline.', 'Fewer colours make a smaller, cleaner SVG.'] }
+      ] }
+    ],
     notes: [
       'Tracing works best on images with clear edges and a handful of flat colours. Transparent areas in your PNG stay transparent in the SVG.',
       'A bigger, sharper PNG gives smoother curves. If your logo is tiny, the trace will look rounder than the original.'
     ],
+    guide: '/guides/png-vs-svg',
     faq: [
       { q: 'Is the SVG editable?', a: 'Yes. It’s made of filled paths you can open, recolour and edit in any vector editor.' },
-      { q: 'Can it trace a photo?', a: 'It can, as a poster-style illustration. For photos, the JPG to SVG page explains the best settings.' }
+      { q: 'Can it trace a photo?', a: 'It can, as a poster-style illustration. For photos, the JPG to SVG page explains the best settings.' },
+      { q: 'Why convert a PNG to SVG?', a: 'SVGs scale without going blurry, are usually tiny for simple logos, and can be edited in Figma, Illustrator or Inkscape, or styled with CSS.' },
+      { q: 'Is the result perfect?', a: 'Tracing makes a very good approximation. For a final brand logo, you may want to tidy curves in a vector editor.' },
+      { q: 'Can I trace in colour layers?', a: 'Colour layers, outline mode, batch tracing and smaller SVG output are in [Pro](/pro).' }
     ],
     related: ['/jpg-to-svg', '/svg-to-png', '/image-to-favicon']
   }),
@@ -234,19 +330,31 @@ export const TOOL_PAGES = [
     h1: 'JPG to SVG',
     crumb: 'JPG to SVG',
     appName: 'Vector',
-    lead: 'A JPG photo can’t become a perfect vector, but it can become striking vector art: bold poster shapes, grayscale shading or clean line art you can scale to any size.',
+    lead: 'Convert a JPG into a scalable SVG by tracing it into vector shapes. Ideal for a logo you only have as a JPG, a scanned signature or a hand-drawn sketch. Free, and it runs entirely in your browser.',
     steps: [
       'Drop in the JPG. The Poster style is selected, which simplifies a photo into a few bold colour areas.',
       'Try Grayscale for tonal shading, Line art for drawings and scans, or Detailed for more colours.',
       'Adjust the palette until it looks right, then download the SVG or a PNG of the result.'
     ],
+    sections: [
+      { h: 'JPG files need a little extra care', blocks: [
+        'JPG compression adds faint blocky noise around edges, and the tracer has to smooth it out. Use the highest-quality JPG you have and, if it’s small, don’t upscale it first: the tracer copes better with the original than with a blurry enlargement. A plain background helps a lot.'
+      ] },
+      { h: 'Good candidates', blocks: [
+        'Logos saved as JPG, scanned signatures and stamps, black-and-white line drawings, and simple flat illustrations. Photos work too, as poster-style art rather than an exact copy.'
+      ] }
+    ],
     notes: [
       'JPG compression leaves faint blocks and noise around edges. The tracer smooths those out, so start from the largest, least compressed version you have.',
       'Scanned drawings and signatures trace best in Line art or Black & white, which keep thin strokes and drop paper texture.'
     ],
+    guide: '/guides/png-vs-svg',
     faq: [
       { q: 'Why is the SVG file big?', a: 'Photos have many small shapes. Fewer colours in the palette, or the Poster style, make the file much smaller.' },
-      { q: 'Can I print it large?', a: 'Yes. Vector shapes stay sharp at any size, from a sticker to a poster.' }
+      { q: 'Can I print it large?', a: 'Yes. Vector shapes stay sharp at any size, from a sticker to a poster.' },
+      { q: 'Will the SVG have a white background?', a: 'JPG has no transparency, so the background becomes one of the colours in the SVG. To drop it, remove that colour in the palette with the bin button next to it.' },
+      { q: 'Can I edit the SVG?', a: 'Yes, in any vector editor.' },
+      { q: 'Is my file uploaded?', a: 'No. It’s traced on your device.' }
     ],
     related: ['/png-to-svg', '/compress-image', '/convert']
   }),
@@ -261,19 +369,30 @@ export const TOOL_PAGES = [
     h1: 'SVG to PNG',
     crumb: 'SVG to PNG',
     appName: 'Convert',
-    lead: 'Need a logo or icon as a regular image for a slide, an email or an app that doesn’t take SVG? Turn it into a PNG in a few seconds.',
+    lead: 'Convert an SVG into a PNG: a crisp image you can drop into slides, documents, social posts or apps that don’t accept SVG. Transparency is kept and nothing is uploaded.',
     steps: [
       'Drop in the SVG (or a compressed SVGZ). PNG is selected as the output.',
       'Keep the background transparent, or pick a solid colour.',
       'Download the PNG. Switch to WebP or JPG first if you need a smaller file.'
+    ],
+    sections: [
+      { h: 'How big the PNG is', blocks: [
+        'The PNG is drawn at twice the size the SVG sets for itself, so a 512 px icon becomes a 1024 px PNG. Need another size? Change the width and height in the SVG first, or use resize on export in [Pro](/pro). If the file is bigger than you need, [compress it](/compress-image) afterwards.'
+      ] },
+      { h: 'When to use PNG instead of SVG', blocks: [
+        'Use PNG when the destination doesn’t support SVG (many email clients, social platforms and older office apps), or when you need a fixed image that looks identical everywhere.'
+      ] }
     ],
     notes: [
       'Your browser draws the SVG exactly as it would on a web page, so fonts and effects match what you see in a browser.',
       'SVGs that load fonts or images from other websites may look different, because those files aren’t fetched.'
     ],
     faq: [
-      { q: 'Will the PNG be sharp?', a: 'Yes. The SVG is drawn at its own size, so straight lines and text edges stay crisp.' },
-      { q: 'Can I make a favicon instead?', a: 'Yes. Pick ICO (favicon) as the output to get one file with six icon sizes.' }
+      { q: 'Will the PNG be sharp?', a: 'Yes. The SVG is drawn at twice its own size, so straight lines and text edges stay crisp.' },
+      { q: 'Can I make a favicon instead?', a: 'Yes. Pick ICO (favicon) as the output to get one file with six icon sizes.' },
+      { q: 'Is the background transparent?', a: 'Yes, if the SVG is. PNG keeps transparency.' },
+      { q: 'Why does my PNG look different from the SVG?', a: 'Usually a font in the SVG isn’t installed on your device, or it loads from another website. Convert text to outlines in your vector editor before exporting.' },
+      { q: 'Can I also get JPG or WebP?', a: 'Yes, choose the output format in the [converter](/convert).' }
     ],
     related: ['/image-to-favicon', '/png-to-svg', '/webp-to-png']
   }),
@@ -288,11 +407,22 @@ export const TOOL_PAGES = [
     h1: 'Image to favicon',
     crumb: 'Image to favicon',
     appName: 'Convert',
-    lead: 'Make the small icon that shows in browser tabs and bookmarks. You get one favicon.ico that holds every size browsers ask for.',
+    lead: 'Turn a logo or image into a favicon: one ICO file with 16, 32, 48, 64, 128 and 256 px sizes inside, ready for your website’s browser tab. It’s made in your browser from a PNG, JPG, WebP or SVG.',
     steps: [
       'Drop in a square logo or icon: a PNG, SVG or WebP with a transparent background works best.',
       'ICO (favicon) is selected. Keep the background transparent or give it a solid colour.',
       'Download favicon.ico and put it in the root folder of your website.'
+    ],
+    sections: [
+      { h: 'Design tips for a favicon', blocks: [
+        'Favicons are tiny, often 16 or 32 pixels. Use a simple mark, not your full logo with text. Bold shapes and strong contrast read best. Square images work best. If your logo is wide, use just the symbol or initial.'
+      ] },
+      { h: 'Add it to your site', blocks: [
+        'Put the file at your site root and add this to your `<head>`:',
+        { code: '<link rel="icon" href="/favicon.ico" sizes="any">' },
+        'Many sites also add a 180 × 180 PNG for Apple devices:',
+        { code: '<link rel="apple-touch-icon" href="/apple-touch-icon.png">' }
+      ] }
     ],
     notes: [
       'The file holds six sizes: 16, 32, 48, 64, 128 and 256 px. Browsers pick the one that fits, so the icon stays sharp in a tab and on a desktop shortcut.',
@@ -300,7 +430,9 @@ export const TOOL_PAGES = [
     ],
     faq: [
       { q: 'How do I add it to my site?', a: 'Upload favicon.ico to the root of your site. Most browsers find it there; you can also link it in your page’s head.' },
-      { q: 'My logo isn’t square. Is that a problem?', a: 'It still works, but it’s fitted into a square with space around it. Crop it square first for the biggest icon.' }
+      { q: 'My logo isn’t square. Is that a problem?', a: 'It still works, but it’s fitted into a square with space around it. Crop it square first for the biggest icon.' },
+      { q: 'Which image should I start from?', a: 'A square SVG or PNG of at least 512 px. A transparent background usually looks best.' },
+      { q: 'Is it free?', a: 'Yes.' }
     ],
     related: ['/svg-to-png', '/png-to-svg', '/convert']
   }),
@@ -315,11 +447,16 @@ export const TOOL_PAGES = [
     h1: 'WebP to PNG',
     crumb: 'WebP to PNG',
     appName: 'Convert',
-    lead: 'Saved an image from a website and it turned out to be a .webp your app won’t open? Turn it into a PNG that works everywhere.',
+    lead: 'Convert WebP images to PNG so they open in any app. Transparency is kept, and with compression off every pixel of the WebP is kept too. It all happens in your browser.',
     steps: [
       'Drop in the WebP file. PNG is selected as the output.',
       'Turn compression off for an exact copy of the pixels, or leave it on for a smaller file.',
       'Download the PNG, or pick JPG if the image is a photo and you want it smaller.'
+    ],
+    sections: [
+      { h: 'Why WebP files cause trouble', blocks: [
+        'Websites use WebP because it’s small and sharp. But when you save one, some older apps, editors and upload forms won’t accept it. Converting to PNG gives you a file that opens everywhere and keeps any transparent background.'
+      ] }
     ],
     notes: [
       'PNG keeps transparency, so a WebP with a see-through background stays see-through. JPG has no transparency and fills it with a colour.',
@@ -327,7 +464,10 @@ export const TOOL_PAGES = [
     ],
     faq: [
       { q: 'Does it work with animated WebP?', a: 'It saves the first frame as a still image.' },
-      { q: 'Is there a quality loss?', a: 'Not with compression off: PNG is lossless, so every pixel of the WebP is kept.' }
+      { q: 'Is there a quality loss?', a: 'Not with compression off: PNG is lossless, so every pixel of the WebP is kept.' },
+      { q: 'PNG or JPG?', a: 'Choose PNG for graphics, screenshots and anything transparent. Choose [JPG](/webp-to-jpg) for photos where a smaller file matters.' },
+      { q: 'Will it improve quality?', a: 'No. Converting keeps the quality of the WebP you have. It won’t restore detail.' },
+      { q: 'Why is the PNG bigger?', a: 'PNG is lossless, so it stores more data. [Compress it](/compress-image) if size matters.' }
     ],
     related: ['/compress-image', '/svg-to-png', '/convert']
   }),
@@ -342,11 +482,16 @@ export const TOOL_PAGES = [
     h1: 'Compress images',
     crumb: 'Compress images',
     appName: 'Convert',
-    lead: 'Shrink photos and graphics for a website, an email or a form with a file-size limit. You see the new size before you download.',
+    lead: 'Compress images to make them smaller for websites, email and uploads, without visible loss of quality. Works with JPG, PNG and WebP, and nothing is uploaded: your browser does the work.',
     steps: [
       'Drop in an image. Compression is on, set to “Visually lossless”.',
       'Pick a level: Lossless, Visually lossless, Balanced or Maximum squeeze. Then pick the format: WebP is usually smallest.',
       'Compare the before and after sizes, then download.'
+    ],
+    sections: [
+      { h: 'How to get the smallest file', blocks: [
+        { list: ['**Change format:** a photo saved as PNG is often several times larger than the same photo as JPG or WebP.', '**Resize:** if an image is shown at 1200 px wide, there’s no need to store it at 4000 px. Resize on export is part of [Pro](/pro).', '**Pick a stronger level:** most photos look the same at Balanced, and much smaller.', '**Keep PNG for graphics:** screenshots, text and transparency compress best as PNG or WebP.'] }
+      ] }
     ],
     notes: [
       'Lossless removes hidden data such as camera details and tightens the file without changing a pixel. The other levels trade a little detail for a much smaller file.',
@@ -354,7 +499,10 @@ export const TOOL_PAGES = [
     ],
     faq: [
       { q: 'Which format gives the smallest file?', a: 'Usually WebP or AVIF. For an app that only takes JPG or PNG, keep the original format and pick a stronger level.' },
-      { q: 'Can I compress a GIF?', a: 'Yes. GIF Maker can also shrink its own GIFs by using fewer colours.' }
+      { q: 'Can I compress a GIF?', a: 'Yes. GIF Maker can also shrink its own GIFs by using fewer colours.' },
+      { q: 'Will it reduce quality?', a: 'Lossless doesn’t. The other levels throw away detail you’re unlikely to notice. Compare the before and after, then pick the level you’re happy with.' },
+      { q: 'Why are smaller images better for websites?', a: 'They load faster, which visitors and search engines both prefer.' },
+      { q: 'Is there a file-size limit?', a: 'There’s no upload, so no server limit. Convert takes images up to 200 MB each; how large an image it can handle beyond that depends on your device’s memory.' }
     ],
     related: ['/compress-pdf', '/webp-to-png', '/convert', '/gif-maker']
   }),
@@ -369,19 +517,31 @@ export const TOOL_PAGES = [
     h1: 'Compress a PDF',
     crumb: 'Compress PDF',
     appName: 'Convert',
-    lead: 'Make a PDF small enough to email or upload, without sending a contract, CV or invoice to someone else’s server.',
+    lead: 'Compress a PDF so it’s small enough to email or upload. Choose Smart balanced, Web & email or Extreme squeeze, compare a page before and after, and download. The file never leaves your device.',
     steps: [
       'Drop in one PDF, or several to compress them in a batch.',
       'Pick a preset: Smart balanced keeps text and vectors sharp, Web & email goes smaller, Extreme squeeze is for heavy scans.',
       'Compare a page before and after, then download the PDF, or all of them as a ZIP.'
     ],
+    sections: [
+      { h: 'Which preset should I use?', blocks: [
+        { list: ['**Smart balanced:** everyday documents. Shrinks images, keeps text sharp and selectable.', '**Web & email:** when you need it under an attachment or upload limit.', '**Extreme squeeze:** scans and design exports. Turns each page into an image, so text can no longer be selected or searched.'] }
+      ] },
+      { h: 'Why some PDFs are huge', blocks: [
+        'Images make up most of the size of a large PDF: scans, photos, and design exports with full-resolution images. Text barely takes up any space. That’s why an image-heavy PDF can shrink dramatically while a text-only one hardly changes.'
+      ] }
+    ],
     notes: [
       'Most of a big PDF is usually its images. Smart balanced and Web & email shrink those and leave text as text, so you can still search and copy it.',
       'Extreme squeeze rebuilds each page as an image. It works wonders on scans and design exports, but text is no longer selectable afterwards.'
     ],
+    guide: '/guides/why-is-my-pdf-so-big',
     faq: [
       { q: 'Is it safe for private documents?', a: 'Yes. The PDF is read and rebuilt by your browser and never leaves your device.' },
-      { q: 'Why did my PDF hardly shrink?', a: 'It was probably mostly text already. Grayscale or a lower resolution can still help with pages full of images.' }
+      { q: 'Why did my PDF hardly shrink?', a: 'It was probably mostly text already. Grayscale or a lower resolution can still help with pages full of images.' },
+      { q: 'Can I compress several PDFs at once?', a: 'Yes. Drop in more than one and download them as a ZIP.' },
+      { q: 'Will links and text survive?', a: 'With Smart balanced and Web & email, yes: the images are recompressed in place, so text stays text and links keep working. Extreme squeeze turns pages into images, so neither survives.' },
+      { q: 'Can I merge images into a PDF or split a PDF into images?', a: 'Both are in [Pro](/pro) as part of Convert.' }
     ],
     related: ['/compress-image', '/json-to-csv', '/convert']
   }),
@@ -396,11 +556,19 @@ export const TOOL_PAGES = [
     h1: 'JSON to CSV',
     crumb: 'JSON to CSV',
     appName: 'Convert',
-    lead: 'Turn an API response or an export into a spreadsheet. Paste the JSON, check the table, and download a CSV.',
+    lead: 'Convert JSON to CSV in your browser, ready to open in Excel, Google Sheets or Numbers. Choose your separator, preview the result and download. Your data is never uploaded.',
     steps: [
       'Paste JSON into the box or drop a .json file. A list of objects becomes one row per object.',
       'Keep “Flatten nested” on to turn nested objects into their own columns, and pick a separator.',
       'Check the table preview, then copy the CSV or download it.'
+    ],
+    sections: [
+      { h: 'How nested JSON is handled', blocks: [
+        'With “Flatten nested objects” on, nested objects become dotted column names, so `address.city` gets its own column. Lists stay together in one cell, written as JSON. Every key found in any row becomes a column, and a row without that key gets an empty cell.'
+      ] },
+      { h: 'Comma or semicolon?', blocks: [
+        'Use commas for most apps. Use semicolons if you’re in a region where Excel uses a comma as the decimal separator (much of Europe, including Sweden and Poland), or numbers will land in the wrong columns.'
+      ] }
     ],
     notes: [
       'Nested objects become dotted column names, so {"address": {"city": "Gdańsk"}} becomes a column called address.city. Lists stay together in one cell, written as JSON.',
@@ -408,7 +576,10 @@ export const TOOL_PAGES = [
     ],
     faq: [
       { q: 'What if my JSON is a single object?', a: 'It becomes a CSV with one row.' },
-      { q: 'Are commas and quotes inside values handled?', a: 'Yes. Values with the separator, quotes or line breaks are quoted the standard way, so spreadsheets read them correctly.' }
+      { q: 'Are commas and quotes inside values handled?', a: 'Yes. Values with the separator, quotes or line breaks are quoted the standard way, so spreadsheets read them correctly.' },
+      { q: 'What JSON does it accept?', a: 'An array of objects works best, with one object per row. A list of plain values, like [1, 2, 3], isn’t accepted.' },
+      { q: 'Is it safe for customer data?', a: 'Yes. The conversion happens on your device and nothing is sent anywhere.' },
+      { q: 'Can it go the other way, CSV to JSON?', a: 'Not yet.' }
     ],
     related: ['/compress-pdf', '/convert', '/compress-image']
   }),
@@ -425,11 +596,19 @@ export const TOOL_PAGES = [
     h1: 'GIF maker',
     crumb: 'GIF maker',
     appName: 'GIF Maker',
-    lead: 'Turn a handful of images into an animation for a chat, a slide or a product page. Drop in photos or a whole ZIP of frames and you’re a few clicks from a GIF.',
+    lead: 'Turn images into an animated GIF in your browser. Add photos or frames, or a ZIP of frames, set the timing, size and loop, reorder by dragging, and download. Nothing is uploaded.',
     steps: [
       'Add images, or a ZIP or TAR of frames. Drag them into order, or reverse the whole sequence.',
       'Set how long each frame shows, the canvas size (square, landscape or a 9:16 reel), the fit and whether it loops.',
       'Add a crossfade if you want smooth transitions, generate the GIF, and download it.'
+    ],
+    sections: [
+      { h: 'Make it look good', blocks: [
+        { list: ['Square works for most feeds; 9:16 for stories and reels; landscape for slides and docs.', 'About 0.1 s per frame feels like motion. 1–2 s per frame feels like a slideshow.', 'Crossfades smooth out photo slideshows.', 'GIF has 256 colours per frame, so flat graphics look cleaner than photos. Banding in photos is normal.', 'Use the quick compression buttons under the result if the file is too big for where it’s going.'] }
+      ] },
+      { h: 'Where GIFs still work best', blocks: [
+        'Email newsletters (where video often won’t play), Slack and Teams, README files, product demos and quick reactions. For social platforms that prefer video, [Pro](/pro) adds video export, video to GIF, captions and animated WebP and APNG.'
+      ] }
     ],
     notes: [
       'GIFs use at most 256 colours per frame, so photos can show banding. Graphics, screenshots and illustrations look best.',
@@ -437,7 +616,9 @@ export const TOOL_PAGES = [
     ],
     faq: [
       { q: 'How many images can I add?', a: 'As many as your device can handle, up to 200 MB of files in total.' },
-      { q: 'Are my images uploaded?', a: 'No. The GIF is built in your browser, and nothing is kept after you close the page.' }
+      { q: 'Are my images uploaded?', a: 'No. The GIF is built in your browser, and nothing is kept after you close the page.' },
+      { q: 'Can I make a GIF from a video?', a: 'Video to GIF is part of [Pro](/pro).' },
+      { q: 'How do I make the GIF smaller?', a: 'Fewer frames, a smaller canvas, or the compression buttons under the result. [Pro](/pro) can also shrink it to fit a limit, such as Slack’s or Discord’s.' }
     ],
     related: ['/compress-image', '/convert', '/profile-picture-maker']
   })

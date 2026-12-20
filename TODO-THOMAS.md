@@ -40,7 +40,7 @@ What's left after trim-3. Everything here needs your accounts or your decisions.
   - Premium frame styles: halftone burst, comic panel, neon outline and split two-tone
   - Premium badge fonts: Bangers, Anton, Bungee and Archivo Black
   - Animated frames, saved as a GIF or a video (MP4 or WebM)
-  - Batch export: all 10 platform sizes for up to 6 photos in one ZIP
+  - Batch export for several photos: all 10 platform sizes for up to 6 photos in one ZIP (one photo's 10 sizes stay free)
   - Saved presets for frame, colours, badge text and font
   - Backdrops behind the cut-out: gradient, spotlight, halftone or your own background blurred
   - Photo looks: black & white, duotone, warm, cool or punchy

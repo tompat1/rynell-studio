@@ -188,3 +188,21 @@
   .tool-page-tool-vector .tool-placeholder { min-height: 1245px; }
   .tool-page-tool-gif .tool-placeholder { min-height: 1625px; }
 }
+
+/* Section copy (RichText.jsx): code, code blocks and the guide link under "Good to know". */
+.page-main code:where(:not(.tool-page-tool *)) {
+  padding: 0.05rem 0.3rem;
+  border: 1px solid var(--border-color);
+  background: var(--bg-secondary);
+  font: 0.9em/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+.page-code {
+  overflow-x: auto;
+  margin: 0.6rem 0 1rem;
+  padding: 0.8rem 1rem;
+  border: 2px solid var(--border-color);
+  background: var(--bg-secondary);
+}
+.page-code code { padding: 0 !important; border: 0 !important; background: none !important; }
+.page-list li::marker { color: var(--primary-orange); }
+.page-guide-link { margin-top: 1.2rem !important; font-weight: 600 !important; }
