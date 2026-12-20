@@ -24,6 +24,37 @@ What's left after trim-3. Everything here needs your accounts or your decisions.
 
   Then go live: set the live `POLAR_ORGANIZATION_ID`, `POLAR_BENEFIT_ID` and `PRO_CHECKOUT_URL`, and remove `POLAR_API_BASE`. No code change is needed.
 - [x] **5. Payouts.** (done 2026-12-19: Revolut Pro EUR account via Stripe) Polar pays out (manually, when you request it) through a Stripe account linked to your bank, not to a card. Connect the bank account you want, e.g. Revolut. Check in Stripe's setup that it accepts that account (country and currency, SEK or EUR).
+- [ ] **5a. Update the Pro description in Polar** (added 2026-12-20). Pro now has extras in all four tools, so the live product "Rynell Studio Pro" should list them. Paste this into the product's description (Polar takes Markdown). It matches the feature list in `src/pro/proFeatures.js`, so if Pro changes, update both. Check that "up to 3 browsers" still matches the License Keys activation limit.
+
+  Short version, where Polar asks for one: "One-time unlock: extra features in Profile Pic, GIF Maker, Convert and Vector. No subscription, no account."
+
+  ```markdown
+  A one-time unlock for extra features in every Rynell Studio tool. No subscription, no account. Everything that is free today stays free, at the same quality, with no watermark.
+
+  **Profile Pic**
+  - Premium frame styles: halftone burst, comic panel, neon outline and split two-tone
+  - Premium badge fonts: Bangers, Anton, Bungee and Archivo Black
+  - Animated frames, saved as a GIF or a video (MP4 or WebM)
+  - Batch export: all 10 platform sizes for up to 6 photos in one ZIP
+  - Saved presets for frame, colours, badge text and font
+
+  **GIF Maker**
+  - Video export (MP4 or WebM), for places that take video but not GIFs
+  - Captions over every frame, at the top or bottom, in five bold fonts
+
+  **Convert**
+  - Batch image conversion: many images at once, same settings, one ZIP
+
+  **Vector**
+  - Batch tracing: many images traced with the same settings, one ZIP of SVGs
+  - Colour layers: each colour as its own aligned SVG, for screen printing and vinyl or laser cutters
+  - Large PNG export at 4096 or 8192 px, for print
+
+  **How it works**
+  After checkout you get a license key by email. Paste it into "I have a key" on studio.rynell.org and Pro unlocks in that browser. One key works on up to 3 browsers. Your files never leave your device. The only thing Pro sends is the key, to check it.
+
+  Full refund within 14 days of buying.
+  ```
 
 ## Legal pages
 
