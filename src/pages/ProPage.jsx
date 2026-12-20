@@ -11,7 +11,7 @@ const ProPage = ({ route }) => {
   return (
     <PageShell
       route={route}
-      lead="A one-time unlock for extra features in Profile Pic and GIF Maker. No subscription, no account, and your files still never leave your device."
+      lead="A one-time unlock for extra features in Profile Pic, GIF Maker and Convert. No subscription, no account, and your files still never leave your device."
     >
       <section className="pro-page-offer" aria-labelledby="pro-includes">
         <h2 id="pro-includes">What Pro adds</h2>

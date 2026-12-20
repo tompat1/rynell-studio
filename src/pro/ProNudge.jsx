@@ -16,8 +16,8 @@ const NUDGES = {
   },
   convert: {
     title: `${NUDGE_AFTER} files done`,
-    text: 'Glad it helps. Pro adds video export and captions in GIF Maker, and premium frames in Profile Pic. Convert stays free.',
-    feature: null
+    text: 'Pro converts a whole folder of images at once, in one ZIP. Single images and PDF batches stay free.',
+    feature: 'convert-batch'
   },
   vector: {
     title: `${NUDGE_AFTER} vectors made`,

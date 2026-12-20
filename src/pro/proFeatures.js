@@ -7,7 +7,8 @@ export const PRO_FEATURES = [
   { id: 'batch', tool: 'Profile Pic', title: 'Batch export', text: 'All 10 platform sizes for every uploaded photo (up to 6) in one ZIP.' },
   { id: 'presets', tool: 'Profile Pic', title: 'Saved presets', text: 'Save frame, colours, badge text and font as named presets on this device.' },
   { id: 'gif-video', tool: 'GIF Maker', title: 'Video export', text: 'Save your animation as an MP4 or WebM video (whichever your browser records), for places that take video but not GIFs.' },
-  { id: 'gif-captions', tool: 'GIF Maker', title: 'Captions', text: 'Put a line of text over every frame, at the top or bottom, in one of five bold fonts.' }
+  { id: 'gif-captions', tool: 'GIF Maker', title: 'Captions', text: 'Put a line of text over every frame, at the top or bottom, in one of five bold fonts.' },
+  { id: 'convert-batch', tool: 'Convert', title: 'Batch image conversion', text: 'Drop many images at once and convert them all with the same format and compression settings, downloaded as one ZIP.' }
 ];
 
 /** PRO_FEATURES grouped by tool, in order: [{ tool, features }]. */
@@ -36,7 +37,7 @@ export const PRO_FAQ = [
   },
   {
     q: 'Will anything that is free today become Pro?',
-    a: 'No. Every tool that is free today stays free, at the same quality, with no watermark. Pro only adds new extras, in Profile Pic and GIF Maker.'
+    a: 'No. Every tool that is free today stays free, at the same quality, with no watermark. Pro only adds new extras, in Profile Pic, GIF Maker and Convert.'
   },
   {
     q: 'Do my photos leave my device with Pro?',

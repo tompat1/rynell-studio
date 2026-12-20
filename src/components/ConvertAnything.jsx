@@ -17,6 +17,8 @@ import {
 import { triggerBlobDownload, stripFileExtension } from '../utils/downloadHelper';
 import { track, trackToolUsed } from '../utils/analytics';
 import TipLine from './TipLine';
+import { usePro } from '../pro/ProContext';
+import ProBadge from '../pro/ProBadge';
 
 import sampleSvgUrl from '../assets/lightning_bolt_sticker_vector.svg';
 import sampleJpgUrl from '../assets/studio_portrait.jpg';
@@ -114,6 +116,92 @@ const browserCanDecode = (file) => new Promise((resolve) => {
   img.src = url;
 });
 
+/** Converts (and optionally compresses) one image. Pure: no React state, so a batch can reuse it. */
+const convertImage = async ({ file, sourceUrl, meta, formatId, useCompress, presetId, qualityVal, bg, vecPreset }) => {
+  const format = ALL_IMAGE_FORMATS.find((f) => f.id === formatId) || PRIMARY_IMAGE_FORMATS[0];
+  const lowerName = (meta?.name || '').toLowerCase();
+  const sourceIsSvgz = lowerName.endsWith('.svgz');
+  const sourceIsSvg = lowerName.endsWith('.svg') || meta?.type === 'image/svg+xml';
+
+  let outBlob;
+  let outSvgText = null;
+  let outExt = format.ext;
+  const originalBytes = file?.size || meta?.size || 0;
+
+  // Determine the exact conversion path using existing utilities
+  if (format.id === 'svg' && sourceIsSvgz) {
+    const res = await executeConversion({ toolId: 'svgz-to-svg', file, sourceUrl });
+    outBlob = res.blob;
+    outSvgText = res.svgText;
+  } else if (format.id === 'svg' && sourceIsSvg && file) {
+    const opt = await optimizeImageFile(file, { presetId, svgPrecision: 2 });
+    outBlob = opt.blob;
+    outSvgText = await opt.blob.text();
+  } else if (format.id === 'svgz' && !sourceIsSvg && !sourceIsSvgz) {
+    // Raster -> SVG trace -> SVGZ
+    const traced = await executeConversion({
+      toolId: 'png-to-svg',
+      file,
+      sourceUrl,
+      options: { vectorPreset: vecPreset }
+    });
+    const svgFile = new File([traced.blob], `${stripFileExtension(meta?.name || 'image')}.svg`, { type: 'image/svg+xml' });
+    const packed = await executeConversion({ toolId: 'svg-to-svgz', file: svgFile, sourceUrl: traced.url });
+    outBlob = packed.blob;
+  } else if (useCompress && ['png', 'jpg', 'webp', 'avif'].includes(format.id) && file && !sourceIsSvgz) {
+    // Use the existing Image Compressor engine directly for format + compression.
+    // It hands SVG input back as SVG, so an SVG is drawn to pixels first (JPG gets its background here).
+    let input = file;
+    if (sourceIsSvg) {
+      const raster = await executeConversion({
+        toolId: format.id === 'jpg' ? 'svg-to-jpg' : 'svg-to-png',
+        file,
+        sourceUrl,
+        options: { quality: 0.98, bgColor: format.id === 'jpg' && bg === 'transparent' ? '#FFFFFF' : bg }
+      });
+      if (raster.url) URL.revokeObjectURL(raster.url);
+      input = new File([raster.blob], `${stripFileExtension(meta?.name || 'image')}.${format.id === 'jpg' ? 'jpg' : 'png'}`, {
+        type: format.id === 'jpg' ? 'image/jpeg' : 'image/png'
+      });
+    }
+    const opt = await optimizeImageFile(input, {
+      presetId,
+      targetFormat: format.mime,
+      enableLossy: presetId !== 'lossless',
+      jpegQuality: qualityVal,
+      pngQuality: qualityVal,
+      pngQuantize: presetId !== 'lossless'
+    });
+    outBlob = opt.blob;
+    outExt = opt.formatExt || format.ext;
+  } else {
+    const res = await executeConversion({
+      toolId: format.toolId,
+      file,
+      sourceUrl,
+      options: {
+        quality: Math.max(0.2, Math.min(0.98, qualityVal / 100)),
+        bgColor: format.id === 'jpg' && bg === 'transparent' ? '#FFFFFF' : bg,
+        vectorPreset: vecPreset
+      }
+    });
+    outBlob = res.blob;
+    outSvgText = res.svgText || null;
+
+    // If Compress toggle is ON and we traced an SVG, run SVGO optimization on it
+    if (useCompress && format.id === 'svg' && outBlob) {
+      const tempSvgFile = new File([outBlob], 'traced.svg', { type: 'image/svg+xml' });
+      const opt = await optimizeImageFile(tempSvgFile, { presetId, svgPrecision: 2 });
+      if (opt.blob.size < outBlob.size) {
+        outBlob = opt.blob;
+        outSvgText = await opt.blob.text();
+      }
+    }
+  }
+
+  return { blob: outBlob, svgText: outSvgText, ext: outExt, format, originalBytes };
+};
+
 const ConvertAnything = ({ preset = null }) => {
   // Start-up mode: a request made before this chunk loaded (old anchors), else the page's preset.
   const [startup] = useState(() => peekPendingConvertMode() || preset || {});
@@ -135,6 +223,10 @@ const ConvertAnything = ({ preset = null }) => {
   const [imgProcessing, setImgProcessing] = useState(false);
   const [imgResult, setImgResult] = useState(null);
   const [copiedSvg, setCopiedSvg] = useState(false);
+  // Batch (Pro): every usable image from the last multi-file drop; the preview shows the first.
+  const [imgBatch, setImgBatch] = useState([]);
+  const [batchProgress, setBatchProgress] = useState(null); // { done, total } while converting
+  const [batchNotice, setBatchNotice] = useState(null);
 
   // --- PDF MODE STATE ---
   const [pdfPresetId, setPdfPresetId] = useState('balanced');
@@ -158,6 +250,7 @@ const ConvertAnything = ({ preset = null }) => {
   const [flattenNested, setFlattenNested] = useState(true);
   const [csvCopied, setCsvCopied] = useState(false);
 
+  const { isPro, openPanel } = usePro();
   const fileInputRef = useRef(null);
   const blobUrlsRef = useRef([]);
 
@@ -184,6 +277,8 @@ const ConvertAnything = ({ preset = null }) => {
       const url = trackUrl(URL.createObjectURL(file));
       const meta = { name: file.name, size: file.size, type: file.type };
       setActiveMode('image');
+      setImgBatch([]);
+      setBatchNotice(null);
       setImgFile(file);
       setImgSourceUrl(url);
       setImgMeta(meta);
@@ -242,75 +337,10 @@ const ConvertAnything = ({ preset = null }) => {
       setErrorNotice(null);
 
       try {
-        const format = ALL_IMAGE_FORMATS.find((f) => f.id === formatId) || PRIMARY_IMAGE_FORMATS[0];
-        const lowerName = (meta?.name || '').toLowerCase();
-        const sourceIsSvgz = lowerName.endsWith('.svgz');
-        const sourceIsSvg = lowerName.endsWith('.svg') || meta?.type === 'image/svg+xml';
-
-        let outBlob;
-        let outUrl;
-        let outSvgText = null;
-        let outExt = format.ext;
-        const originalBytes = file?.size || meta?.size || 0;
-
-        // Determine the exact conversion path using existing utilities
-        if (format.id === 'svg' && sourceIsSvgz) {
-          const res = await executeConversion({ toolId: 'svgz-to-svg', file, sourceUrl });
-          outBlob = res.blob;
-          outSvgText = res.svgText;
-        } else if (format.id === 'svg' && sourceIsSvg && file) {
-          const opt = await optimizeImageFile(file, { presetId, svgPrecision: 2 });
-          outBlob = opt.blob;
-          outSvgText = await opt.blob.text();
-        } else if (format.id === 'svgz' && !sourceIsSvg && !sourceIsSvgz) {
-          // Raster -> SVG trace -> SVGZ
-          const traced = await executeConversion({
-            toolId: 'png-to-svg',
-            file,
-            sourceUrl,
-            options: { vectorPreset: vecPreset }
-          });
-          const svgFile = new File([traced.blob], `${stripFileExtension(meta?.name || 'image')}.svg`, { type: 'image/svg+xml' });
-          const packed = await executeConversion({ toolId: 'svg-to-svgz', file: svgFile, sourceUrl: traced.url });
-          outBlob = packed.blob;
-        } else if (useCompress && ['png', 'jpg', 'webp', 'avif'].includes(format.id) && file && !sourceIsSvgz) {
-          // Use the existing Image Compressor engine directly for format + compression
-          const opt = await optimizeImageFile(file, {
-            presetId,
-            targetFormat: format.mime,
-            enableLossy: presetId !== 'lossless',
-            jpegQuality: qualityVal,
-            pngQuality: qualityVal,
-            pngQuantize: presetId !== 'lossless'
-          });
-          outBlob = opt.blob;
-          outExt = opt.formatExt || format.ext;
-        } else {
-          const res = await executeConversion({
-            toolId: format.toolId,
-            file,
-            sourceUrl,
-            options: {
-              quality: Math.max(0.2, Math.min(0.98, qualityVal / 100)),
-              bgColor: format.id === 'jpg' && bg === 'transparent' ? '#FFFFFF' : bg,
-              vectorPreset: vecPreset
-            }
-          });
-          outBlob = res.blob;
-          outSvgText = res.svgText || null;
-
-          // If Compress toggle is ON and we traced an SVG, run SVGO optimization on it
-          if (useCompress && format.id === 'svg' && outBlob) {
-            const tempSvgFile = new File([outBlob], 'traced.svg', { type: 'image/svg+xml' });
-            const opt = await optimizeImageFile(tempSvgFile, { presetId, svgPrecision: 2 });
-            if (opt.blob.size < outBlob.size) {
-              outBlob = opt.blob;
-              outSvgText = await opt.blob.text();
-            }
-          }
-        }
-
-        outUrl = trackUrl(URL.createObjectURL(outBlob));
+        const { blob: outBlob, svgText: outSvgText, ext: outExt, format, originalBytes } = await convertImage({
+          file, sourceUrl, meta, formatId, useCompress, presetId, qualityVal, bg, vecPreset
+        });
+        const outUrl = trackUrl(URL.createObjectURL(outBlob));
         const outBytes = outBlob.size;
         const savedBytes = Math.max(0, originalBytes - outBytes);
         const savedPct = originalBytes > 0 ? (savedBytes / originalBytes) * 100 : 0;
@@ -377,6 +407,67 @@ const ConvertAnything = ({ preset = null }) => {
       loadImageFile(file);
     } catch {
       setErrorNotice('Could not load sample image.');
+    }
+  };
+
+  // --- BATCH IMAGES (Pro): convert every dropped image with the current settings, one ZIP ---
+  const handleBatchZip = async () => {
+    if (!isPro) {
+      openPanel('overview', 'convert-batch');
+      return;
+    }
+    if (batchProgress || imgBatch.length < 2) return;
+    setBatchNotice(null);
+    const entries = [];
+    const failed = [];
+    const seen = new Map();
+    const exts = new Set();
+    for (let i = 0; i < imgBatch.length; i += 1) {
+      const file = imgBatch[i];
+      setBatchProgress({ done: i, total: imgBatch.length });
+      const url = URL.createObjectURL(file);
+      try {
+        const res = await convertImage({
+          file,
+          sourceUrl: url,
+          meta: { name: file.name, size: file.size, type: file.type },
+          formatId: targetFormatId,
+          useCompress: compressEnabled,
+          presetId: compressPresetId,
+          qualityVal: imgQuality,
+          bg: bgColor,
+          vecPreset: vectorPreset
+        });
+        exts.add(res.ext);
+        const base = stripFileExtension(file.name) || 'image';
+        const count = seen.get(`${base}.${res.ext}`) || 0;
+        seen.set(`${base}.${res.ext}`, count + 1);
+        entries.push({ name: count === 0 ? `${base}.${res.ext}` : `${base}-${count + 1}.${res.ext}`, blob: res.blob });
+      } catch {
+        failed.push(file.name);
+      } finally {
+        URL.revokeObjectURL(url);
+      }
+    }
+    try {
+      if (!entries.length) {
+        setBatchNotice({ tone: 'error', text: 'None of these images could be converted to this format.' });
+        return;
+      }
+      const zipBlob = await createZipArchive(entries);
+      const ext = exts.size === 1 ? [...exts][0] : currentFormat.ext;
+      triggerBlobDownload(zipBlob, `rynell-converted-${entries.length}-${ext}.zip`);
+      trackToolUsed('convert-image');
+      track('Export clicked', { tool: 'convert-image', format: 'zip' });
+      const failedNote = failed.length ? ` · couldn’t convert ${failed.join(', ')}` : '';
+      setBatchNotice({
+        tone: failed.length ? 'warn' : 'ok',
+        text: `ZIP downloaded · ${entries.length} ${exts.size === 1 ? `${ext.toUpperCase()} ` : ''}file${entries.length > 1 ? 's' : ''} · ${formatBytes(zipBlob.size)}${failedNote}`
+      });
+    } catch (err) {
+      setBatchNotice({ tone: 'error', text: `ZIP export failed: ${err?.message || 'Unknown error'}` });
+    } finally {
+      setBatchProgress(null);
     }
   };
 
@@ -618,11 +709,24 @@ const ConvertAnything = ({ preset = null }) => {
         setGlobalNotice(`Loaded ${jsons[0].name} into Data mode.`);
       } else if (images.length) {
         // HEIC (iPhone photos) works where the browser decodes it (Safari); elsewhere say so plainly.
-        if (isHeicFile(images[0]) && !(await browserCanDecode(images[0]))) {
+        const usable = [];
+        let skippedHeic = 0;
+        for (const f of images) {
+          if (isHeicFile(f) && !(await browserCanDecode(f))) skippedHeic += 1;
+          else usable.push(f);
+        }
+        if (!usable.length) {
           setErrorNotice(HEIC_UNSUPPORTED);
           return;
         }
-        loadImageFile(images[0]);
+        if (skippedHeic) {
+          setErrorNotice(`${skippedHeic} HEIC photo${skippedHeic > 1 ? 's were' : ' was'} skipped. ${HEIC_UNSUPPORTED}`);
+        }
+        loadImageFile(usable[0]);
+        if (usable.length > 1) {
+          setImgBatch(usable);
+          setGlobalNotice(`${usable.length} images loaded. The preview shows ${usable[0].name}.`);
+        }
       } else {
         setErrorNotice('Unsupported file type. Drop an image, SVG, PDF, or JSON file.');
       }
@@ -1044,6 +1148,29 @@ const ConvertAnything = ({ preset = null }) => {
                     {imgResult ? `Download .${imgResult.ext.toUpperCase()} (${formatBytes(imgResult.outputBytes)})` : 'Download file'}
                   </button>
                 </div>
+                {imgBatch.length > 1 && (
+                  <div className="convert-batch" role="group" aria-label="All dropped images">
+                    <div className="convert-batch-copy">
+                      <strong>{imgBatch.length} images dropped</strong>
+                      <span>
+                        {isPro
+                          ? `Convert all ${imgBatch.length} to ${currentFormat.label} with the current settings, in one ZIP.`
+                          : `The preview shows the first one, and you can download it for free. Pro converts all ${imgBatch.length} at once, in one ZIP.`}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      className="convert-btn secondary convert-batch-btn"
+                      onClick={handleBatchZip}
+                      disabled={Boolean(batchProgress) || imgProcessing}
+                    >
+                      {batchProgress
+                        ? `Converting ${batchProgress.done + 1} of ${batchProgress.total}…`
+                        : <>Convert all {imgBatch.length} (ZIP) {!isPro && <ProBadge className="tiny" />}</>}
+                    </button>
+                    {batchNotice && <p className={`convert-batch-notice ${batchNotice.tone}`} role="status">{batchNotice.text}</p>}
+                  </div>
+                )}
                 {imgResult && <TipLine tool="convert-image" className="convert-tip-line" />}
               </div>
             </div>
@@ -1940,6 +2067,20 @@ const ConvertAnything = ({ preset = null }) => {
         .convert-btn.secondary:hover:not(:disabled) { background: var(--cv-cyan); color: #000; }
         .convert-btn:disabled { opacity: .45; cursor: not-allowed; box-shadow: none; }
 
+        .convert-batch {
+          display: grid;
+          grid-template-columns: minmax(0, 1fr) auto;
+          align-items: center;
+          gap: .65rem 1rem;
+          padding: .85rem 1rem;
+          border: 2px dashed var(--cv-border);
+        }
+        .convert-batch-copy strong { display: block; font: 700 .9rem var(--font-body); }
+        .convert-batch-copy span { display: block; margin-top: .15rem; font: .8rem/1.45 var(--font-body); color: var(--cv-muted); }
+        .convert-batch-btn { display: inline-flex; align-items: center; gap: .45rem; white-space: nowrap; }
+        .convert-batch-notice { grid-column: 1 / -1; margin: 0; font: 600 .8rem/1.45 var(--font-body); color: var(--cv-text); }
+        .convert-batch-notice.ok { color: var(--cv-green); }
+
         @media (max-width: 980px) {
           .convert-panel-grid { grid-template-columns: 1fr; }
           .convert-controls-col { border-right: 0; border-bottom: 2px solid var(--cv-border); }
@@ -1947,6 +2088,8 @@ const ConvertAnything = ({ preset = null }) => {
         @media (max-width: 640px) {
           .convert-dropzone { grid-template-columns: 1fr; text-align: center; justify-items: center; }
           .convert-stats-row { grid-template-columns: 1fr; }
+          .convert-batch { grid-template-columns: 1fr; }
+          .convert-batch-btn { justify-content: center; white-space: normal; }
         }
       `}</style>
     </section>
