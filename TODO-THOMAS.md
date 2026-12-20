@@ -37,6 +37,9 @@ What's left after trim-3. Everything here needs your accounts or your decisions.
   - Animated frames, saved as a GIF or a video (MP4 or WebM)
   - Batch export: all 10 platform sizes for up to 6 photos in one ZIP
   - Saved presets for frame, colours, badge text and font
+  - Backdrops behind the cut-out: gradient, spotlight, halftone or your own background blurred
+  - Photo looks: black & white, duotone, warm, cool or punchy
+  - A matching LinkedIn cover or X header in your frame colours and font
 
   **GIF Maker**
   - Video export (MP4 or WebM), for places that take video but not GIFs

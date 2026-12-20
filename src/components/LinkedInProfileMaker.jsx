@@ -19,6 +19,8 @@ import { ANIMATION_MOTIONS, pickVideoType, recordAnimatedVideo, renderAnimatedGi
 import { usePro } from '../pro/ProContext';
 import ProBadge from '../pro/ProBadge';
 import { MAX_SAVED_PRESETS, readSavedPresets, writeSavedPresets } from '../pro/presetStore';
+import { PHOTO_BACKDROPS, PHOTO_LOOKS, applyPhotoLook, drawBackdrop } from '../pro/photoLooks';
+import { BANNER_SIZES, BANNER_TEXT_MAX, drawBanner } from '../pro/banner';
 
 const OUTPUT_SIZE = 1080;
 const MAX_PHOTOS = 6;
@@ -221,6 +223,9 @@ const createPhotoEntry = ({
   bgColor = 'transparent',
   edgeSoftness = DEFAULT_EDGE_SOFTNESS
 }) => ({
+  backdrop: null, // Pro: a PHOTO_BACKDROPS id drawn behind the cut-out
+  look: 'none', // Pro: a PHOTO_LOOKS id
+  lookStrength: 100,
   id,
   name,
   originalSrc: src,
@@ -495,6 +500,33 @@ const segmenterNeedsDownload = async () => {
   }
 };
 
+/** Draws the portrait with its zoom, pan, rotation and mirroring, covering a size × size square. */
+const drawPortrait = (ctx, imageElement, size, { zoom = 1, offsetX = 0, offsetY = 0, rotation = 0, mirrorX = false, mirrorY = false }) => {
+  const center = size / 2;
+  const imgW = imageElement.naturalWidth || imageElement.width || size;
+  const imgH = imageElement.naturalHeight || imageElement.height || size;
+  const coverScale = Math.max(size / imgW, size / imgH) * zoom;
+  const drawWidth = imgW * coverScale;
+  const drawHeight = imgH * coverScale;
+  const travelX = Math.max(0, (drawWidth - size) / 2) + size * 0.24;
+  const travelY = Math.max(0, (drawHeight - size) / 2) + size * 0.24;
+  const panX = (offsetX / 100) * travelX;
+  const panY = (offsetY / 100) * travelY;
+
+  ctx.save();
+  ctx.translate(center + panX, center + panY);
+  if (rotation) {
+    ctx.rotate((rotation * Math.PI) / 180);
+  }
+  if (mirrorX || mirrorY) {
+    ctx.scale(mirrorX ? -1 : 1, mirrorY ? -1 : 1);
+  }
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(imageElement, -drawWidth / 2, -drawHeight / 2, drawWidth, drawHeight);
+  ctx.restore();
+};
+
 /**
  * Core deterministic frame & portrait renderer.
  * Supports all 5 frame styles (arc, ring, badge, gradient, none),
@@ -526,7 +558,9 @@ const renderFrameToCanvas = (canvas, imageElement, config) => {
     badgeFont = 'studio',
     motion = null,
     phase = 0,
-    credit = false
+    credit = false,
+    backdrop = null, // Pro: drawn instead of the flat colour, behind a cut-out
+    backdropImage = null // the original photo, for the 'blur' backdrop
   } = config;
   const font = badgeFontSpec(badgeFont);
 
@@ -540,8 +574,18 @@ const renderFrameToCanvas = (canvas, imageElement, config) => {
   const scaleRatio = size / OUTPUT_SIZE;
   const center = size / 2;
 
-  // 1. Background fill
-  if (bgColor && bgColor !== 'transparent') {
+  const transform = { zoom, offsetX, offsetY, rotation, mirrorX, mirrorY };
+
+  // 1. Background: a Pro backdrop, or the flat colour
+  if (backdrop) {
+    drawBackdrop(ctx, size, {
+      backdrop,
+      base: bgColor,
+      primary: arcColor,
+      secondary: secondaryColor,
+      drawPhoto: backdropImage ? (c, s) => drawPortrait(c, backdropImage, s, transform) : null
+    });
+  } else if (bgColor && bgColor !== 'transparent') {
     ctx.save();
     ctx.fillStyle = bgColor;
     ctx.fillRect(0, 0, size, size);
@@ -549,28 +593,7 @@ const renderFrameToCanvas = (canvas, imageElement, config) => {
   }
 
   // 2. Transformed Portrait (Zoom, Pan, Rotate, Mirror)
-  const imgW = imageElement.naturalWidth || imageElement.width || size;
-  const imgH = imageElement.naturalHeight || imageElement.height || size;
-  const coverScale = Math.max(size / imgW, size / imgH) * zoom;
-  const drawWidth = imgW * coverScale;
-  const drawHeight = imgH * coverScale;
-  const travelX = Math.max(0, (drawWidth - size) / 2) + size * 0.24;
-  const travelY = Math.max(0, (drawHeight - size) / 2) + size * 0.24;
-  const panX = (offsetX / 100) * travelX;
-  const panY = (offsetY / 100) * travelY;
-
-  ctx.save();
-  ctx.translate(center + panX, center + panY);
-  if (rotation) {
-    ctx.rotate((rotation * Math.PI) / 180);
-  }
-  if (mirrorX || mirrorY) {
-    ctx.scale(mirrorX ? -1 : 1, mirrorY ? -1 : 1);
-  }
-  ctx.imageSmoothingEnabled = true;
-  ctx.imageSmoothingQuality = 'high';
-  ctx.drawImage(imageElement, -drawWidth / 2, -drawHeight / 2, drawWidth, drawHeight);
-  ctx.restore();
+  drawPortrait(ctx, imageElement, size, transform);
 
   // 3. Frame Overlay (scaled by platform safeScale so Slack rounded squares or small avatars never clip)
   const effectiveScale = scaleRatio * safeScale;
@@ -818,6 +841,9 @@ const LinkedInProfileMaker = ({ initialPreset = null }) => {
   const [proExporting, setProExporting] = useState(null); // null | 'gif' | 'video' | 'batch'
   const [savedPresets, setSavedPresets] = useState(readSavedPresets);
   const [presetName, setPresetName] = useState('');
+  const [bannerText, setBannerText] = useState('');
+  const [bannerSizeId, setBannerSizeId] = useState('linkedin');
+  const bannerCanvasRef = useRef(null);
   const { isPro, openPanel } = usePro();
 
   // Pro looks only apply while Pro is active, so a free export can never contain them.
@@ -920,30 +946,57 @@ const LinkedInProfileMaker = ({ initialPreset = null }) => {
     });
   }, []);
 
+  /**
+   * What to draw for one photo: the portrait image (with its Pro look) and the per-photo render
+   * settings (with its Pro backdrop). Pro extras only apply while Pro is active, like premium frames.
+   */
+  const photoLayers = useCallback(
+    async (photo) => {
+      if (!photo) return null;
+      const src = photo.bgRemoved && photo.cutoutSrc ? photo.cutoutSrc : photo.originalSrc;
+      let img = await loadImageElement(src);
+      if (!img) return null;
+      const look = isPro && photo.look && photo.look !== 'none' ? photo.look : null;
+      const backdrop = isPro && photo.bgRemoved && photo.cutoutSrc && photo.backdrop ? photo.backdrop : null;
+      let backdropImage = backdrop === 'blur' ? await loadImageElement(photo.originalSrc) : null;
+      if (look) {
+        const opts = { look, strength: photo.lookStrength ?? 100, tint: frameSettings.arcColor };
+        img = applyPhotoLook(img, src, opts);
+        if (backdropImage) backdropImage = applyPhotoLook(backdropImage, photo.originalSrc, opts);
+      }
+      return {
+        img,
+        props: {
+          zoom: photo.zoom,
+          offsetX: photo.offsetX,
+          offsetY: photo.offsetY,
+          rotation: photo.rotation,
+          mirrorX: photo.mirrorX,
+          mirrorY: photo.mirrorY,
+          bgColor: photo.bgColor,
+          backdrop,
+          backdropImage
+        }
+      };
+    },
+    [frameSettings.arcColor, isPro, loadImageElement]
+  );
+
   // Render active photo to the interactive main canvas
   const renderMainCanvas = useCallback(
     async (includeGuideOverride = showGuide) => {
       const canvas = canvasRef.current;
       if (!canvas || !activePhoto) return false;
-      const effectiveSrc = activePhoto.bgRemoved && activePhoto.cutoutSrc
-        ? activePhoto.cutoutSrc
-        : activePhoto.originalSrc;
-      const img = await loadImageElement(effectiveSrc);
-      if (!img) {
+      const layers = await photoLayers(activePhoto);
+      if (!layers) {
         setNotice('Could not read that image.');
         return false;
       }
 
-      renderFrameToCanvas(canvas, img, {
+      renderFrameToCanvas(canvas, layers.img, {
         size: OUTPUT_SIZE,
         ...frameSettings,
-        zoom: activePhoto.zoom,
-        offsetX: activePhoto.offsetX,
-        offsetY: activePhoto.offsetY,
-        rotation: activePhoto.rotation,
-        mirrorX: activePhoto.mirrorX,
-        mirrorY: activePhoto.mirrorY,
-        bgColor: activePhoto.bgColor,
+        ...layers.props,
         includeGuide: includeGuideOverride,
         credit: addCredit,
         guideShape: selectedPlatform.shape,
@@ -951,7 +1004,7 @@ const LinkedInProfileMaker = ({ initialPreset = null }) => {
       });
       return true;
     },
-    [activePhoto, addCredit, frameSettings, loadImageElement, selectedPlatform, showGuide]
+    [activePhoto, addCredit, frameSettings, photoLayers, selectedPlatform, showGuide]
   );
 
   // Render clean preview thumbnails for all uploaded photos (used in slot bar, All Apps, Compare, and On a Profile)
@@ -973,20 +1026,13 @@ const LinkedInProfileMaker = ({ initialPreset = null }) => {
       const nextThumbs = {};
 
       for (const photo of photos) {
-        const src = photo.bgRemoved && photo.cutoutSrc ? photo.cutoutSrc : photo.originalSrc;
-        const img = await loadImageElement(src);
-        if (!img || cancelled) continue;
+        const layers = await photoLayers(photo);
+        if (!layers || cancelled) continue;
 
-        renderFrameToCanvas(offCanvas, img, {
+        renderFrameToCanvas(offCanvas, layers.img, {
           size: 512,
           ...frameSettings,
-          zoom: photo.zoom,
-          offsetX: photo.offsetX,
-          offsetY: photo.offsetY,
-          rotation: photo.rotation,
-          mirrorX: photo.mirrorX,
-          mirrorY: photo.mirrorY,
-          bgColor: photo.bgColor,
+          ...layers.props,
           includeGuide: false,
           guideShape: selectedPlatform.shape,
           safeScale: selectedPlatform.safeScale
@@ -1009,7 +1055,7 @@ const LinkedInProfileMaker = ({ initialPreset = null }) => {
     selectedPlatform,
     showGuide,
     renderMainCanvas,
-    loadImageElement
+    photoLayers
   ]);
 
   const handleFilesSelected = (fileList) => {
@@ -1145,11 +1191,12 @@ const LinkedInProfileMaker = ({ initialPreset = null }) => {
       updateActivePhoto({
         bgRemoved: true,
         cutoutSrc: cutout,
-        bgColor: colorValue
+        bgColor: colorValue,
+        backdrop: null
       });
       setNotice(`Background color ${colorValue.toUpperCase()} applied.`);
     } else {
-      updateActivePhoto({ bgColor: colorValue });
+      updateActivePhoto({ bgColor: colorValue, backdrop: null });
       setNotice(
         colorValue === 'transparent'
           ? 'Transparent background selected.'
@@ -1199,8 +1246,12 @@ const LinkedInProfileMaker = ({ initialPreset = null }) => {
       mirrorY: false,
       bgRemoved: false,
       bgColor: 'transparent',
-      edgeSoftness: DEFAULT_EDGE_SOFTNESS
+      edgeSoftness: DEFAULT_EDGE_SOFTNESS,
+      backdrop: null,
+      look: 'none',
+      lookStrength: 100
     });
+    setBannerText('');
     setNotice('All frame and photo settings reset.');
   };
 
@@ -1208,23 +1259,14 @@ const LinkedInProfileMaker = ({ initialPreset = null }) => {
     async (platform = selectedPlatform, photo = activePhoto) => {
       if (!photo) return null;
       await ensureBadgeFont(frameSettings.badgeFont);
-      const effectiveSrc = photo.bgRemoved && photo.cutoutSrc
-        ? photo.cutoutSrc
-        : photo.originalSrc;
-      const img = await loadImageElement(effectiveSrc);
-      if (!img) return null;
+      const layers = await photoLayers(photo);
+      if (!layers) return null;
 
       const exportCanvas = document.createElement('canvas');
-      renderFrameToCanvas(exportCanvas, img, {
+      renderFrameToCanvas(exportCanvas, layers.img, {
         size: platform.size,
         ...frameSettings,
-        zoom: photo.zoom,
-        offsetX: photo.offsetX,
-        offsetY: photo.offsetY,
-        rotation: photo.rotation,
-        mirrorX: photo.mirrorX,
-        mirrorY: photo.mirrorY,
-        bgColor: photo.bgColor,
+        ...layers.props,
         includeGuide: false,
         credit: addCredit,
         guideShape: platform.shape,
@@ -1235,7 +1277,7 @@ const LinkedInProfileMaker = ({ initialPreset = null }) => {
         exportCanvas.toBlob((blob) => resolve(blob || null), 'image/png');
       });
     },
-    [activePhoto, addCredit, frameSettings, loadImageElement, selectedPlatform]
+    [activePhoto, addCredit, frameSettings, photoLayers, selectedPlatform]
   );
 
   const exportPlatformImage = useCallback(
@@ -1347,23 +1389,96 @@ const LinkedInProfileMaker = ({ initialPreset = null }) => {
     setNotice(`Preset “${preset.name}” deleted.`);
   };
 
+  // Backdrops sit behind a cut-out, so choosing one removes the background first if needed.
+  const selectBackdrop = async (backdrop) => {
+    if (!activePhoto || !requirePro('backdrops') || isRemovingBg) return;
+    if (activePhoto.backdrop === backdrop.id && activePhoto.bgRemoved) {
+      updateActivePhoto({ backdrop: null });
+      setNotice('Backdrop off. Back to the flat background colour.');
+      return;
+    }
+    let cutout = activePhoto.cutoutSrc;
+    if (!cutout) {
+      setIsRemovingBg(true);
+      setNotice(
+        (await segmenterNeedsDownload())
+          ? 'Loading the background tool (about 4 MB, first time only). Your photo stays on this device…'
+          : 'Separating the portrait to put a backdrop behind it…'
+      );
+      cutout = await removeImageBackgroundLocal(activePhoto.originalSrc, activePhoto.edgeSoftness);
+      setIsRemovingBg(false);
+      if (!cutout) {
+        setNotice('Could not remove the background from this photo.');
+        return;
+      }
+    }
+    updateActivePhoto({ bgRemoved: true, cutoutSrc: cutout, backdrop: backdrop.id });
+    setNotice(`${backdrop.label} backdrop applied.`);
+  };
+
+  const selectLook = (look) => {
+    if (!activePhoto || !requirePro('looks')) return;
+    updateActivePhoto({ look: look.id });
+    setNotice(look.id === 'none' ? 'Photo look off.' : `${look.label} look applied.`);
+  };
+
+  // ---- Matching banner (Pro download; the preview is free to look at) ----
+  const bannerSize = BANNER_SIZES.find((b) => b.id === bannerSizeId) || BANNER_SIZES[0];
+  const defaultBannerText = ensureHashtag(badgeText).replace(/^#/, '').trim() || 'YOUR NAME';
+  const bannerLine = (bannerText.trim() || defaultBannerText).slice(0, BANNER_TEXT_MAX);
+  const bannerBase = activePhoto?.bgColor && activePhoto.bgColor !== 'transparent' ? activePhoto.bgColor : null;
+
+  const paintBanner = useCallback(
+    (canvas, size) =>
+      drawBanner(canvas, {
+        size,
+        text: bannerLine,
+        fontSpec: badgeFontSpec(frameSettings.badgeFont),
+        primary: frameSettings.arcColor,
+        secondary: frameSettings.secondaryColor,
+        textColor: frameSettings.textColor,
+        base: bannerBase
+      }),
+    [bannerBase, bannerLine, frameSettings.arcColor, frameSettings.badgeFont, frameSettings.secondaryColor, frameSettings.textColor]
+  );
+
+  useEffect(() => {
+    let cancelled = false;
+    ensureBadgeFont(frameSettings.badgeFont).then(() => {
+      if (!cancelled && bannerCanvasRef.current) paintBanner(bannerCanvasRef.current, bannerSize);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [bannerSize, frameSettings.badgeFont, paintBanner]);
+
+  const exportBanner = async () => {
+    if (!requirePro('banner')) return;
+    await ensureBadgeFont(frameSettings.badgeFont);
+    const canvas = document.createElement('canvas');
+    paintBanner(canvas, bannerSize);
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+    if (!blob) {
+      setNotice('Banner export failed. Try again.');
+      return;
+    }
+    triggerBlobDownload(blob, `rynell-${bannerSize.id}-banner-${bannerSize.w}x${bannerSize.h}.png`);
+    trackToolUsed('profile-pic');
+    track('Export clicked', { tool: 'profile-pic', format: 'banner' });
+    setNotice(`${bannerSize.label} downloaded · ${bannerSize.w} × ${bannerSize.h} px`);
+  };
+
   const buildAnimationDrawer = async () => {
     if (!activePhoto) return null;
     await ensureBadgeFont(frameSettings.badgeFont);
     const photo = activePhoto;
-    const src = photo.bgRemoved && photo.cutoutSrc ? photo.cutoutSrc : photo.originalSrc;
-    const img = await loadImageElement(src);
-    if (!img) return null;
+    const layers = await photoLayers(photo);
+    if (!layers) return null;
     const settings = frameSettings;
-    return (canvas, phase) => renderFrameToCanvas(canvas, img, {
+    return (canvas, phase) => renderFrameToCanvas(canvas, layers.img, {
       size: canvas.width,
       ...settings,
-      zoom: photo.zoom,
-      offsetX: photo.offsetX,
-      offsetY: photo.offsetY,
-      rotation: photo.rotation,
-      mirrorX: photo.mirrorX,
-      mirrorY: photo.mirrorY,
+      ...layers.props,
       // GIF and video have no transparency
       bgColor: photo.bgColor && photo.bgColor !== 'transparent' ? photo.bgColor : '#FFFFFF',
       includeGuide: false,
@@ -2056,6 +2171,73 @@ const LinkedInProfileMaker = ({ initialPreset = null }) => {
                   </label>
                 </div>
 
+                <div className="profile-control-label profile-sub-label">
+                  <span>BACKDROPS {!isPro && <ProBadge className="tiny" />}</span>
+                  <span>{isPro && activePhoto?.backdrop ? PHOTO_BACKDROPS.find((b) => b.id === activePhoto.backdrop)?.label.toUpperCase() : ''}</span>
+                </div>
+                <div className="profile-preset-row" role="group" aria-label="Backdrop behind the cut-out">
+                  {PHOTO_BACKDROPS.map((backdrop) => {
+                    const on = isPro && activePhoto?.bgRemoved && activePhoto?.backdrop === backdrop.id;
+                    return (
+                      <button
+                        key={backdrop.id}
+                        type="button"
+                        aria-pressed={Boolean(on)}
+                        className={`profile-preset-chip ${on ? 'active' : ''}`}
+                        onClick={() => selectBackdrop(backdrop)}
+                        disabled={isRemovingBg}
+                        title={backdrop.hint}
+                      >
+                        <span className={`profile-backdrop-dot ${backdrop.id}`} aria-hidden="true" />
+                        {backdrop.label}
+                      </button>
+                    );
+                  })}
+                </div>
+
+              </div>
+
+              {/* Photo look (Pro) */}
+              <div className="profile-control-block profile-section-divider">
+                <div className="profile-control-label">
+                  <span>PHOTO LOOK {!isPro && <ProBadge className="tiny" />}</span>
+                  <span>{isPro && activePhoto?.look !== 'none' ? PHOTO_LOOKS.find((l) => l.id === activePhoto?.look)?.label.toUpperCase() : ''}</span>
+                </div>
+                <div className="profile-preset-row" role="radiogroup" aria-label="Photo look">
+                  {PHOTO_LOOKS.map((look) => {
+                    const current = isPro ? activePhoto?.look || 'none' : 'none';
+                    return (
+                      <button
+                        key={look.id}
+                        type="button"
+                        role="radio"
+                        aria-checked={current === look.id}
+                        className={`profile-preset-chip ${current === look.id ? 'active' : ''}`}
+                        onClick={() => selectLook(look)}
+                      >
+                        {look.label}
+                      </button>
+                    );
+                  })}
+                </div>
+                {isPro && activePhoto && activePhoto.look !== 'none' && (
+                  <label className="profile-range-control" style={{ marginTop: '.7rem' }}>
+                    <span>
+                      <b>STRENGTH</b>
+                      <em>{activePhoto.lookStrength ?? 100}%</em>
+                    </span>
+                    <input
+                      type="range"
+                      min="10"
+                      max="100"
+                      step="5"
+                      aria-label="Look strength"
+                      value={activePhoto.lookStrength ?? 100}
+                      onChange={(event) => updateActivePhoto({ lookStrength: Number(event.target.value) })}
+                    />
+                  </label>
+                )}
+                {activePhoto?.look === 'duotone' && isPro && <p className="profile-help-text">Duotone uses your frame colour.</p>}
               </div>
 
               {/* Border Ring Accent */}
@@ -2744,6 +2926,45 @@ const LinkedInProfileMaker = ({ initialPreset = null }) => {
                 {proExporting === 'batch' ? 'PACKING…' : `ALL ${photos.length} PHOTO${photos.length === 1 ? '' : 'S'} × 10 SIZES`}
               </button>
             </div>
+            <div className="profile-banner-block" role="group" aria-label="Matching banner">
+              <div className="profile-banner-head">
+                <span className="profile-pro-exports-label">MATCHING BANNER {!isPro && <ProBadge className="tiny" />}</span>
+                <div className="profile-preset-row" role="radiogroup" aria-label="Banner size">
+                  {BANNER_SIZES.map((b) => (
+                    <button
+                      key={b.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={bannerSizeId === b.id}
+                      className={`profile-preset-chip ${bannerSizeId === b.id ? 'active' : ''}`}
+                      onClick={() => setBannerSizeId(b.id)}
+                    >
+                      {b.label} · {b.w}×{b.h}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <canvas
+                ref={bannerCanvasRef}
+                className="profile-banner-canvas"
+                role="img"
+                aria-label={`${bannerSize.label} preview: ${bannerLine}`}
+              />
+              <div className="profile-banner-form">
+                <input
+                  className="profile-text-input"
+                  value={bannerText}
+                  maxLength={BANNER_TEXT_MAX}
+                  onChange={(event) => setBannerText(event.target.value)}
+                  placeholder={defaultBannerText}
+                  aria-label="Banner text"
+                />
+                <button type="button" className="profile-download-pack-btn" onClick={exportBanner}>
+                  DOWNLOAD BANNER {!isPro && <ProBadge className="tiny" />}
+                </button>
+              </div>
+              <p className="profile-help-text">Same colours and font as your frame. The text stays on the right, clear of where your profile picture covers the banner.</p>
+            </div>
           </div>
         </div>
 
@@ -3167,6 +3388,27 @@ const LinkedInProfileMaker = ({ initialPreset = null }) => {
         }
         /* Icons inside text buttons and hints. */
         .profile-icon { margin-right: .35em; font-size: 1.1em; vertical-align: -.14em; }
+        /* Pro: backdrops, photo looks, matching banner */
+        .profile-sub-label { margin-top: .9rem; }
+        .profile-preset-chip:disabled { opacity: .5; cursor: wait; }
+        .profile-backdrop-dot { width: 14px; height: 14px; flex: none; border: 1px solid var(--studio-border); border-radius: 50%; }
+        .profile-backdrop-dot.gradient { background: linear-gradient(135deg, var(--primary-orange), var(--studio-accent-cyan)); }
+        .profile-backdrop-dot.spotlight { background: radial-gradient(circle at 50% 40%, #fff 0, var(--primary-orange) 45%, #3a1800 100%); }
+        .profile-backdrop-dot.halftone { background: radial-gradient(circle, var(--studio-accent-cyan) 32%, transparent 36%) 0 0 / 5px 5px, var(--primary-orange); }
+        .profile-backdrop-dot.blur { background: radial-gradient(circle at 35% 40%, #c9a27c, #4b5563 70%); filter: blur(.6px); }
+        .profile-help-text { margin: .5rem 0 0; color: var(--studio-text-muted); font: 500 var(--pp-type-help)/1.45 var(--font-body); }
+        .profile-banner-block { display: grid; gap: .65rem; flex-basis: 100%; padding-top: .75rem; border-top: 1px dashed var(--studio-border); }
+        .profile-banner-block > * { max-width: 820px; }
+        .profile-banner-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .5rem .75rem; }
+        .profile-banner-head .profile-preset-row { margin-top: 0; }
+        .profile-banner-canvas { display: block; width: 100%; height: auto; border: 2px solid var(--studio-border); background: var(--studio-field); }
+        .profile-banner-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .55rem; }
+        .profile-banner-form .profile-text-input { text-transform: none; }
+        .profile-banner-form .profile-download-pack-btn { display: inline-flex; align-items: center; gap: .3rem; white-space: nowrap; }
+        @media (max-width: 640px) {
+          .profile-banner-form { grid-template-columns: 1fr; }
+        }
+
         /* One themed keyboard focus ring for every editor control. */
         .profile-workbench :is(button, select, input, label, [role="radio"]):focus-visible { outline: 2px solid var(--studio-accent-cyan); outline-offset: 2px; }
         .profile-text-input:focus-visible { outline: none; }

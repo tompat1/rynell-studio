@@ -11,7 +11,7 @@ const NUDGES = {
   },
   'profile-pic': {
     title: `${NUDGE_AFTER} exports made`,
-    text: 'Pro adds premium frames and badge fonts, animated avatars, batch export and saved presets.',
+    text: 'Pro adds premium frames and fonts, backdrops, photo looks, a matching banner and animated avatars.',
     feature: 'frames'
   },
   convert: {
