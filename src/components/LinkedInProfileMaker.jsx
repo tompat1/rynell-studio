@@ -1675,7 +1675,7 @@ const LinkedInProfileMaker = ({ initialPreset = null }) => {
                         className={`profile-preset-chip ${badgeText === preset.text ? 'active' : ''}`}
                         onClick={() => applyPreset(preset)}
                       >
-                        <span style={{ background: preset.color }} />
+                        <span className="profile-chip-dot" style={{ background: preset.color }} />
                         {preset.label}
                       </button>
                     ))}
@@ -2091,13 +2091,13 @@ const LinkedInProfileMaker = ({ initialPreset = null }) => {
                 <div className="profile-quality-title">✓ IS THIS A GOOD PROFILE PICTURE?</div>
                 <ul>
                   <li>
-                    <span>●</span> Sharp: Optimized export is {selectedPlatform.size} × {selectedPlatform.size} px for {selectedPlatform.name}.
+                    <span className="profile-quality-dot" aria-hidden="true">●</span> Sharp: Optimized export is {selectedPlatform.size} × {selectedPlatform.size} px for {selectedPlatform.name}.
                   </li>
                   <li>
-                    <span>●</span> {frameStyle === 'gradient' ? 'Frame style: Gradient 360° ring without text overlay.' : frameStyle === 'none' ? 'Clean portrait mode with no frame or text overlay.' : <span>Copy starts with <strong>{badgeText}</strong> and stays legible down to 32 px.</span>}
+                    <span className="profile-quality-dot" aria-hidden="true">●</span> {frameStyle === 'gradient' ? 'Frame style: Gradient 360° ring without text overlay.' : frameStyle === 'none' ? 'Clean portrait mode with no frame or text overlay.' : <span>Copy starts with <strong>{badgeText}</strong> and stays legible down to 32 px.</span>}
                   </li>
                   <li>
-                    <span>●</span> Contrasts cleanly in both light and dark mode across all 10 social apps.
+                    <span className="profile-quality-dot" aria-hidden="true">●</span> Contrasts cleanly in both light and dark mode across all 10 social apps.
                   </li>
                 </ul>
               </div>
@@ -2767,9 +2767,11 @@ const LinkedInProfileMaker = ({ initialPreset = null }) => {
         .profile-maker-title::first-line { color: var(--primary-orange); }
         .profile-maker-subtitle { max-width: 780px; color: var(--text-secondary); font-size: 1rem; }
         .profile-local-stamp { padding: 1rem 1.15rem .85rem; border: 3px solid var(--primary-orange); color: var(--primary-orange); box-shadow: 6px 6px 0 var(--secondary-blue); font: 2rem/.8 var(--font-heading); letter-spacing: 1px; text-align: center; transform: rotate(4deg); }
+        /* Type roles for the editor (Bebas caps for labels and controls, Poppins for help text). 14px floor except the PRO tag. */
+        .profile-maker-section { --pp-type-label: .875rem; --pp-type-control: 1rem; --pp-type-help: .9375rem; --pp-type-tag: .75rem; }
         .profile-workbench { border: 3px solid var(--studio-text); background: var(--studio-surface); color: var(--studio-text); box-shadow: 12px 12px 0 var(--primary-orange); }
-        .profile-workbench-bar, .profile-panel-heading, .profile-export-bar { display: flex; align-items: center; gap: .7rem; font: .82rem/1 var(--font-heading); letter-spacing: 1.6px; }
-        .profile-workbench-bar > span:not(.profile-status-dot), .profile-notice, .profile-privacy-note { font: 500 .82rem/1.3 var(--font-body); letter-spacing: normal; }
+        .profile-workbench-bar, .profile-panel-heading, .profile-export-bar { display: flex; align-items: center; gap: .7rem; font: var(--pp-type-label)/1 var(--font-heading); letter-spacing: .06em; }
+        .profile-workbench-bar > span:not(.profile-status-dot), .profile-notice, .profile-privacy-note { font: 500 var(--pp-type-help)/1.3 var(--font-body); letter-spacing: normal; }
         .profile-workbench-bar { min-height: 48px; padding: .8rem 1.1rem; border-bottom: 2px solid var(--studio-border); background: var(--studio-surface-raised); }
         .profile-status-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--studio-accent-green); box-shadow: 0 0 0 4px color-mix(in srgb, var(--studio-accent-green) 18%, transparent); }
         .profile-workbench-meta { margin-left: auto; color: var(--studio-text-muted); }
@@ -2778,7 +2780,7 @@ const LinkedInProfileMaker = ({ initialPreset = null }) => {
         .profile-control-panel { border-right: 2px solid var(--studio-border); }
         .profile-panel-heading { justify-content: space-between; min-height: 28px; margin-bottom: .85rem; color: var(--studio-accent-orange); }
         .profile-heading-actions { display: flex; align-items: center; gap: .75rem; }
-        .profile-reset-btn, .profile-center-btn { border: 0; background: none; color: var(--studio-text-muted); font: .72rem var(--font-heading); letter-spacing: 1.3px; cursor: pointer; }
+        .profile-reset-btn, .profile-center-btn { border: 0; background: none; color: var(--studio-text-muted); font: var(--pp-type-control) var(--font-heading); letter-spacing: .04em; cursor: pointer; }
         .profile-reset-btn:hover, .profile-center-btn:hover { color: var(--studio-accent-orange); }
 
         /* Multi-Photo Slot Bar */
@@ -2789,8 +2791,8 @@ const LinkedInProfileMaker = ({ initialPreset = null }) => {
         .profile-slot-thumb-btn { position: relative; width: 100%; height: 100%; padding: 0; border-radius: 50%; border: 2px solid var(--studio-border); background: var(--studio-surface-soft); overflow: hidden; cursor: pointer; transition: transform .15s ease, border-color .15s ease; }
         .profile-slot-item.active .profile-slot-thumb-btn { border: 3px solid var(--primary-orange); box-shadow: 0 0 0 2px var(--secondary-blue); transform: scale(1.04); }
         .profile-slot-thumb-btn img { width: 100%; height: 100%; object-fit: cover; display: block; }
-        .profile-slot-index { position: absolute; bottom: 1px; left: 2px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 999px; background: var(--black); color: var(--white); font: .65rem/18px var(--font-heading); text-align: center; }
-        .profile-slot-remove { position: absolute; top: -6px; right: -6px; width: 24px; height: 24px; border-radius: 50%; border: 1px solid var(--studio-text); background: var(--studio-surface); color: var(--studio-text); font: 700 .75rem/1 var(--font-body); cursor: pointer; display: grid; place-items: center; }
+        .profile-slot-index { position: absolute; bottom: 1px; left: 2px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 999px; background: var(--black); color: var(--white); font: var(--pp-type-tag)/18px var(--font-heading); text-align: center; }
+        .profile-slot-remove { position: absolute; top: -6px; right: -6px; width: 24px; height: 24px; border-radius: 50%; border: 1px solid var(--studio-text); background: var(--studio-surface); color: var(--studio-text); font: 700 var(--pp-type-tag)/1 var(--font-body); cursor: pointer; display: grid; place-items: center; }
         .profile-slot-remove:hover { background: var(--studio-accent-danger); color: #FFF; }
         .profile-slot-add { width: 56px; height: 56px; border-radius: 50%; border: 2px dashed var(--studio-border); background: var(--studio-surface-raised); color: var(--studio-text); font: 1.5rem/1 var(--font-heading); cursor: pointer; display: grid; place-items: center; transition: border-color .15s ease, color .15s ease; }
         .profile-slot-add:hover { border-color: var(--studio-accent-cyan); color: var(--studio-accent-cyan); }
@@ -2799,9 +2801,9 @@ const LinkedInProfileMaker = ({ initialPreset = null }) => {
         .profile-upload-zone:hover, .profile-upload-zone:focus-visible { border-color: var(--studio-accent-cyan); outline: none; }
         .profile-upload-icon { display: grid; place-items: center; width: 38px; height: 38px; border: 2px solid var(--studio-text); color: var(--studio-accent-orange); font: 1.45rem/1 var(--font-heading); box-shadow: 3px 3px 0 var(--studio-accent-orange); }
         .profile-upload-zone strong, .profile-upload-zone small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-        .profile-upload-zone strong { font: .86rem var(--font-heading); letter-spacing: 1.1px; }
-        .profile-upload-zone small { margin-top: .14rem; color: var(--studio-text-muted); font: .6rem var(--font-body); }
-        .profile-upload-action { padding: .45rem .65rem; border: 2px solid var(--studio-text); font: .68rem var(--font-heading); letter-spacing: 1px; }
+        .profile-upload-zone strong { font: var(--pp-type-control) var(--font-heading); letter-spacing: .04em; }
+        .profile-upload-zone small { margin-top: .14rem; color: var(--studio-text-muted); font: var(--pp-type-help) var(--font-body); }
+        .profile-upload-action { padding: .45rem .65rem; border: 2px solid var(--studio-text); font: var(--pp-type-control) var(--font-heading); letter-spacing: .04em; }
 
         /* Interactive Canvas Stage inside Left Panel */
         .profile-editor-stage-wrap { margin-top: 1rem; padding: 1rem; border: 1px solid var(--studio-border); background-image: linear-gradient(45deg, var(--studio-surface-soft) 25%, transparent 25%), linear-gradient(-45deg, var(--studio-surface-soft) 25%, transparent 25%), linear-gradient(45deg, transparent 75%, var(--studio-surface-soft) 75%), linear-gradient(-45deg, transparent 75%, var(--studio-surface-soft) 75%); background-size: 20px 20px; background-position: 0 0, 0 10px, 10px -10px, -10px 0; display: grid; place-items: center; }
@@ -2809,15 +2811,15 @@ const LinkedInProfileMaker = ({ initialPreset = null }) => {
         .profile-canvas-wrap.rounded-square { border-radius: 22%; }
         .profile-canvas-wrap.dragging { cursor: grabbing; }
         .profile-canvas-wrap canvas { display: block; width: 100%; height: 100%; }
-        .profile-drag-hint { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: .6rem; margin-top: .8rem; color: var(--studio-text-muted); font: .62rem var(--font-heading); letter-spacing: .9px; }
+        .profile-drag-hint { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: .6rem; margin-top: .8rem; color: var(--studio-text-muted); font: var(--pp-type-label) var(--font-heading); letter-spacing: .06em; }
 
         .profile-control-block { margin-top: 1.05rem; }
         .profile-section-divider { padding-top: 1rem; border-top: 1px solid var(--studio-border); }
-        .profile-control-label, .profile-range-control > span { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: .45rem; color: var(--studio-text-muted); font: .7rem var(--font-heading); letter-spacing: 1.2px; }
+        .profile-control-label, .profile-range-control > span { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: .45rem; color: var(--studio-text-muted); font: var(--pp-type-label) var(--font-heading); letter-spacing: .06em; }
 
         /* 5 Frame Selector Tabs */
         .profile-frame-tabs { display: grid; grid-template-columns: repeat(5, 1fr); gap: .35rem; padding: .3rem; background: var(--studio-surface-raised); border: 1px solid var(--studio-border); }
-        .profile-frame-tab { display: flex; align-items: center; justify-content: center; gap: .3rem; min-height: 36px; border: 1px solid transparent; background: transparent; color: var(--studio-text-muted); font: .72rem var(--font-heading); letter-spacing: .9px; cursor: pointer; transition: all .15s ease; }
+        .profile-frame-tab { display: flex; align-items: center; justify-content: center; gap: .3rem; min-height: 36px; border: 1px solid transparent; background: transparent; color: var(--studio-text-muted); font: var(--pp-type-control) var(--font-heading); letter-spacing: .04em; cursor: pointer; transition: all .15s ease; }
         .profile-frame-tab:hover { color: var(--studio-text); }
         .profile-frame-tab.active { background: var(--studio-surface); color: var(--studio-text); border-color: var(--primary-orange); box-shadow: 2px 2px 0 var(--primary-orange); }
         .profile-frame-tab-icon { font-size: .88rem; }
@@ -2825,16 +2827,16 @@ const LinkedInProfileMaker = ({ initialPreset = null }) => {
         .profile-text-input { width: 100%; height: 46px; border: 2px solid var(--studio-border); border-radius: 0; background: var(--studio-field); color: var(--studio-text); padding: 0 .85rem; outline: none; font: 1.08rem var(--font-heading); letter-spacing: 1.2px; text-transform: uppercase; }
         .profile-text-input:focus { border-color: var(--studio-accent-cyan); box-shadow: 4px 4px 0 var(--studio-accent-cyan); }
         .profile-preset-row { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .6rem; }
-        .profile-preset-chip { display: flex; align-items: center; gap: .32rem; padding: .34rem .5rem; border: 1px solid var(--studio-border); background: var(--studio-surface-soft); color: var(--studio-text); font: .62rem var(--font-heading); letter-spacing: .7px; cursor: pointer; }
+        .profile-preset-chip { display: flex; align-items: center; gap: .32rem; padding: .34rem .5rem; border: 1px solid var(--studio-border); background: var(--studio-surface-soft); color: var(--studio-text); font: var(--pp-type-control) var(--font-heading); letter-spacing: .04em; cursor: pointer; }
         .profile-preset-chip:hover, .profile-preset-chip.active { border-color: var(--primary-orange); background: var(--studio-surface-active); }
-        .profile-preset-chip span { width: 8px; height: 8px; border-radius: 50%; border: 1px solid var(--studio-text); }
+        .profile-chip-dot { width: 8px; height: 8px; border-radius: 50%; border: 1px solid var(--studio-text); }
 
         .profile-color-grid { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; margin-top: .95rem; }
         .profile-color-grid.three-cols { grid-template-columns: repeat(3, 1fr); }
-        .profile-color-control { padding: .6rem; border: 1px solid var(--studio-border); color: var(--studio-text-muted); font: .64rem var(--font-heading); letter-spacing: 1px; }
+        .profile-color-control { padding: .6rem; border: 1px solid var(--studio-border); color: var(--studio-text-muted); font: var(--pp-type-label) var(--font-heading); letter-spacing: .06em; }
         .profile-color-value { display: flex; align-items: center; gap: .45rem; margin-top: .35rem; color: var(--studio-text); }
         .profile-color-value input { width: 30px; height: 26px; padding: 0; border: 2px solid var(--studio-text); border-radius: 0; background: none; cursor: pointer; }
-        .profile-color-value strong { font-size: .68rem; }
+        .profile-color-value strong { font-size: var(--pp-type-control); }
 
         .profile-range-grid { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; margin-top: .9rem; }
         .profile-range-control > span { margin-bottom: .2rem; }
@@ -2844,13 +2846,13 @@ const LinkedInProfileMaker = ({ initialPreset = null }) => {
 
         /* Transform Action Buttons (Rotate & Mirror) */
         .profile-transform-actions { display: grid; grid-template-columns: repeat(4, 1fr); gap: .4rem; margin-top: .65rem; }
-        .profile-action-chip { min-height: 34px; padding: .35rem .4rem; border: 1px solid var(--studio-border); background: var(--studio-surface-soft); color: var(--studio-text); font: .66rem var(--font-heading); letter-spacing: .8px; cursor: pointer; transition: all .15s ease; }
+        .profile-action-chip { min-height: 34px; padding: .35rem .4rem; border: 1px solid var(--studio-border); background: var(--studio-surface-soft); color: var(--studio-text); font: var(--pp-type-control) var(--font-heading); letter-spacing: .04em; cursor: pointer; transition: all .15s ease; }
         .profile-action-chip:hover { border-color: var(--studio-accent-cyan); }
         .profile-action-chip.active { border-color: var(--primary-orange); background: var(--primary-orange); color: var(--black); box-shadow: 2px 2px 0 var(--secondary-blue); }
 
         /* Background Removal & Swatches */
         .profile-bg-top-row { display: flex; gap: .5rem; }
-        .profile-remove-bg-btn { width: 100%; display: flex; align-items: center; justify-content: center; gap: .5rem; min-height: 40px; padding: .5rem .8rem; border: 2px solid var(--studio-border); background: var(--studio-surface-raised); color: var(--studio-text); font: .76rem var(--font-heading); letter-spacing: 1px; cursor: pointer; transition: all .18s ease; }
+        .profile-remove-bg-btn { width: 100%; display: flex; align-items: center; justify-content: center; gap: .5rem; min-height: 40px; padding: .5rem .8rem; border: 2px solid var(--studio-border); background: var(--studio-surface-raised); color: var(--studio-text); font: var(--pp-type-control) var(--font-heading); letter-spacing: .04em; cursor: pointer; transition: all .18s ease; }
         .profile-remove-bg-btn:hover:not(:disabled) { border-color: var(--studio-accent-cyan); box-shadow: 3px 3px 0 var(--studio-accent-cyan); }
         .profile-remove-bg-btn.active { border-color: var(--studio-accent-green); background: color-mix(in srgb, var(--studio-accent-green) 14%, var(--studio-surface)); }
         .profile-remove-bg-btn:disabled { opacity: .65; cursor: wait; }
@@ -2866,7 +2868,7 @@ const LinkedInProfileMaker = ({ initialPreset = null }) => {
         .profile-bg-info-panel { margin: .7rem 0 1.1rem; padding: 1rem 1.1rem; border: 2px solid var(--primary-orange); background: var(--studio-surface-raised); box-shadow: 5px 5px 0 var(--secondary-blue); color: var(--studio-text); }
         .profile-bg-info-title { margin: 0 0 .75rem; font: 400 1.35rem/1 var(--font-heading); letter-spacing: 1.5px; transform: skewX(-8deg); transform-origin: left; color: var(--primary-orange); }
         .profile-bg-info-panel ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .7rem; }
-        .profile-bg-info-panel li { display: grid; grid-template-columns: 1.4rem 1fr; gap: .55rem; align-items: start; margin: 0; font: .86rem/1.45 var(--font-body); color: var(--studio-text-muted); }
+        .profile-bg-info-panel li { display: grid; grid-template-columns: 1.4rem 1fr; gap: .55rem; align-items: start; margin: 0; font: var(--pp-type-help)/1.45 var(--font-body); color: var(--studio-text-muted); }
         .profile-bg-info-panel li i { font-size: 1.2rem; color: var(--primary-orange); line-height: 1.2; }
         .profile-bg-info-panel li b { color: var(--studio-text); font-weight: 600; }
 
@@ -2874,21 +2876,22 @@ const LinkedInProfileMaker = ({ initialPreset = null }) => {
         .profile-border-row input[type="range"] { width: 100%; accent-color: var(--studio-accent-orange); }
         .profile-border-row input[type="color"] { width: 34px; height: 28px; border: 2px solid var(--studio-text); background: none; padding: 0; cursor: pointer; }
 
-        .profile-check-label { display: flex; align-items: center; gap: .4rem; color: var(--studio-text-muted); font: .64rem var(--font-heading); letter-spacing: .8px; cursor: pointer; }
+        .profile-check-label { display: flex; align-items: center; gap: .4rem; color: var(--studio-text-muted); font: var(--pp-type-label) var(--font-heading); letter-spacing: .06em; cursor: pointer; }
         .profile-check-label input { width: 14px; height: 14px; accent-color: var(--studio-accent-orange); }
 
         /* Quality Checklist Card */
         .profile-quality-card { margin-top: 1.1rem; padding: .85rem 1rem; border: 1px solid var(--studio-border); background: var(--studio-surface-raised); }
-        .profile-quality-title { color: var(--studio-accent-green); font: .76rem var(--font-heading); letter-spacing: 1px; margin-bottom: .45rem; }
-        .profile-quality-card ul { list-style: none; display: grid; gap: .3rem; font: .66rem/1.35 var(--font-body); color: var(--studio-text-muted); }
-        .profile-quality-card li { display: flex; align-items: center; gap: .45rem; }
-        .profile-quality-card li span { color: var(--studio-accent-green); font-size: .6rem; }
+        .profile-quality-title { color: var(--studio-accent-green); font: var(--pp-type-control) var(--font-heading); letter-spacing: .04em; margin-bottom: .45rem; }
+        .profile-quality-card ul { list-style: none; display: grid; gap: .3rem; font: var(--pp-type-help)/1.35 var(--font-body); color: var(--studio-text-muted); }
+        .profile-quality-card li { display: flex; align-items: baseline; gap: .45rem; }
+        .profile-quality-card li { font: inherit; }
+        .profile-quality-dot { color: var(--studio-accent-green); font-size: .6rem; }
 
         /* RIGHT PANEL: PREVIEW TABS, SOCIAL TARGET BAR & MOCKUPS */
         .profile-preview-panel { background: var(--studio-surface-raised); display: flex; flex-direction: column; gap: 1rem; }
         .profile-preview-toolbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .7rem; }
         .profile-view-tabs, .profile-theme-pills { display: flex; gap: .3rem; padding: .28rem; background: var(--studio-surface); border: 1px solid var(--studio-border); }
-        .profile-view-tab, .profile-theme-pills button { padding: .42rem .75rem; border: 1px solid transparent; background: transparent; color: var(--studio-text-muted); font: .72rem var(--font-heading); letter-spacing: 1px; cursor: pointer; }
+        .profile-view-tab, .profile-theme-pills button { padding: .42rem .75rem; border: 1px solid transparent; background: transparent; color: var(--studio-text-muted); font: var(--pp-type-control) var(--font-heading); letter-spacing: .04em; cursor: pointer; }
         .profile-view-tab.active, .profile-theme-pills button.active { background: var(--primary-orange); color: var(--black); border-color: var(--black); box-shadow: 2px 2px 0 var(--secondary-blue); }
 
         .profile-preview-right-actions { display: flex; align-items: center; gap: .65rem; }
@@ -2922,11 +2925,11 @@ const LinkedInProfileMaker = ({ initialPreset = null }) => {
         }
 
         .profile-social-target-bar { padding: .8rem .95rem; border: 1px solid var(--studio-border); background: var(--studio-surface); }
-        .profile-social-target-header { display: flex; justify-content: space-between; align-items: center; gap: .6rem; margin-bottom: .6rem; font: .68rem var(--font-heading); letter-spacing: 1.1px; color: var(--studio-text-muted); }
-        .profile-export-all-inline { padding: .32rem .65rem; border: 1px solid var(--studio-accent-cyan); background: transparent; color: var(--studio-accent-cyan); font: .66rem var(--font-heading); letter-spacing: .9px; cursor: pointer; }
+        .profile-social-target-header { display: flex; justify-content: space-between; align-items: center; gap: .6rem; margin-bottom: .6rem; font: var(--pp-type-label) var(--font-heading); letter-spacing: .06em; color: var(--studio-text-muted); }
+        .profile-export-all-inline { padding: .32rem .65rem; border: 1px solid var(--studio-accent-cyan); background: transparent; color: var(--studio-accent-cyan); font: var(--pp-type-control) var(--font-heading); letter-spacing: .04em; cursor: pointer; }
         .profile-export-all-inline:hover:not(:disabled) { background: var(--studio-accent-cyan); color: #000; }
         .profile-social-pills { display: flex; flex-wrap: wrap; gap: .4rem; }
-        .profile-social-pill { display: inline-flex; align-items: center; gap: .38rem; padding: .34rem .55rem; border: 1px solid var(--studio-border); background: var(--studio-surface-soft); color: var(--studio-text); font: .66rem var(--font-heading); letter-spacing: .8px; cursor: pointer; transition: all .15s ease; }
+        .profile-social-pill { display: inline-flex; align-items: center; gap: .38rem; padding: .34rem .55rem; border: 1px solid var(--studio-border); background: var(--studio-surface-soft); color: var(--studio-text); font: var(--pp-type-control) var(--font-heading); letter-spacing: .04em; cursor: pointer; transition: all .15s ease; }
         .profile-social-pill:hover { border-color: var(--studio-text); }
         .profile-social-pill.active { border-color: var(--primary-orange); background: var(--studio-surface-active); box-shadow: 2px 2px 0 var(--primary-orange); }
         .profile-social-badge { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 4px; color: #FFF; font-size: 13px; line-height: 1; }
@@ -2955,15 +2958,15 @@ const LinkedInProfileMaker = ({ initialPreset = null }) => {
           color: #FFFFFF !important;
           border-color: #000000;
         }
-        .profile-social-pill small { color: var(--studio-text-muted); font-size: .58rem; }
+        .profile-social-pill small { color: var(--studio-text-muted); font-size: var(--pp-type-tag); }
 
         /* All Apps Grid */
         .profile-apps-scroll { display: flex; flex-direction: column; gap: 1.5rem; max-height: 860px; overflow-y: auto; overflow-x: hidden; padding-right: .5rem; min-height: 0; }
         .profile-social-card { flex-shrink: 0; border: 1px solid var(--studio-border); border-radius: 16px; background: var(--studio-surface); overflow: hidden; box-shadow: 0 4px 18px rgba(0, 0, 0, 0.14); }
         .profile-social-card-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .6rem; padding: .8rem 1.25rem; border-bottom: 1px solid var(--studio-border); background: var(--studio-surface-soft); }
-        .profile-social-card-title { display: flex; align-items: center; gap: .65rem; font: .88rem var(--font-heading); letter-spacing: 1px; }
-        .profile-social-spec { color: var(--studio-text-muted); font-size: .66rem; }
-        .profile-social-export-btn { padding: .35rem .75rem; border: 1px solid var(--primary-orange); background: var(--primary-orange); color: var(--black); font: .68rem var(--font-heading); letter-spacing: .9px; border-radius: 4px; cursor: pointer; }
+        .profile-social-card-title { display: flex; align-items: center; gap: .65rem; font: var(--pp-type-control) var(--font-heading); letter-spacing: .04em; }
+        .profile-social-spec { color: var(--studio-text-muted); font-size: var(--pp-type-label); }
+        .profile-social-export-btn { padding: .35rem .75rem; border: 1px solid var(--primary-orange); background: var(--primary-orange); color: var(--black); font: var(--pp-type-control) var(--font-heading); letter-spacing: .04em; border-radius: 4px; cursor: pointer; }
         .profile-social-export-btn:hover { box-shadow: 2px 2px 0 var(--secondary-blue); }
 
         .profile-social-modes { display: grid; grid-template-columns: 1fr 1fr; }
@@ -2988,7 +2991,7 @@ const LinkedInProfileMaker = ({ initialPreset = null }) => {
 
         .profile-mock-row { display: flex; align-items: center; gap: 1.2rem; flex-wrap: wrap; }
         .profile-mock-story { display: grid; justify-items: center; gap: .25rem; }
-        .profile-mock-story small, .profile-mock-item small { display: block; margin-top: .28rem; font: 600 .62rem var(--font-heading); letter-spacing: 1px; opacity: .55; }
+        .profile-mock-story small, .profile-mock-item small { display: block; margin-top: .28rem; font: 600 var(--pp-type-label) var(--font-heading); letter-spacing: .06em; opacity: .55; }
         .profile-mock-inline { display: flex; align-items: center; gap: .65rem; }
         .profile-mock-inline strong { display: block; font: 600 .8rem/1.15 var(--font-body); }
         .profile-mock-inline span { display: block; font: .7rem var(--font-body); opacity: .68; }
@@ -3001,11 +3004,11 @@ const LinkedInProfileMaker = ({ initialPreset = null }) => {
         .profile-compare-card.dark { background: #0B0D13; color: #F3F5F8; }
         .profile-compare-header, .profile-compare-row { display: grid; align-items: center; gap: .75rem; padding: .6rem 0; border-bottom: 1px solid rgba(128, 128, 128, 0.2); }
         .profile-compare-row:last-child { border-bottom: 0; }
-        .profile-compare-mode-tag { font: .7rem var(--font-heading); letter-spacing: 1.2px; opacity: .7; }
+        .profile-compare-mode-tag { font: var(--pp-type-label) var(--font-heading); letter-spacing: .06em; opacity: .7; }
         .profile-compare-col-head { display: flex; justify-content: center; }
-        .profile-compare-choose-btn { padding: .35rem .75rem; border-radius: 999px; border: 1px solid rgba(128, 128, 128, 0.4); background: transparent; color: inherit; font: 600 .68rem var(--font-body); cursor: pointer; }
+        .profile-compare-choose-btn { padding: .35rem .75rem; border-radius: 999px; border: 1px solid rgba(128, 128, 128, 0.4); background: transparent; color: inherit; font: 600 var(--pp-type-control) var(--font-body); cursor: pointer; }
         .profile-compare-choose-btn.chosen { background: var(--primary-orange); color: #000; border-color: #000; font-weight: 700; }
-        .profile-compare-px { font: .72rem var(--font-body); opacity: .65; }
+        .profile-compare-px { font: var(--pp-type-label) var(--font-body); opacity: .65; }
         .profile-compare-cell { display: flex; justify-content: center; align-items: center; }
         .profile-compare-cell img { display: block; object-fit: cover; }
 
@@ -3101,43 +3104,43 @@ const LinkedInProfileMaker = ({ initialPreset = null }) => {
         .profile-tt-bottom-nav span.active { opacity: 1; }
         .profile-tt-create-btn { width: 34px; height: 26px; border-radius: 7px; background: #FFF; color: #000; display: grid; place-items: center; font-size: 1.1rem; box-shadow: -2px 0 0 #00F2FE, 2px 0 0 #FE2C55; }
 
-        .profile-preview-note { display: flex; align-items: center; gap: .5rem; max-width: 540px; margin-top: 1rem; color: var(--studio-text-muted); font: .68rem/1.4 var(--font-body); letter-spacing: .2px; text-align: center; }
+        .profile-preview-note { display: flex; align-items: center; gap: .5rem; max-width: 540px; margin-top: 1rem; color: var(--studio-text-muted); font: var(--pp-type-help)/1.4 var(--font-body); letter-spacing: .2px; text-align: center; }
         .profile-preview-note span { color: var(--studio-accent-cyan); font-size: 1rem; }
 
         /* Bottom Export Bar */
         .profile-export-bar { min-height: 76px; padding: 1rem 1.3rem; border-top: 2px solid var(--studio-border); flex-wrap: wrap; }
         .profile-notice { color: var(--studio-accent-cyan); }
-        .profile-privacy-note { display: flex; gap: .4rem; margin-left: auto; color: var(--studio-text-muted); font-size: .68rem; }
+        .profile-privacy-note { display: flex; gap: .4rem; margin-left: auto; color: var(--studio-text-muted); font-size: var(--pp-type-help); }
         .profile-privacy-note span { color: var(--studio-accent-green); }
         .profile-export-buttons { display: flex; align-items: center; gap: .65rem; flex-wrap: wrap; }
-        .profile-download-pack-btn { min-height: 46px; padding: .65rem .95rem; border: 2px solid var(--studio-accent-cyan); background: transparent; color: var(--studio-accent-cyan); font: .9rem var(--font-heading); letter-spacing: 1.1px; cursor: pointer; transition: all .18s ease; }
+        .profile-download-pack-btn { min-height: 46px; padding: .65rem .95rem; border: 2px solid var(--studio-accent-cyan); background: transparent; color: var(--studio-accent-cyan); font: var(--pp-type-control) var(--font-heading); letter-spacing: .04em; cursor: pointer; transition: all .18s ease; }
         .profile-download-pack-btn:hover:not(:disabled) { background: var(--studio-accent-cyan); color: #000; }
-        .profile-download-btn { display: flex; align-items: center; gap: .8rem; min-height: 46px; padding: .65rem 1rem; border: 2px solid var(--black); background: var(--primary-orange); color: var(--black); box-shadow: 4px 4px 0 var(--secondary-blue); font: .96rem var(--font-heading); letter-spacing: 1.2px; cursor: pointer; transition: transform .18s ease, box-shadow .18s ease; }
+        .profile-download-btn { display: flex; align-items: center; gap: .8rem; min-height: 46px; padding: .65rem 1rem; border: 2px solid var(--black); background: var(--primary-orange); color: var(--black); box-shadow: 4px 4px 0 var(--secondary-blue); font: var(--pp-type-control) var(--font-heading); letter-spacing: .04em; cursor: pointer; transition: transform .18s ease, box-shadow .18s ease; }
         .profile-download-btn:hover { transform: translate(-2px, -2px); box-shadow: 6px 6px 0 var(--secondary-blue); }
         .profile-download-btn span { font-size: 1.2rem; }
 
         .profile-frame-tab .pro-badge, .profile-preset-chip .pro-badge, .profile-control-label .pro-badge, .profile-pro-exports-label .pro-badge { margin-left: .25rem; }
-        .pro-badge.tiny { padding: 0 .25rem; border-width: 1px; font-size: .58rem; letter-spacing: 1px; box-shadow: 1px 1px 0 var(--secondary-blue); }
+        .pro-badge.tiny { padding: 0 .25rem; border-width: 1px; font-size: var(--pp-type-tag); letter-spacing: .06em; box-shadow: 1px 1px 0 var(--secondary-blue); }
         .profile-frame-tab.is-pro:not(.active) .profile-frame-tab-icon { color: var(--primary-orange); }
         .profile-saved-preset-form { display: grid; grid-template-columns: 1fr auto; gap: .5rem; }
         .profile-saved-preset-form .profile-text-input { text-transform: none; }
         .profile-saved-preset { display: inline-flex; }
         .profile-saved-preset-delete { width: 26px; border: 1px solid var(--studio-border); border-left: 0; background: var(--studio-surface-soft); color: var(--studio-text-muted); cursor: pointer; font-size: .95rem; }
         .profile-saved-preset-delete:hover { color: var(--studio-text); }
-        .profile-pro-teaser { width: 100%; padding: .65rem .8rem; border: 1px dashed var(--studio-border); background: transparent; color: var(--studio-text-muted); font: 500 .8rem/1.4 var(--font-body); text-align: left; cursor: pointer; }
+        .profile-pro-teaser { width: 100%; padding: .65rem .8rem; border: 1px dashed var(--studio-border); background: transparent; color: var(--studio-text-muted); font: 500 var(--pp-type-help)/1.4 var(--font-body); text-align: left; cursor: pointer; }
         .profile-pro-teaser:hover { color: var(--studio-text); border-color: var(--primary-orange); }
-        .profile-credit-toggle { display: flex; align-items: center; gap: .45rem; flex-basis: 100%; color: var(--studio-text-muted); font: 500 .78rem/1.3 var(--font-body); letter-spacing: normal; cursor: pointer; }
+        .profile-credit-toggle { display: flex; align-items: center; gap: .45rem; flex-basis: 100%; color: var(--studio-text-muted); font: 500 var(--pp-type-help)/1.3 var(--font-body); letter-spacing: normal; cursor: pointer; }
         .profile-pro-exports { display: flex; align-items: center; gap: .55rem; flex-wrap: wrap; flex-basis: 100%; padding-top: .75rem; border-top: 1px dashed var(--studio-border); }
-        .profile-pro-exports-label { color: var(--studio-text-muted); font: .78rem var(--font-heading); letter-spacing: 1.4px; }
-        .profile-pro-exports .profile-download-pack-btn { min-height: 40px; font-size: .8rem; }
+        .profile-pro-exports-label { color: var(--studio-text-muted); font: var(--pp-type-label) var(--font-heading); letter-spacing: .06em; }
+        .profile-pro-exports .profile-download-pack-btn { min-height: 40px; font-size: var(--pp-type-control); }
         .profile-pro-exports .profile-download-pack-btn:disabled { opacity: .5; cursor: not-allowed; }
-        .profile-motion-select { display: flex; align-items: center; gap: .35rem; color: var(--studio-text-muted); font: .7rem var(--font-heading); letter-spacing: 1px; }
-        .profile-motion-select select { height: 40px; border: 2px solid var(--studio-border); border-radius: 0; background: var(--studio-field); color: var(--studio-text); padding: 0 .5rem; font: 500 .8rem var(--font-body); }
+        .profile-motion-select { display: flex; align-items: center; gap: .35rem; color: var(--studio-text-muted); font: var(--pp-type-control) var(--font-heading); letter-spacing: .04em; }
+        .profile-motion-select select { height: 40px; border: 2px solid var(--studio-border); border-radius: 0; background: var(--studio-field); color: var(--studio-text); padding: 0 .5rem; font: 500 var(--pp-type-control) var(--font-body); }
 
         .profile-steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin-top: 2.8rem; }
-        .profile-steps span { display: flex; align-items: center; gap: .8rem; padding: .8rem 1rem; border-top: 2px solid var(--border-color); color: var(--text-secondary); font: .72rem var(--font-heading); letter-spacing: 1px; }
+        .profile-steps span { display: flex; align-items: center; gap: .8rem; padding: .8rem 1rem; border-top: 2px solid var(--border-color); color: var(--text-secondary); font: var(--pp-type-label) var(--font-heading); letter-spacing: .06em; }
         .profile-steps b { color: var(--primary-orange); font-size: 1.25rem; }
-        .profile-disclaimer { margin-top: 1.2rem; color: var(--text-secondary); font-size: .68rem; opacity: .7; }
+        .profile-disclaimer { margin-top: 1.2rem; color: var(--text-secondary); font-size: var(--pp-type-help); opacity: .7; }
 
         @media (max-width: 1080px) {
           .profile-workbench-grid { grid-template-columns: 1fr; }

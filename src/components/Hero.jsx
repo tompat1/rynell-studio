@@ -3,7 +3,6 @@ import heroImgDark from "../assets/hero_page_rynell_studio_clean.webp";
 import heroImgLight from "../assets/hero_page_rynell_studio_clean_light.webp";
 import heroImgDarkSmall from "../assets/hero_page_rynell_studio_clean-828.webp";
 import heroImgLightSmall from "../assets/hero_page_rynell_studio_clean_light-828.webp";
-import boltSvg from "../assets/lightning_bolt_sticker_vector.svg";
 import { ENABLE_AI_STUDIO } from "../config/features";
 
 /*
@@ -53,10 +52,6 @@ const Hero = () => {
       {/* Content Container overlaying the background */}
       <div className="hero-content">
         <div className="hero-text-container">
-          <div className="hero-eyebrow">
-            <img src={boltSvg} alt="" width={26} height={26} className="hero-bolt-icon" />
-            <span>Rynell Studio</span>
-          </div>
           <h1 className="hero-title">FREE CREATIVE TOOLS. LOUD BY DESIGN.</h1>
 
           <div className="hero-divider"></div>
@@ -79,17 +74,6 @@ const Hero = () => {
       </div>
 
       <style>{`
-        .hero-eyebrow {
-          display: inline-flex;
-          align-items: center;
-          gap: 0.6rem;
-          margin-bottom: 0.9rem;
-          font-family: var(--font-body);
-          font-size: 0.95rem;
-          font-weight: 700;
-          letter-spacing: 0.5px;
-          color: var(--primary-orange);
-        }
 
         .hero-cta-row {
           display: flex;
@@ -288,12 +272,6 @@ const Hero = () => {
           margin-top: 6rem;
         }
 
-        .hero-bolt-icon {
-          width: 20%;
-          height: auto;
-          filter: drop-shadow(4px 4px rgba(0, 0, 0, 0.1));
-          flex-shrink: 0;
-        }
 
 
 
@@ -324,17 +302,6 @@ const Hero = () => {
         }
 
         @media (max-width: 768px) {
-          .hero-eyebrow {
-          display: inline-flex;
-          align-items: center;
-          gap: 0.6rem;
-          margin-bottom: 0.9rem;
-          font-family: var(--font-body);
-          font-size: 0.95rem;
-          font-weight: 700;
-          letter-spacing: 0.5px;
-          color: var(--primary-orange);
-        }
 
         .hero-cta-row {
           display: flex;
@@ -418,9 +385,6 @@ const Hero = () => {
           .hero-bottom-lockup {
             margin-top: 3rem;
           }
-          .hero-bolt-icon {
-            display: none;
-          }
           .hero-bottom-text {
             font-size: 1.2rem;
             padding-left: 1rem;
@@ -428,17 +392,6 @@ const Hero = () => {
         }
 
         @media (max-width: 480px) {
-          .hero-eyebrow {
-          display: inline-flex;
-          align-items: center;
-          gap: 0.6rem;
-          margin-bottom: 0.9rem;
-          font-family: var(--font-body);
-          font-size: 0.95rem;
-          font-weight: 700;
-          letter-spacing: 0.5px;
-          color: var(--primary-orange);
-        }
 
         .hero-cta-row {
           display: flex;
