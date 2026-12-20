@@ -4,7 +4,7 @@ import { createZipArchive } from '../utils/imageCompressor';
 import { triggerBlobDownload } from '../utils/downloadHelper';
 import TipLine from './TipLine';
 import { track, trackToolUsed } from '../utils/analytics';
-import { DEFAULT_BADGE_FONT, drawRoundedRectPath, drawCurvedText, ensureHashtag, hexToRgba } from '../utils/frameDrawing';
+import { DEFAULT_BADGE_FONT, curvedTextGeometry, curvedTextSweep, drawRoundedRectPath, drawCurvedText, ensureHashtag, hexToRgba } from '../utils/frameDrawing';
 import {
   BADGE_FONTS,
   PREMIUM_FRAME_IDS,
@@ -556,6 +556,7 @@ const renderFrameToCanvas = (canvas, imageElement, config) => {
     guideShape = 'circle',
     safeScale = 1,
     badgeFont = 'studio',
+    textAngle = 0, // degrees the curved badge text (and the arc band) is turned from its default
     motion = null,
     phase = 0,
     credit = false,
@@ -628,12 +629,18 @@ const renderFrameToCanvas = (canvas, imageElement, config) => {
       secondaryColor,
       textColor,
       font,
-      phase: motion ? phase : 0
+      phase: motion ? phase : 0,
+      textAngle
     });
   } else if (frameStyle === 'arc') {
     // Left-oriented bottom arc matching official creator frame + curved left-oriented #copy
     const arcRadius = 492 * effectiveScale - scaledArcWidth / 2;
+    const turn = (textAngle * Math.PI) / 180;
     ctx.save();
+    // The band travels with its text, so dragging the copy moves the whole arc.
+    ctx.translate(center, center);
+    ctx.rotate(turn);
+    ctx.translate(-center, -center);
     let grad;
     if (typeof ctx.createConicGradient === 'function') {
       grad = ctx.createConicGradient(0, center, center);
@@ -673,7 +680,7 @@ const renderFrameToCanvas = (canvas, imageElement, config) => {
         radius: arcRadius,
         fontSize: scaledFontSize,
         color: textColor,
-        centerAngle: Math.PI * 0.63,
+        centerAngle: Math.PI * 0.63 + turn,
         font
       });
     }
@@ -697,20 +704,12 @@ const renderFrameToCanvas = (canvas, imageElement, config) => {
         radius: ringRadius,
         fontSize: scaledFontSize,
         color: textColor,
+        centerAngle: Math.PI / 2 + (textAngle * Math.PI) / 180,
         font
       });
     }
   } else if (frameStyle === 'badge') {
-    // Subtle perimeter ring + crisp bottom pill badge with horizontal #copy
-    const outerRingRadius = 476 * effectiveScale;
-    ctx.save();
-    ctx.strokeStyle = arcColor;
-    ctx.lineWidth = Math.max(16 * effectiveScale, scaledArcWidth * 0.22);
-    ctx.beginPath();
-    ctx.arc(center, center, outerRingRadius, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.restore();
-
+    // A crisp bottom pill badge with horizontal #copy, no ring
     if (hasCopy) {
       ctx.save();
       const pillFontSize = Math.round(scaledFontSize * 0.88);
@@ -832,6 +831,7 @@ const LinkedInProfileMaker = ({ initialPreset = null }) => {
   const [textColor, setTextColor] = useState(startPreset?.textColor || '#FFFFFF');
   const [arcWidth, setArcWidth] = useState(136);
   const [fontSize, setFontSize] = useState(56);
+  const [textAngle, setTextAngle] = useState(0);
   const [borderWidth, setBorderWidth] = useState(0);
   const [borderColor, setBorderColor] = useState('#FFFFFF');
   const [showGuide, setShowGuide] = useState(true);
@@ -856,9 +856,10 @@ const LinkedInProfileMaker = ({ initialPreset = null }) => {
     textColor,
     arcWidth,
     fontSize,
+    textAngle,
     borderWidth,
     borderColor
-  }), [isPro, frameStyle, badgeFont, badgeText, arcColor, secondaryColor, textColor, arcWidth, fontSize, borderWidth, borderColor]);
+  }), [isPro, frameStyle, badgeFont, badgeText, arcColor, secondaryColor, textColor, arcWidth, fontSize, textAngle, borderWidth, borderColor]);
 
   // Preview & Social optimization state
   const [previewTab, setPreviewTab] = useState('apps'); // 'apps' | 'compare' | 'profile'
@@ -1234,6 +1235,7 @@ const LinkedInProfileMaker = ({ initialPreset = null }) => {
     setTextColor('#FFFFFF');
     setArcWidth(136);
     setFontSize(56);
+    setTextAngle(0);
     setBorderWidth(0);
     setBorderColor('#FFFFFF');
     setShowGuide(true);
@@ -1354,7 +1356,7 @@ const LinkedInProfileMaker = ({ initialPreset = null }) => {
   const saveCurrentPreset = () => {
     if (!requirePro('presets')) return;
     const name = presetName.trim().slice(0, 32) || `Preset ${savedPresets.length + 1}`;
-    const settings = { frameStyle, badgeFont, badgeText, arcColor, secondaryColor, textColor, arcWidth, fontSize, borderWidth, borderColor };
+    const settings = { frameStyle, badgeFont, badgeText, arcColor, secondaryColor, textColor, arcWidth, fontSize, textAngle, borderWidth, borderColor };
     const next = [
       { id: `p-${Date.now().toString(36)}`, name, settings },
       ...savedPresets.filter((preset) => preset.name !== name)
@@ -1377,6 +1379,7 @@ const LinkedInProfileMaker = ({ initialPreset = null }) => {
     if (str(st.textColor)) setTextColor(st.textColor);
     if (num(st.arcWidth)) setArcWidth(st.arcWidth);
     if (num(st.fontSize)) setFontSize(st.fontSize);
+    setTextAngle(num(st.textAngle) ? Math.max(-180, Math.min(180, Math.round(st.textAngle))) : 0);
     if (num(st.borderWidth)) setBorderWidth(st.borderWidth);
     if (str(st.borderColor)) setBorderColor(st.borderColor);
     setNotice(`Preset “${preset.name}” applied.`);
@@ -1551,16 +1554,63 @@ const LinkedInProfileMaker = ({ initialPreset = null }) => {
     }
   };
 
+  // Pointer position on the editor canvas: canvas px plus angle (radians) and distance from the centre.
+  const canvasPoint = (event) => {
+    const bounds = event.currentTarget.getBoundingClientRect();
+    const x = ((event.clientX - bounds.left) / bounds.width) * OUTPUT_SIZE - OUTPUT_SIZE / 2;
+    const y = ((event.clientY - bounds.top) / bounds.height) * OUTPUT_SIZE - OUTPUT_SIZE / 2;
+    return { angle: Math.atan2(y, x), distance: Math.hypot(x, y) };
+  };
+
+  // Is the pointer on the curved badge text (with some slack), so a drag turns the text instead of moving the photo?
+  const isOnBadgeText = (event) => {
+    const { frameStyle: style, arcWidth: aw, fontSize: fs, textAngle: ta, badgeText: text, badgeFont: fontId } = frameSettings;
+    if (ensureHashtag(text).length <= 1) return false;
+    const scale = selectedPlatform.safeScale || 1;
+    const geometry = curvedTextGeometry(style, { scale, arcWidth: aw * scale, fontSize: fs * scale, textAngle: ta });
+    const ctx = canvasRef.current?.getContext('2d');
+    if (!geometry || !ctx) return false;
+    const { angle, distance } = canvasPoint(event);
+    const band = Math.max(geometry.fontSize, aw * scale * 0.5) + 18;
+    if (Math.abs(distance - geometry.radius) > band) return false;
+    const sweep = curvedTextSweep(ctx, text, { radius: geometry.radius, fontSize: geometry.fontSize, font: badgeFontSpec(fontId) });
+    const off = Math.atan2(Math.sin(angle - geometry.centerAngle), Math.cos(angle - geometry.centerAngle));
+    return Math.abs(off) <= sweep / 2 + 0.18;
+  };
+
+  const textDragRef = useRef(null);
+  const [overBadge, setOverBadge] = useState(false);
+
   const handlePointerDown = (event) => {
     event.currentTarget.setPointerCapture(event.pointerId);
     event.currentTarget.dataset.pointerX = String(event.clientX);
     event.currentTarget.dataset.pointerY = String(event.clientY);
+    const onText = isOnBadgeText(event);
+    textDragRef.current = onText
+      ? { startPointer: canvasPoint(event).angle, startAngle: textAngle, x: event.clientX, y: event.clientY, moved: false }
+      : null;
+    setOverBadge(onText);
     setIsDragging(true);
   };
 
   const handlePointerMove = (event) => {
-    if (!isDragging) return;
+    if (!isDragging) {
+      if (event.pointerType === 'mouse') setOverBadge(isOnBadgeText(event));
+      return;
+    }
     const target = event.currentTarget;
+    const textDrag = textDragRef.current;
+    if (textDrag) {
+      // A few pixels of wobble is still a tap, not a drag.
+      if (!textDrag.moved && Math.hypot(event.clientX - textDrag.x, event.clientY - textDrag.y) < 6) return;
+      textDrag.moved = true;
+      const delta = canvasPoint(event).angle - textDrag.startPointer;
+      let next = textDrag.startAngle + (delta * 180) / Math.PI;
+      next = ((next + 540) % 360) - 180; // wrap to -180…180
+      if (Math.abs(next) < 4) next = 0; // snap back to the default spot
+      setTextAngle(Math.round(next));
+      return;
+    }
     const previousX = Number(target.dataset.pointerX || event.clientX);
     const previousY = Number(target.dataset.pointerY || event.clientY);
     const bounds = target.getBoundingClientRect();
@@ -1575,7 +1625,24 @@ const LinkedInProfileMaker = ({ initialPreset = null }) => {
     target.dataset.pointerY = String(event.clientY);
   };
 
-  const stopDragging = () => setIsDragging(false);
+  const stopDragging = () => {
+    if (isDragging && textDragRef.current?.moved) setNotice(`Badge text turned to ${textAngle}°.`);
+    textDragRef.current = null;
+    setIsDragging(false);
+  };
+
+  // On the Arc frame, a tap on the badge text (no drag) puts the text and band back in the default spot.
+  const handlePointerUp = () => {
+    const textDrag = textDragRef.current;
+    if (isDragging && textDrag && !textDrag.moved && frameSettings.frameStyle === 'arc' && textAngle !== 0) {
+      textDragRef.current = null;
+      setIsDragging(false);
+      setTextAngle(0);
+      setNotice('Badge text back in its default spot.');
+      return;
+    }
+    stopDragging();
+  };
 
   const activeThumbUrl = renderedThumbs[activePhoto?.id] || activePhoto?.originalSrc || samplePortrait;
 
@@ -1712,12 +1779,12 @@ const LinkedInProfileMaker = ({ initialPreset = null }) => {
               {/* Interactive Canvas Stage */}
               <div className="profile-editor-stage-wrap">
                 <div
-                  className={`profile-canvas-wrap ${selectedPlatform.shape === 'rounded-square' ? 'rounded-square' : ''} ${isDragging ? 'dragging' : ''}`}
+                  className={`profile-canvas-wrap ${selectedPlatform.shape === 'rounded-square' ? 'rounded-square' : ''} ${isDragging ? 'dragging' : ''} ${overBadge ? 'on-badge' : ''}`}
                   onPointerDown={handlePointerDown}
                   onPointerMove={handlePointerMove}
-                  onPointerUp={stopDragging}
+                  onPointerUp={handlePointerUp}
                   onPointerCancel={stopDragging}
-                  onPointerLeave={stopDragging}
+                  onPointerLeave={() => { setOverBadge(false); stopDragging(); }}
                 >
                   <canvas
                     ref={canvasRef}
@@ -1727,7 +1794,7 @@ const LinkedInProfileMaker = ({ initialPreset = null }) => {
                   />
                 </div>
                 <div className="profile-drag-hint">
-                  <span><i className="ph ph-arrows-out-cardinal profile-icon" aria-hidden="true" />DRAG TO MOVE · USE CONTROLS BELOW TO ROTATE, MIRROR & ZOOM</span>
+                  <span><i className="ph ph-arrows-out-cardinal profile-icon" aria-hidden="true" />DRAG TO MOVE · DRAG THE BADGE TEXT TO TURN IT</span>
                   <label className="profile-check-label">
                     <input
                       type="checkbox"
@@ -1959,6 +2026,24 @@ const LinkedInProfileMaker = ({ initialPreset = null }) => {
                           value={fontSize}
                           onChange={(event) => setFontSize(Number(event.target.value))}
                         />
+                      </label>
+                    )}
+                    {curvedTextGeometry(frameSettings.frameStyle, { scale: 1, arcWidth, fontSize }) && (
+                      <label className="profile-range-control">
+                        <span>
+                          <b>TEXT POSITION</b>
+                          <em>{textAngle}°</em>
+                        </span>
+                        <input
+                          type="range"
+                          min="-180"
+                          max="180"
+                          step="1"
+                          value={textAngle}
+                          aria-describedby="profile-text-position-help"
+                          onChange={(event) => setTextAngle(Number(event.target.value))}
+                        />
+                        <small id="profile-text-position-help" className="profile-help-text">Or drag the text on the photo. 0° is the default spot{frameSettings.frameStyle === 'arc' ? '; tap the text to go back to it' : ''}.</small>
                       </label>
                     )}
                   </div>
@@ -3031,6 +3116,7 @@ const LinkedInProfileMaker = ({ initialPreset = null }) => {
         .profile-canvas-wrap { width: min(100%, 300px); aspect-ratio: 1; border: 3px solid var(--studio-text); border-radius: 50%; overflow: hidden; box-shadow: 7px 7px 0 var(--studio-accent-orange); cursor: grab; touch-action: none; user-select: none; transition: border-radius .2s ease; }
         .profile-canvas-wrap.rounded-square { border-radius: 22%; }
         .profile-canvas-wrap.dragging { cursor: grabbing; }
+        .profile-canvas-wrap.on-badge { cursor: move; }
         .profile-canvas-wrap canvas { display: block; width: 100%; height: 100%; }
         .profile-drag-hint { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: .6rem; margin-top: .8rem; color: var(--studio-text-muted); font: var(--pp-type-label) var(--font-heading); letter-spacing: .06em; }
 

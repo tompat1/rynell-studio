@@ -1,5 +1,5 @@
 // Pro frames and badge fonts for Profile Pic. Drawing only: gating lives in the UI.
-import { DEFAULT_BADGE_FONT, drawCurvedText, drawRoundedRectPath, hexToRgba } from '../utils/frameDrawing';
+import { DEFAULT_BADGE_FONT, curvedTextGeometry, drawCurvedText, drawRoundedRectPath, hexToRgba } from '../utils/frameDrawing';
 
 export const PREMIUM_FRAME_STYLES = [
   { id: 'halftone', label: 'Halftone', icon: <i className="ph ph-dots-nine" aria-hidden="true" />, desc: 'Halftone burst ring with outlined #copy' },
@@ -79,10 +79,12 @@ export const drawPremiumFrame = (ctx, opts) => {
     secondaryColor,
     textColor,
     font,
-    phase = 0
+    phase = 0,
+    textAngle = 0
   } = opts;
   const c = size / 2;
   const outerR = 492 * s;
+  const curved = curvedTextGeometry(frameStyle, { scale: s, arcWidth, fontSize, textAngle });
 
   if (frameStyle === 'halftone') {
     const band = arcWidth * 1.15;
@@ -136,8 +138,9 @@ export const drawPremiumFrame = (ctx, opts) => {
       drawCurvedText(ctx, text, {
         centerX: c,
         centerY: c,
-        radius: outerR - band / 2,
+        radius: curved.radius,
         fontSize,
+        centerAngle: curved.centerAngle,
         color: textColor,
         font,
         strokeColor: '#0B0F14',
@@ -230,8 +233,9 @@ export const drawPremiumFrame = (ctx, opts) => {
       drawCurvedText(ctx, text, {
         centerX: c,
         centerY: c,
-        radius: tubeR - tubeW * 1.1 - fontSize * 0.55,
-        fontSize: fontSize * 0.92,
+        radius: curved.radius,
+        fontSize: curved.fontSize,
+        centerAngle: curved.centerAngle,
         color: mixWithWhite(textColor, 0.2),
         font,
         glowColor: arcColor,
@@ -272,11 +276,11 @@ export const drawPremiumFrame = (ctx, opts) => {
       drawCurvedText(ctx, text, {
         centerX: c,
         centerY: c,
-        radius: ringR,
+        radius: curved.radius,
         fontSize,
         color: textColor,
         font,
-        centerAngle: tilt + Math.PI / 2
+        centerAngle: curved.centerAngle
       });
     }
   }
