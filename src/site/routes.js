@@ -3,6 +3,7 @@
 import { TOOL_PAGES } from './toolPages';
 import { PRO_FEATURES, PRO_FEATURE_GROUPS } from '../pro/proFeatures';
 import { proPriceLabel } from '../config/site';
+import { setSectionLookup } from './structuredData';
 
 const proToolNames = PRO_FEATURE_GROUPS.map((g) => g.tool);
 const listNames = (names) => (names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : names[0]);
@@ -87,3 +88,5 @@ export function findRoute(pathname) {
 }
 
 export const routeByPath = (path) => BY_PATH.get(path) || null;
+
+setSectionLookup((p) => BY_PATH.has(p));

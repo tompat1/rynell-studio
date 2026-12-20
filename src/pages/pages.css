@@ -18,7 +18,7 @@
   letter-spacing: 1.4px;
   color: var(--text-secondary);
 }
-.page-breadcrumbs li + li::before { content: '/'; margin-right: 0.4rem; color: var(--primary-orange); }
+.page-breadcrumbs li + li::before { content: '›'; margin-right: 0.4rem; color: var(--primary-orange); }
 .page-breadcrumbs a { color: var(--text-secondary); text-decoration: none; }
 .page-breadcrumbs a:hover { color: var(--primary-orange); }
 .page-draft {

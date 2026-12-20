@@ -162,7 +162,7 @@ const SearchDrawer = ({ isOpen, setIsOpen, onSelect }) => {
             ) : filteredData.map((item) => (
               <button key={item.id} type="button" className="search-result-item" onClick={() => chooseItem(item)}>
                 <div className="result-meta"><span className="result-type">{item.type}</span><span className="result-tag">{item.tag}</span></div>
-                <h3 className="result-title">{item.title}</h3>
+                <strong className="result-title">{item.title}</strong>
                 {item.description && <p className="result-description">{item.description}</p>}
                 <span className="result-action">{item.kind === 'CONTENT' ? 'OPEN' : 'GO TO TOOL'} <b>→</b></span>
               </button>
@@ -205,7 +205,7 @@ const SearchDrawer = ({ isOpen, setIsOpen, onSelect }) => {
         .result-type, .result-tag { font: .68rem var(--font-body); letter-spacing: 1px; }
         .result-type { color: var(--primary-orange); font-weight: 800; }
         .result-tag { color: var(--text-secondary); text-align: right; }
-        .result-title { margin: 0; color: var(--text-primary); font-size: 1.45rem; letter-spacing: .8px; }
+        .result-title { display: block; margin: 0; color: var(--text-primary); font-size: 1.45rem; letter-spacing: .8px; }
         .result-description { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin: .45rem 0 .7rem; color: var(--text-secondary); font: .78rem/1.45 var(--font-body); }
         .result-action { color: var(--text-secondary); font: .68rem var(--font-heading); letter-spacing: 1.2px; }
         .result-action b { color: var(--primary-orange); font-size: 1rem; }

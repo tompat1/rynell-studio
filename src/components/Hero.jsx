@@ -34,7 +34,7 @@ const Hero = () => {
           src={heroImgDark}
           srcSet={`${heroImgDarkSmall} 828w, ${heroImgDark} 1672w`}
           sizes="100vw"
-          alt="Rynell Studio Background"
+          alt=""
           width={1672}
           height={941}
           decoding="async"
@@ -48,7 +48,7 @@ const Hero = () => {
           src={heroImgLight}
           srcSet={`${heroImgLightSmall} 828w, ${heroImgLight} 1672w`}
           sizes="100vw"
-          alt="Rynell Studio Background Light"
+          alt=""
           width={1672}
           height={941}
           decoding="async"
@@ -65,10 +65,12 @@ const Hero = () => {
       {/* Content Container overlaying the background */}
       <div className="hero-content">
         <div className="hero-text-container">
-          <h1 className="hero-title">
+          {/* The descriptive H1 for search engines and screen readers; the slogan stays the big visual line. */}
+          <h1 className="hero-h1">Free profile picture, image and GIF tools</h1>
+          <p className="hero-title" aria-hidden="true">
             <span className="hero-title-phrase">FREE CREATIVE TOOLS.</span>{" "}
             <span className="hero-title-phrase">LOUD BY DESIGN.</span>
-          </h1>
+          </p>
 
           <div className="hero-divider"></div>
 
@@ -295,7 +297,19 @@ const Hero = () => {
           max-width: 600px;
         }
 
+        .hero-h1 {
+          margin: 0 0 0.9rem;
+          font-family: var(--font-heading);
+          font-size: 1.35rem;
+          font-weight: 400;
+          line-height: 1.2;
+          letter-spacing: 2px;
+          color: var(--primary-orange);
+          text-shadow: 1px 1px 0 var(--bg-primary);
+        }
+
         .hero-title {
+          margin-top: 0;
           font-family: var(--font-heading);
           font-size: 6rem;
           color: var(--text-primary);

@@ -1,6 +1,11 @@
 // JSON-LD for each page. Only facts that are visible on the page.
 import { SITE_URL, PRO_CHECKOUT_URL, PRO_PRICE_AMOUNT, PRO_PRICE_CURRENCY } from '../config/site';
 import { PRO_FAQ, PRO_FEATURES } from '../pro/proFeatures';
+import { breadcrumbTrail } from './breadcrumbs';
+
+// Set by routes.js once every route is known, so a hub that doesn't exist yet is skipped.
+let sectionExists = () => true;
+export const setSectionLookup = (fn) => { sectionExists = fn; };
 
 const abs = (path) => (path === '/' ? `${SITE_URL}/` : `${SITE_URL}${path}`);
 
@@ -23,10 +28,12 @@ const webApp = ({ name, path, description, category = 'MultimediaApplication' })
 const breadcrumbs = (route) => ({
   '@context': 'https://schema.org',
   '@type': 'BreadcrumbList',
-  itemListElement: [
-    { '@type': 'ListItem', position: 1, name: 'Home', item: abs('/') },
-    { '@type': 'ListItem', position: 2, name: route.crumb || route.h1, item: abs(route.path) }
-  ]
+  itemListElement: breadcrumbTrail(route, sectionExists).map((c, i, all) => ({
+    '@type': 'ListItem',
+    position: i + 1,
+    name: c.name,
+    ...(i < all.length - 1 ? { item: abs(c.path) } : {})
+  }))
 });
 
 const faqPage = (items) => ({

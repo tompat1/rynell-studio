@@ -50,7 +50,7 @@ const Navbar = ({ cartCount, onCartClick, onSearchClick, onAccountClick, onConta
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
           >
-            <img src={boltSvg} alt="" className="nav-bolt-icon" />
+            <img src={boltSvg} alt="" width={38} height={47} className="nav-bolt-icon" />
             <div className="navbar-logo">
               RYNELL STUDIO
             </div>
@@ -155,7 +155,7 @@ const Navbar = ({ cartCount, onCartClick, onSearchClick, onAccountClick, onConta
       <div className={`mobile-menu-overlay ${isMobileMenuOpen ? 'open' : ''}`} inert={!isMobileMenuOpen}>
         <div className="mobile-menu-header">
           <div className="navbar-logo-wrapper">
-            <img src={boltSvg} alt="" className="nav-bolt-icon" />
+            <img src={boltSvg} alt="" width={38} height={47} className="nav-bolt-icon" />
             <div className="navbar-logo">RYNELL STUDIO</div>
           </div>
           <div className="mobile-menu-header-actions">
@@ -186,7 +186,7 @@ const Navbar = ({ cartCount, onCartClick, onSearchClick, onAccountClick, onConta
                 onClick={() => setIsMobileMenuOpen(false)}
               >
                 <div className={`mobile-nav-image-placeholder ${item.drawn ? 'is-drawn' : ''}`}>
-                  {item.drawn ? <NavToolThumb id={item.id} /> : <img src={item.image} alt="" />}
+                  {item.drawn ? <NavToolThumb id={item.id} /> : <img src={item.image} alt="" width={681} height={1024} loading="lazy" decoding="async" />}
                 </div>
                 <span className="mobile-nav-link-text">{item.name}</span>
               </a>

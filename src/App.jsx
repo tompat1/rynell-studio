@@ -214,7 +214,7 @@ function App({ path = '/' }) {
       {isHome && (
       <main id="main">
         <Hero />
-        <ToolSlot id="profile-pic" name="Profile Pic" whenVisible prefetch={TOOLS.profile.load}>
+        <ToolSlot id="profile-pic" name="Profile Pic" about={TOOLS.profile.about} whenVisible prefetch={TOOLS.profile.load}>
           <LinkedInProfileMaker />
         </ToolSlot>
         <HomeToolLinks
@@ -233,7 +233,7 @@ function App({ path = '/' }) {
             <StudioLab />
           </ToolSlot>
         )}
-        <ToolSlot id="convert" name="Convert" whenVisible prefetch={TOOLS.convert.load}>
+        <ToolSlot id="convert" name="Convert" about={TOOLS.convert.about} whenVisible prefetch={TOOLS.convert.load}>
           <ConvertAnything />
         </ToolSlot>
         <HomeToolLinks
@@ -248,7 +248,7 @@ function App({ path = '/' }) {
             { href: '/json-to-csv', label: 'JSON to CSV' }
           ]}
         />
-        <ToolSlot id="vector" name="Vector" whenVisible prefetch={TOOLS.vector.load}>
+        <ToolSlot id="vector" name="Vector" about={TOOLS.vector.about} whenVisible prefetch={TOOLS.vector.load}>
           <VectorTool />
         </ToolSlot>
         <HomeToolLinks
@@ -258,7 +258,7 @@ function App({ path = '/' }) {
             { href: '/jpg-to-svg', label: 'JPG to SVG' }
           ]}
         />
-        <ToolSlot id="gif" name="GIF Maker" whenVisible prefetch={TOOLS.gif.load}>
+        <ToolSlot id="gif" name="GIF Maker" about={TOOLS.gif.about} whenVisible prefetch={TOOLS.gif.load}>
           <AnimatedGifMaker />
         </ToolSlot>
         <HomeToolLinks

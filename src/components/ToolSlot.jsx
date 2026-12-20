@@ -44,7 +44,7 @@ const useMountWhenNear = (ref, enabled, prefetch) => {
  * placeholder of about the same size (no layout jump) that keeps the section id for anchors.
  * With `whenVisible` (home page) the tool mounts once its section approaches the viewport.
  */
-const ToolSlot = ({ id, name, whenVisible = false, prefetch = null, children }) => {
+const ToolSlot = ({ id, name, about = '', whenVisible = false, prefetch = null, children }) => {
   const isClient = useIsClient();
   const placeholderRef = useRef(null);
   const near = useMountWhenNear(placeholderRef, whenVisible, prefetch);
@@ -53,7 +53,7 @@ const ToolSlot = ({ id, name, whenVisible = false, prefetch = null, children }) 
       <div className="container">
         <p className="tool-placeholder-label">Loading {name}…</p>
         <noscript>
-          <p className="tool-placeholder-label">{name} runs in your browser and needs JavaScript turned on.</p>
+          <p className="tool-placeholder-label">{`${about ? `${about} ` : ''}It runs in your browser and needs JavaScript turned on.`}</p>
         </noscript>
       </div>
     </section>

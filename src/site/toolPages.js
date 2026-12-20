@@ -2,7 +2,9 @@
 // Claims must stay true to the code: every tool here runs in the browser and uploads nothing.
 // /images-to-gif was dropped: same tool, same mode and same intent as /gif-maker (see TRIM-NOTES B2).
 
-const page = (p) => ({ kind: 'tool', priority: 0.8, category: 'MultimediaApplication', ...p });
+// Breadcrumb section per tool (see breadcrumbs.js); a page can override it.
+const SECTION_BY_TOOL = { profile: 'profile', convert: 'convert', vector: 'vector', gif: 'gif' };
+const page = (p) => ({ kind: 'tool', priority: 0.8, category: 'MultimediaApplication', section: SECTION_BY_TOOL[p.tool], ...p });
 
 export const TOOL_PAGES = [
   // ---------- Profile Pic ----------

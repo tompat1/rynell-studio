@@ -1,10 +1,13 @@
 import PageShell from './PageShell';
 
+// The six most-used tool pages.
 const LINKS = [
-  ['/profile-picture-maker', 'Profile Pic', 'Frames and badges for 10 apps'],
+  ['/profile-picture-maker', 'Profile picture maker', 'Frames and badges for 10 apps'],
+  ['/linkedin-profile-picture-frame', 'LinkedIn frame', 'Your own words and colours'],
   ['/convert', 'Convert', 'Images, PDFs and data'],
-  ['/png-to-svg', 'Vector', 'Trace a picture into an SVG'],
-  ['/gif-maker', 'GIF Maker', 'Turn images into a GIF']
+  ['/compress-pdf', 'Compress a PDF', 'Small enough to email'],
+  ['/png-to-svg', 'PNG to SVG', 'Trace a logo into an SVG'],
+  ['/gif-maker', 'GIF maker', 'Turn images into a GIF']
 ];
 
 const NotFoundPage = ({ route }) => (

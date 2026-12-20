@@ -69,7 +69,7 @@ const ToolPage = ({ route }) => {
       lead={route.lead}
       tool={
         <div className={`tool-page-tool tool-page-tool-${route.tool}`}>
-          <ToolSlot id={tool.id} name={tool.name}>
+          <ToolSlot id={tool.id} name={tool.name} about={tool.about}>
             <Component {...(route.toolProps || {})} />
           </ToolSlot>
         </div>

@@ -2,11 +2,12 @@ import { lazy } from 'react';
 
 // Each tool is its own chunk, loaded only on pages that show it. `load` lets the home page
 // fetch a chunk while idle before the tool mounts (ToolSlot `prefetch`).
-const tool = (id, name, load) => ({ id, name, load, Component: lazy(load) });
+// `about`: one sentence for the no-JavaScript notice in the page's static HTML.
+const tool = (id, name, about, load) => ({ id, name, about, load, Component: lazy(load) });
 
 export const TOOLS = {
-  profile: tool('profile-pic', 'Profile Pic', () => import('../components/LinkedInProfileMaker')),
-  convert: tool('convert', 'Convert', () => import('../components/ConvertAnything')),
-  vector: tool('vector', 'Vector', () => import('../components/VectorTool')),
-  gif: tool('gif', 'GIF Maker', () => import('../components/AnimatedGifMaker'))
+  profile: tool('profile-pic', 'Profile Pic', 'Profile Pic adds a frame and a badge to your photo and exports it at the right size for 10 apps.', () => import('../components/LinkedInProfileMaker')),
+  convert: tool('convert', 'Convert', 'Convert changes images between formats, compresses images and PDFs, and turns JSON into CSV.', () => import('../components/ConvertAnything')),
+  vector: tool('vector', 'Vector', 'Vector traces a PNG or JPG into a scalable SVG.', () => import('../components/VectorTool')),
+  gif: tool('gif', 'GIF Maker', 'GIF Maker turns a set of images into an animated GIF.', () => import('../components/AnimatedGifMaker'))
 };
