@@ -1612,7 +1612,7 @@ const LinkedInProfileMaker = ({ initialPreset = null }) => {
                   />
                 </div>
                 <div className="profile-drag-hint">
-                  <span>✥ DRAG TO MOVE · USE CONTROLS BELOW TO ROTATE, MIRROR & ZOOM</span>
+                  <span><i className="ph ph-arrows-out-cardinal profile-icon" aria-hidden="true" />DRAG TO MOVE · USE CONTROLS BELOW TO ROTATE, MIRROR & ZOOM</span>
                   <label className="profile-check-label">
                     <input
                       type="checkbox"
@@ -1855,7 +1855,7 @@ const LinkedInProfileMaker = ({ initialPreset = null }) => {
                 <div className="profile-control-label">
                   <span>PHOTO ZOOM, ROTATE & MIRROR</span>
                   <button type="button" className="profile-center-btn" onClick={resetPhotoTransform}>
-                    ↺ RESET TRANSFORM
+                    <i className="ph ph-arrow-counter-clockwise profile-icon" aria-hidden="true" />RESET TRANSFORM
                   </button>
                 </div>
 
@@ -1900,7 +1900,7 @@ const LinkedInProfileMaker = ({ initialPreset = null }) => {
                       })
                     }
                   >
-                    ↺ ROTATE -90°
+                    <i className="ph ph-arrow-counter-clockwise profile-icon" aria-hidden="true" />ROTATE -90°
                   </button>
                   <button
                     type="button"
@@ -1912,21 +1912,21 @@ const LinkedInProfileMaker = ({ initialPreset = null }) => {
                       })
                     }
                   >
-                    ↻ ROTATE +90°
+                    <i className="ph ph-arrow-clockwise profile-icon" aria-hidden="true" />ROTATE +90°
                   </button>
                   <button
                     type="button"
                     className={`profile-action-chip ${activePhoto?.mirrorX ? 'active' : ''}`}
                     onClick={() => updateActivePhoto((p) => ({ mirrorX: !p.mirrorX }))}
                   >
-                    ⇄ MIRROR H
+                    <i className="ph ph-flip-horizontal profile-icon" aria-hidden="true" />MIRROR H
                   </button>
                   <button
                     type="button"
                     className={`profile-action-chip ${activePhoto?.mirrorY ? 'active' : ''}`}
                     onClick={() => updateActivePhoto((p) => ({ mirrorY: !p.mirrorY }))}
                   >
-                    ⇅ MIRROR V
+                    <i className="ph ph-flip-vertical profile-icon" aria-hidden="true" />MIRROR V
                   </button>
                 </div>
               </div>
@@ -1945,7 +1945,7 @@ const LinkedInProfileMaker = ({ initialPreset = null }) => {
                     onClick={handleToggleRemoveBg}
                     disabled={isRemovingBg}
                   >
-                    <span>✨</span>
+                    <i className="ph ph-magic-wand" aria-hidden="true" />
                     <span>
                       {isRemovingBg
                         ? 'REMOVING BACKGROUND...'
@@ -2052,7 +2052,7 @@ const LinkedInProfileMaker = ({ initialPreset = null }) => {
                       onChange={(event) => handleSelectBgColor(event.target.value)}
                       aria-label="Custom background color"
                     />
-                    <span>✎</span>
+                    <i className="ph ph-eyedropper" aria-hidden="true" />
                   </label>
                 </div>
 
@@ -2773,14 +2773,14 @@ const LinkedInProfileMaker = ({ initialPreset = null }) => {
         .profile-workbench-bar, .profile-panel-heading, .profile-export-bar { display: flex; align-items: center; gap: .7rem; font: var(--pp-type-label)/1 var(--font-heading); letter-spacing: .06em; }
         .profile-workbench-bar > span:not(.profile-status-dot), .profile-notice, .profile-privacy-note { font: 500 var(--pp-type-help)/1.3 var(--font-body); letter-spacing: normal; }
         .profile-workbench-bar { min-height: 48px; padding: .8rem 1.1rem; border-bottom: 2px solid var(--studio-border); background: var(--studio-surface-raised); }
-        .profile-status-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--studio-accent-green); box-shadow: 0 0 0 4px color-mix(in srgb, var(--studio-accent-green) 18%, transparent); }
+        .profile-status-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--studio-accent-green); }
         .profile-workbench-meta { margin-left: auto; color: var(--studio-text-muted); }
         .profile-workbench-grid { display: grid; grid-template-columns: minmax(380px, .88fr) minmax(460px, 1.12fr); }
         .profile-control-panel, .profile-preview-panel { min-width: 0; padding: 1.25rem; }
         .profile-control-panel { border-right: 2px solid var(--studio-border); }
         .profile-panel-heading { justify-content: space-between; min-height: 28px; margin-bottom: .85rem; color: var(--studio-accent-orange); }
         .profile-heading-actions { display: flex; align-items: center; gap: .75rem; }
-        .profile-reset-btn, .profile-center-btn { border: 0; background: none; color: var(--studio-text-muted); font: var(--pp-type-control) var(--font-heading); letter-spacing: .04em; cursor: pointer; }
+        .profile-reset-btn, .profile-center-btn { display: inline-flex; align-items: center; min-height: 28px; padding: 0 .15rem; border: 0; background: none; color: var(--studio-text-muted); font: var(--pp-type-control) var(--font-heading); letter-spacing: .04em; cursor: pointer; }
         .profile-reset-btn:hover, .profile-center-btn:hover { color: var(--studio-accent-orange); }
 
         /* Multi-Photo Slot Bar */
@@ -3164,6 +3164,21 @@ const LinkedInProfileMaker = ({ initialPreset = null }) => {
           .profile-export-buttons { width: 100%; flex-direction: column; align-items: stretch; }
           .profile-download-btn, .profile-download-pack-btn { justify-content: center; width: 100%; }
           .profile-steps { grid-template-columns: 1fr; gap: .2rem; }
+        }
+        /* Icons inside text buttons and hints. */
+        .profile-icon { margin-right: .35em; font-size: 1.1em; vertical-align: -.14em; }
+        /* One themed keyboard focus ring for every editor control. */
+        .profile-workbench :is(button, select, input, label, [role="radio"]):focus-visible { outline: 2px solid var(--studio-accent-cyan); outline-offset: 2px; }
+        .profile-text-input:focus-visible { outline: none; }
+        .profile-bg-custom-picker:focus-within { outline: 2px solid var(--studio-accent-cyan); outline-offset: 2px; }
+        /* Touch screens: 44px targets (swatches 40px, spaced apart). */
+        @media (pointer: coarse) {
+          .profile-preset-chip, .profile-social-pill, .profile-social-export-btn, .profile-action-chip, .profile-frame-tab,
+          .profile-reset-btn, .profile-center-btn, .profile-phone-tab-btn, .profile-view-tab, .profile-theme-pills button,
+          .profile-remove-bg-btn, .profile-bg-info-btn, .profile-motion-select select { min-height: 44px; }
+          .profile-phone-tab-btn { width: 44px; height: 44px; }
+          .profile-bg-swatch, .profile-bg-custom-picker { width: 40px; height: 40px; }
+          .profile-bg-swatches { gap: .5rem; }
         }
         @media (prefers-reduced-motion: reduce) {
           .profile-upload-zone, .profile-download-btn, .profile-slot-thumb-btn { transition: none; }
