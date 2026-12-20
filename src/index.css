@@ -514,7 +514,7 @@ body.drawer-open .scroll-top-btn {
 .checkout-btn {
   width: 100%;
   background: var(--primary-orange);
-  color: #FFF;
+  color: var(--black); /* black on brand orange: 6.8:1 (white was 2.9:1) */
   border: none;
   padding: 1.2rem;
   font-family: var(--font-body);

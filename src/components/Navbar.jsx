@@ -403,12 +403,10 @@ const Navbar = ({ cartCount, onCartClick, onSearchClick, onAccountClick, onConta
           height: 7px;
           border-radius: 50%;
           background: #00FF66;
-          box-shadow: 0 0 6px #00FF66;
         }
 
         .nav-account-dot.admin {
           background: #ff3366;
-          box-shadow: 0 0 8px #ff3366;
         }
 
         .nav-admin-crown {
@@ -464,7 +462,8 @@ const Navbar = ({ cartCount, onCartClick, onSearchClick, onAccountClick, onConta
           font-weight: 400;
           line-height: 1;
           letter-spacing: 1.5px;
-          text-shadow: 2px 2px 0 #000;
+          /* Comic lettering: a 1px black outline under the drop shadow keeps white readable on brand orange. */
+          text-shadow: -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000, 2px 2px 0 #000;
           padding: 0.6rem 1.5rem 0.55rem;
           border: none;
           cursor: pointer;
@@ -684,10 +683,10 @@ const Navbar = ({ cartCount, onCartClick, onSearchClick, onAccountClick, onConta
 
         .mobile-footer-copy {
           font-family: var(--font-body);
-          font-size: 0.7rem;
-          color: rgba(255,255,255,0.4);
+          font-size: 0.875rem;
+          color: rgba(255,255,255,0.7); /* 40% was 3.8:1 on the menu's navy; 70% is about 8:1 */
           margin: 0;
-          letter-spacing: 1px;
+          letter-spacing: .04em;
           text-align: center;
         }
 

@@ -192,7 +192,7 @@ const DetailView = ({ item, onClose, addToCart, setItem, openShopArchive }) => {
 
         .checkout-btn:hover {
           background: var(--primary-orange);
-          color: #FFF;
+          color: var(--black);
           border-color: var(--primary-orange);
         }
 
