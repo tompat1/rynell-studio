@@ -10,8 +10,28 @@ import { ensureBadgeFont } from '../pro/premiumFrames';
 import { CAPTION_FONTS, CAPTION_MAX_LENGTH, CAPTION_POSITIONS, CAPTION_STYLES, drawCaption } from '../pro/captions';
 import { pickVideoType, recordFrameSequence } from '../pro/animatedExport';
 import { triggerBlobDownload } from '../utils/downloadHelper';
+import { PHOTO_LOOKS, applyLookToImageData } from '../pro/photoLooks';
+import {
+  CROP_FOCUS,
+  GIF_SIZE_TARGETS,
+  MAX_VIDEO_FRAMES,
+  VIDEO_FPS_OPTIONS,
+  VIDEO_WIDTH_OPTIONS,
+  canEncodeWebp,
+  clipFrameCount,
+  encodeAnimatedWebp,
+  encodeApng,
+  extractVideoFrames,
+  fitGifToSize,
+  isVideoFile,
+  loadVideo
+} from '../pro/gifExtras';
 
 const MAX_FILE_SIZE_BYTES = 200 * 1024 * 1024; // 200MB
+
+// Unique ids for frames added from files (a counter, so ids never collide within a session).
+let frameSeq = 0;
+const nextFrameId = () => `frame_${Date.now().toString(36)}_${(frameSeq++).toString(36)}`;
 
 // Resolve true only if the browser can actually decode the image at this URL.
 // Files that fail here (corrupt data, or formats like HEIC/PDF the browser can't
@@ -97,6 +117,35 @@ const AnimatedGifMaker = ({ convertOnPage = true }) => {
   const [videoProgress, setVideoProgress] = useState(null); // null | 0–100 while recording
   const [videoNotice, setVideoNotice] = useState(null);
   const videoType = useMemo(() => pickVideoType(), []);
+  // ---- Pro: video to GIF, look & crop, size limit, WebP / APNG ----
+  const [videoClip, setVideoClip] = useState(null); // { url, video, duration, width, height, start, end, name }
+  const [clipFps, setClipFps] = useState(10);
+  const [clipWidth, setClipWidth] = useState(480);
+  const [clipProgress, setClipProgress] = useState(null);
+  const [importNotice, setImportNotice] = useState(null);
+  const videoInputRef = useRef(null);
+  const [lookId, setLookId] = useState('none');
+  const [lookStrength, setLookStrength] = useState(100);
+  const [lookTint, setLookTint] = useState('#FF6A00');
+  const [cropZoom, setCropZoom] = useState(1);
+  const [cropFocus, setCropFocus] = useState('center');
+  const [fitTargetId, setFitTargetId] = useState('discord-emoji');
+  const [fitCustomKb, setFitCustomKb] = useState(500);
+  const [fitStatus, setFitStatus] = useState(null);
+  const [fitNotice, setFitNotice] = useState(null);
+  const [altExport, setAltExport] = useState(null); // { format, done, total } while encoding
+  const [altNotice, setAltNotice] = useState(null);
+  const rawDimsRef = useRef(null); // size of the frames in rawFramesRef (the GIF on screen may be a fitted, smaller one)
+  // Like captions, these only apply with Pro.
+  const activeLook = useMemo(
+    () => (isPro && lookId !== 'none' ? { look: lookId, strength: lookStrength, tint: lookTint } : null),
+    [isPro, lookId, lookStrength, lookTint]
+  );
+  const activeCrop = useMemo(() => {
+    if (!isPro || (cropZoom <= 1 && cropFocus === 'center')) return null;
+    const focus = CROP_FOCUS.find((f) => f.id === cropFocus) || CROP_FOCUS[0];
+    return { zoom: cropZoom, x: focus.x, y: focus.y };
+  }, [isPro, cropZoom, cropFocus]);
   // Captions only apply with Pro; free users see the control, which opens the Pro panel.
   const activeCaption = useMemo(
     () => (isPro && captionText.trim()
@@ -137,6 +186,8 @@ const AnimatedGifMaker = ({ convertOnPage = true }) => {
   // Reset function
   const handleClearAll = useCallback(() => {
     cleanupUrls();
+    setVideoClip(null);
+    setImportNotice(null);
     setFrames([]);
     setOutputGifUrl(null);
     setOutputStats(null);
@@ -176,9 +227,19 @@ const AnimatedGifMaker = ({ convertOnPage = true }) => {
   }, []);
 
   // Parse incoming files (supports bulk images and ZIP/TAR archives)
-  const processIncomingFiles = async (fileList) => {
+  const processIncomingFiles = async (incoming) => {
     setErrorNotice(null);
-    if (!fileList || fileList.length === 0) return;
+    setImportNotice(null);
+    if (!incoming || incoming.length === 0) return;
+    // Videos go to the clip panel (Pro); everything else goes on the timeline as before.
+    const all = Array.from(incoming);
+    const videos = all.filter(isVideoFile);
+    const fileList = all.filter((f) => !isVideoFile(f));
+    if (videos.length) {
+      if (isPro) openVideoClip(videos[0]);
+      else openPanel('overview', 'gif-from-video');
+    }
+    if (fileList.length === 0) return;
 
     // Check aggregate size limit (200MB)
     let totalSize = 0;
@@ -203,7 +264,7 @@ const AnimatedGifMaker = ({ convertOnPage = true }) => {
           for (const item of extracted) {
             const url = registerUrl(URL.createObjectURL(item.blob));
             newFrameItems.push({
-              id: `frame_${Date.now()}_${Math.random()}`,
+              id: nextFrameId(),
               name: item.name,
               url,
               delayMs: globalDelayMs,
@@ -217,7 +278,7 @@ const AnimatedGifMaker = ({ convertOnPage = true }) => {
         // Regular image file (PNG, JPG, APNG, WebP, AVIF, GIF, SVG, BMP, etc.)
         const url = registerUrl(URL.createObjectURL(file));
         newFrameItems.push({
-          id: `frame_${Date.now()}_${Math.random()}`,
+          id: nextFrameId(),
           name: file.name,
           url,
           delayMs: globalDelayMs,
@@ -247,6 +308,61 @@ const AnimatedGifMaker = ({ convertOnPage = true }) => {
 
     if (goodItems.length > 0) {
       setFrames(prev => [...prev, ...goodItems]);
+    }
+  };
+
+  const openVideoClip = async (file) => {
+    const url = registerUrl(URL.createObjectURL(file));
+    try {
+      const meta = await loadVideo(url);
+      setVideoClip({ ...meta, url, name: file.name, start: 0, end: Math.min(meta.duration, 5) });
+    } catch (err) {
+      setErrorNotice(err.message);
+    }
+  };
+
+  const chooseVideo = () => {
+    if (!isPro) {
+      openPanel('overview', 'gif-from-video');
+      return;
+    }
+    videoInputRef.current?.click();
+  };
+
+  const handleAddClipFrames = async () => {
+    if (!videoClip || clipProgress) return;
+    setErrorNotice(null);
+    try {
+      const { blobs, delayMs } = await extractVideoFrames(videoClip.video, {
+        start: videoClip.start,
+        end: videoClip.end,
+        fps: clipFps,
+        maxWidth: clipWidth,
+        onProgress: (done, total) => setClipProgress({ done, total })
+      });
+      const base = (videoClip.name || 'video').replace(/\.[^.]+$/, '');
+      const stamp = Date.now();
+      const items = blobs.map((blob, i) => ({
+        id: `frame_${stamp}_v${i}`,
+        name: `${base}-${String(i + 1).padStart(3, '0')}.jpg`,
+        url: registerUrl(URL.createObjectURL(blob)),
+        delayMs,
+        sizeBytes: blob.size
+      }));
+      const wasEmpty = frames.length === 0;
+      setFrames((prev) => [...prev, ...items]);
+      if (wasEmpty) {
+        setGlobalDelayMs(delayMs);
+        setCanvasSizeMode('first');
+        setCurrentFrameIndex(0);
+        setCurrentTweenStep(0);
+      }
+      setVideoClip(null);
+      setImportNotice(`${items.length} frames added from ${videoClip.name}, ${delayMs} ms each.`);
+    } catch (err) {
+      setErrorNotice(err.message || 'The video frames could not be read.');
+    } finally {
+      setClipProgress(null);
     }
   };
 
@@ -413,10 +529,17 @@ const AnimatedGifMaker = ({ convertOnPage = true }) => {
       ? 1
       : Math.min(targetW / imgW, targetH / imgH);
 
-    const dw = fit === 'stretch' ? targetW : imgW * scale;
-    const dh = fit === 'stretch' ? targetH : imgH * scale;
-    const dx = (targetW - dw) / 2;
-    const dy = (targetH - dh) / 2;
+    let dw = fit === 'stretch' ? targetW : imgW * scale;
+    let dh = fit === 'stretch' ? targetH : imgH * scale;
+    let dx = (targetW - dw) / 2;
+    let dy = (targetH - dh) / 2;
+    if (activeCrop) {
+      // Pro crop: zoom in, then slide the image toward the chosen edge.
+      dw *= activeCrop.zoom;
+      dh *= activeCrop.zoom;
+      dx = (targetW - dw) * activeCrop.x;
+      dy = (targetH - dh) * activeCrop.y;
+    }
 
     ctx.save();
     if (transform && transform !== 'none') {
@@ -451,7 +574,21 @@ const AnimatedGifMaker = ({ convertOnPage = true }) => {
       console.warn('Skipped drawing a frame that could not be rendered:', err);
     }
     ctx.restore();
-  }, []);
+  }, [activeCrop]);
+
+  // Last touches on every drawn frame: the Pro look over the whole frame, then the caption on top.
+  const finishFrame = useCallback((ctx, w, h) => {
+    if (activeLook) {
+      try {
+        const data = ctx.getImageData(0, 0, w, h);
+        applyLookToImageData(data, activeLook);
+        ctx.putImageData(data, 0, 0);
+      } catch {
+        // An unreadable canvas keeps its colours
+      }
+    }
+    if (activeCaption) drawCaption(ctx, w, h, activeCaption);
+  }, [activeLook, activeCaption]);
 
   const drawImageToCanvas = useCallback((ctx, img, targetW, targetH, fit, bg, transform = 'none') => {
     ctx.clearRect(0, 0, targetW, targetH);
@@ -604,7 +741,7 @@ const AnimatedGifMaker = ({ convertOnPage = true }) => {
           nextFrame.transform || 'none'
         );
       }
-      if (activeCaption) drawCaption(ctx, targetW, targetH, activeCaption);
+      finishFrame(ctx, targetW, targetH);
     };
 
     if (imgA && imgA.complete && (!imgB || imgB.complete)) {
@@ -629,7 +766,7 @@ const AnimatedGifMaker = ({ convertOnPage = true }) => {
     drawImageToCanvas,
     drawTransitionToCanvas,
     getImage,
-    activeCaption,
+    finishFrame,
     captionFontTick
   ]);
 
@@ -689,7 +826,7 @@ const AnimatedGifMaker = ({ convertOnPage = true }) => {
 
         // 1. Draw main frame
         drawImageToCanvas(ctx, imgA, targetW, targetH, fitMode, bg, f.transform || 'none');
-        if (activeCaption) drawCaption(ctx, targetW, targetH, activeCaption);
+        finishFrame(ctx, targetW, targetH);
         encodedFrames.push({
           imageData: ctx.getImageData(0, 0, targetW, targetH),
           delayMs: f.delayMs || globalDelayMs,
@@ -713,7 +850,7 @@ const AnimatedGifMaker = ({ convertOnPage = true }) => {
               f.transform || 'none',
               nextF.transform || 'none'
             );
-            if (activeCaption) drawCaption(ctx, targetW, targetH, activeCaption);
+            finishFrame(ctx, targetW, targetH);
             encodedFrames.push({
               imageData: ctx.getImageData(0, 0, targetW, targetH),
               delayMs: transitionDelayMs,
@@ -727,6 +864,9 @@ const AnimatedGifMaker = ({ convertOnPage = true }) => {
 
       // Encode into GIF89a binary
       rawFramesRef.current = encodedFrames;
+      rawDimsRef.current = { width: targetW, height: targetH };
+      setFitNotice(null);
+      setAltNotice(null);
       const gifBlob = encodeFramesToAnimatedGif(encodedFrames, {
         width: targetW,
         height: targetH,
@@ -769,19 +909,20 @@ const AnimatedGifMaker = ({ convertOnPage = true }) => {
       return;
     }
     const encoded = rawFramesRef.current;
-    if (!encoded?.length || !outputStats || !videoType) return;
+    const dims = rawDimsRef.current;
+    if (!encoded?.length || !dims || !videoType) return;
     setVideoNotice(null);
     setVideoProgress(0);
     try {
       const background = canvasBg === 'transparent' ? '#000000' : (BG_COLOR_MAP[canvasBg] || '#000000');
       const { blob, ext, durationMs } = await recordFrameSequence({
         frames: encoded,
-        width: outputStats.width,
-        height: outputStats.height,
+        width: dims.width,
+        height: dims.height,
         background,
         onProgress: (p) => setVideoProgress(Math.round(p * 100))
       });
-      triggerBlobDownload(blob, `RYNELL_STUDIO_ANIMATION_${outputStats.width}x${outputStats.height}.${ext}`);
+      triggerBlobDownload(blob, `RYNELL_STUDIO_ANIMATION_${dims.width}x${dims.height}.${ext}`);
       trackToolUsed('gif-maker');
       track('Export clicked', { tool: 'gif-maker', format: ext });
       setVideoNotice(`${ext.toUpperCase()} downloaded · ${(durationMs / 1000).toFixed(1)} s · ${(blob.size / 1048576).toFixed(1)} MB${canvasBg === 'transparent' ? ' · transparent areas are black in video' : ''}`);
@@ -789,6 +930,92 @@ const AnimatedGifMaker = ({ convertOnPage = true }) => {
       setVideoNotice('This browser could not record the video. Try Chrome, Edge or Safari, and keep this tab open while it records.');
     } finally {
       setVideoProgress(null);
+    }
+  };
+
+  // Pro: shrink the GIF until it fits a size limit (colours, then canvas size, then frame count).
+  const fitTarget = GIF_SIZE_TARGETS.find((t) => t.id === fitTargetId) || GIF_SIZE_TARGETS[1];
+  const fitBytes = fitTarget.id === 'custom' ? Math.max(5, Number(fitCustomKb) || 0) * 1024 : fitTarget.bytes;
+  const formatKb = (bytes) => (bytes >= 1048576 ? `${(bytes / 1048576).toFixed(1)} MB` : `${Math.round(bytes / 1024)} KB`);
+
+  const handleFitSize = async () => {
+    if (!isPro) {
+      openPanel('overview', 'gif-fit-size');
+      return;
+    }
+    const raw = rawFramesRef.current;
+    const dims = rawDimsRef.current;
+    if (!raw?.length || !dims || fitStatus) return;
+    setFitNotice(null);
+    setFitStatus({ colors: 256, width: dims.width, height: dims.height, frames: raw.length });
+    try {
+      const res = await fitGifToSize(raw, {
+        width: dims.width,
+        height: dims.height,
+        loopCount,
+        targetBytes: fitBytes,
+        onStep: (step) => setFitStatus(step)
+      });
+      const url = registerUrl(URL.createObjectURL(res.blob));
+      const kb = Math.round((res.blob.size / 1024) * 10) / 10;
+      setOutputGifBlob(res.blob);
+      setOutputGifUrl(url);
+      setOptimizationNotice(null);
+      setOutputStats((prev) => ({
+        ...prev,
+        sizeBytes: res.blob.size,
+        sizeKb: kb,
+        width: res.width,
+        height: res.height,
+        frameCount: res.frames,
+        activePresetLabel: 'Fitted'
+      }));
+      const target = fitTarget.id === 'custom' ? formatKb(fitBytes) : `${fitTarget.label} (${formatKb(fitBytes)})`;
+      setFitNotice({
+        tone: res.met ? 'ok' : 'warn',
+        text: res.met
+          ? `Fits ${target}: ${formatKb(res.blob.size)} · ${res.colors} colours · ${res.width} × ${res.height} px · ${res.frames} frames.`
+          : `Couldn’t get under ${target}. The smallest was ${formatKb(res.blob.size)} at ${res.width} × ${res.height} px with ${res.frames} frames. Try fewer or smaller frames.`
+      });
+    } catch (err) {
+      setFitNotice({ tone: 'warn', text: err.message || 'The GIF could not be re-encoded.' });
+    } finally {
+      setFitStatus(null);
+    }
+  };
+
+  // Pro: the same frames as animated WebP or APNG (full colour and transparency, usually smaller than GIF).
+  const handleAltExport = async (format) => {
+    if (!isPro) {
+      openPanel('overview', 'gif-webp-apng');
+      return;
+    }
+    const raw = rawFramesRef.current;
+    const dims = rawDimsRef.current;
+    if (!raw?.length || !dims || altExport) return;
+    setAltNotice(null);
+    if (format === 'webp' && !canEncodeWebp()) {
+      setAltNotice('This browser can’t save WebP (Safari can’t yet). Use APNG, or open this page in Chrome, Edge or Firefox.');
+      return;
+    }
+    setAltExport({ format, done: 0, total: raw.length });
+    try {
+      const options = {
+        width: dims.width,
+        height: dims.height,
+        loopCount,
+        onProgress: (done, total) => setAltExport({ format, done, total })
+      };
+      const blob = format === 'webp' ? await encodeAnimatedWebp(raw, options) : await encodeApng(raw, options);
+      triggerBlobDownload(blob, `RYNELL_STUDIO_ANIMATION_${dims.width}x${dims.height}.${format === 'webp' ? 'webp' : 'png'}`);
+      trackToolUsed('gif-maker');
+      track('Export clicked', { tool: 'gif-maker', format });
+      const label = format === 'webp' ? 'Animated WebP' : 'APNG';
+      setAltNotice(`${label} downloaded · ${formatKb(blob.size)} · ${raw.length} frames${format === 'apng' ? ' · saved as .png, which is how APNG files are named' : ''}`);
+    } catch (err) {
+      setAltNotice(err.message || 'That format could not be saved in this browser.');
+    } finally {
+      setAltExport(null);
     }
   };
 
@@ -825,9 +1052,10 @@ const AnimatedGifMaker = ({ convertOnPage = true }) => {
       const targetColors = options.maxColors || 128;
       const useUnified = options.useGlobalPaletteOnly !== undefined ? options.useGlobalPaletteOnly : false;
 
+      const dims = rawDimsRef.current || outputStats;
       const optimizedBlob = encodeFramesToAnimatedGif(rawFramesRef.current, {
-        width: outputStats.width,
-        height: outputStats.height,
+        width: dims.width,
+        height: dims.height,
         loopCount,
         maxColors: targetColors,
         useGlobalPaletteOnly: useUnified
@@ -841,8 +1069,12 @@ const AnimatedGifMaker = ({ convertOnPage = true }) => {
       const newUrl = registerUrl(URL.createObjectURL(optimizedBlob));
       setOutputGifBlob(optimizedBlob);
       setOutputGifUrl(newUrl);
+      setFitNotice(null);
       setOutputStats(prev => ({
         ...prev,
+        width: dims.width,
+        height: dims.height,
+        frameCount: rawFramesRef.current.length,
         sizeBytes: optimizedBlob.size,
         sizeKb: newKb,
         originalSizeKb: origKb,
@@ -944,6 +1176,13 @@ const AnimatedGifMaker = ({ convertOnPage = true }) => {
               <button type="button" className="action-pill-btn" onClick={handleReverseFrames}>
                 Reverse order
               </button>
+              <button
+                type="button"
+                className="action-pill-btn gif-video-in-btn"
+                onClick={chooseVideo}
+              >
+                Video to GIF {!isPro && <ProBadge className="tiny" />}
+              </button>
               <button 
                 type="button" 
                 className="action-pill-btn add-btn"
@@ -954,12 +1193,105 @@ const AnimatedGifMaker = ({ convertOnPage = true }) => {
             </div>
           </div>
 
+          <input
+            ref={videoInputRef}
+            type="file"
+            accept="video/*,.mp4,.m4v,.mov,.webm"
+            style={{ display: 'none' }}
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              if (file) openVideoClip(file);
+              e.target.value = '';
+            }}
+          />
+
+          {importNotice && <p className="gif-import-notice" role="status">{importNotice}</p>}
+
+          {videoClip && (() => {
+            const count = clipFrameCount(videoClip.start, videoClip.end, clipFps);
+            const capped = Math.floor((videoClip.end - videoClip.start) * clipFps) > MAX_VIDEO_FRAMES;
+            return (
+              <div className="gif-video-clip" role="group" aria-label="Turn a video into frames">
+                <video src={videoClip.url} className="gif-clip-video" controls muted playsInline />
+                <div className="gif-clip-controls">
+                  <div className="field-label-row">
+                    <span className="field-label">VIDEO TO GIF</span>
+                    <span className="transition-mode-badge">{videoClip.duration.toFixed(1)} S · {videoClip.width}×{videoClip.height}</span>
+                  </div>
+                  <label className="gif-clip-range">
+                    <span>START</span>
+                    <input
+                      type="range"
+                      className="studio-slider"
+                      min="0"
+                      max={Math.max(0, videoClip.duration - 0.1).toFixed(2)}
+                      step="0.1"
+                      value={videoClip.start}
+                      onChange={(e) => {
+                        const start = Number(e.target.value);
+                        setVideoClip((c) => ({ ...c, start, end: Math.max(c.end, Math.min(c.duration, start + 0.1)) }));
+                      }}
+                    />
+                    <b>{videoClip.start.toFixed(1)} s</b>
+                  </label>
+                  <label className="gif-clip-range">
+                    <span>END</span>
+                    <input
+                      type="range"
+                      className="studio-slider"
+                      min="0.1"
+                      max={videoClip.duration.toFixed(2)}
+                      step="0.1"
+                      value={videoClip.end}
+                      onChange={(e) => {
+                        const end = Number(e.target.value);
+                        setVideoClip((c) => ({ ...c, end, start: Math.min(c.start, Math.max(0, end - 0.1)) }));
+                      }}
+                    />
+                    <b>{videoClip.end.toFixed(1)} s</b>
+                  </label>
+                  <div className="subcontrol-row">
+                    <span className="subcontrol-label">FRAME RATE:</span>
+                    <div className="btn-group-row" role="radiogroup" aria-label="Frame rate">
+                      {VIDEO_FPS_OPTIONS.map((fps) => (
+                        <button key={fps} type="button" role="radio" aria-checked={clipFps === fps} className={`pill-btn micro ${clipFps === fps ? 'active' : ''}`} onClick={() => setClipFps(fps)}>
+                          {fps} FPS
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="subcontrol-row">
+                    <span className="subcontrol-label">WIDTH:</span>
+                    <div className="btn-group-row" role="radiogroup" aria-label="Frame width">
+                      {VIDEO_WIDTH_OPTIONS.filter((w) => w === 0 || w < videoClip.width).map((w) => (
+                        <button key={w} type="button" role="radio" aria-checked={clipWidth === w} className={`pill-btn micro ${clipWidth === w ? 'active' : ''}`} onClick={() => setClipWidth(w)}>
+                          {w === 0 ? `FULL ${videoClip.width}` : `${w} PX`}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <p className="gif-clip-count">
+                    {count} frames{capped ? ` (the most it takes; ${(MAX_VIDEO_FRAMES / clipFps).toFixed(1)} s at ${clipFps} fps)` : ''}. Short clips and small widths make the smallest GIFs.
+                  </p>
+                  <div className="gif-clip-actions">
+                    <button type="button" className="studio-btn-primary gif-clip-add" onClick={handleAddClipFrames} disabled={Boolean(clipProgress)}>
+                      {clipProgress ? `Reading frame ${clipProgress.done + 1} of ${clipProgress.total}…` : `Add ${count} frames`}
+                    </button>
+                    <button type="button" className="action-pill-btn" onClick={() => setVideoClip(null)} disabled={Boolean(clipProgress)}>
+                      Cancel
+                    </button>
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
+
           {/* Hidden File Input */}
           <input
             ref={fileInputRef}
             type="file"
             multiple
-            accept="image/*,.gif,.jpg,.jpeg,.png,.apng,.webp,.avif,.heic,.heif,.mng,.jp2,.jxl,.bmp,.pdf,.anim,.cdxl,.fli,.flc,.bpg,.ase,.aseprite,.svg,.zip,.7z,.tar,.rar"
+            accept="image/*,video/*,.mp4,.mov,.webm,.gif,.jpg,.jpeg,.png,.apng,.webp,.avif,.heic,.heif,.mng,.jp2,.jxl,.bmp,.pdf,.anim,.cdxl,.fli,.flc,.bpg,.ase,.aseprite,.svg,.zip,.7z,.tar,.rar"
             style={{ display: 'none' }}
             onChange={(e) => e.target.files && processIncomingFiles(e.target.files)}
           />
@@ -1511,6 +1843,62 @@ const AnimatedGifMaker = ({ convertOnPage = true }) => {
                 )}
               </div>
 
+              {/* Look & crop (Pro) */}
+              <div className="param-field gif-caption-group">
+                <div className="field-label-row">
+                  <span className="field-label">LOOK & CROP {!isPro && <ProBadge className="tiny" />}</span>
+                  {isPro && (
+                    <span className="transition-mode-badge">
+                      {(PHOTO_LOOKS.find((l) => l.id === lookId)?.label || 'None').toUpperCase()}{cropZoom > 1 ? ` · ${cropZoom.toFixed(2)}×` : ''}
+                    </span>
+                  )}
+                </div>
+                {isPro ? (
+                  <div className="gif-caption-controls">
+                    <div className="btn-group-row" role="radiogroup" aria-label="Look on every frame">
+                      {PHOTO_LOOKS.map((l) => (
+                        <button key={l.id} type="button" role="radio" aria-checked={lookId === l.id} className={`pill-btn micro ${lookId === l.id ? 'active' : ''}`} onClick={() => setLookId(l.id)}>
+                          {l.label.toUpperCase()}
+                        </button>
+                      ))}
+                    </div>
+                    {lookId !== 'none' && (
+                      <label className="gif-clip-range">
+                        <span>STRENGTH</span>
+                        <input type="range" className="studio-slider" min="10" max="100" step="5" value={lookStrength} onChange={(e) => setLookStrength(Number(e.target.value))} />
+                        <b>{lookStrength}%</b>
+                      </label>
+                    )}
+                    {lookId === 'duotone' && (
+                      <label className="subcontrol-row gif-tint-row">
+                        <span className="subcontrol-label">DUOTONE COLOUR:</span>
+                        <input type="color" value={lookTint} onChange={(e) => setLookTint(e.target.value)} aria-label="Duotone colour" />
+                        <b>{lookTint.toUpperCase()}</b>
+                      </label>
+                    )}
+                    <label className="gif-clip-range">
+                      <span>ZOOM</span>
+                      <input type="range" className="studio-slider" min="1" max="3" step="0.05" value={cropZoom} onChange={(e) => setCropZoom(Number(e.target.value))} />
+                      <b>{cropZoom.toFixed(2)}×</b>
+                    </label>
+                    <div className="subcontrol-row">
+                      <span className="subcontrol-label">KEEP IN VIEW:</span>
+                      <div className="btn-group-row" role="radiogroup" aria-label="Crop focus">
+                        {CROP_FOCUS.map((f) => (
+                          <button key={f.id} type="button" role="radio" aria-checked={cropFocus === f.id} className={`pill-btn micro ${cropFocus === f.id ? 'active' : ''}`} onClick={() => setCropFocus(f.id)}>
+                            {f.label.toUpperCase()}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <button type="button" className="pill-btn small gif-caption-locked" onClick={() => openPanel('overview', 'gif-looks')}>
+                    Add a look or crop to every frame
+                  </button>
+                )}
+              </div>
+
               {/* Loop & Ping Pong */}
               <div className="param-field">
                 <div className="checkbox-options-row">
@@ -1656,6 +2044,43 @@ const AnimatedGifMaker = ({ convertOnPage = true }) => {
                   )}
                 </div>
 
+                {/* Fit a size limit (Pro) */}
+                <div className="gif-compress-box gif-fit-box">
+                  <div className="compress-box-header">
+                    <span className="compress-box-title">FIT A SIZE LIMIT {!isPro && <ProBadge className="tiny" />}</span>
+                    <span className="compress-box-sub">
+                      Pick a limit and GIF Maker shrinks colours, then size, then frames, until the GIF fits.
+                    </span>
+                  </div>
+                  <div className="compress-presets-actions" role="radiogroup" aria-label="Size limit">
+                    {GIF_SIZE_TARGETS.map((t) => (
+                      <button
+                        key={t.id}
+                        type="button"
+                        role="radio"
+                        aria-checked={fitTargetId === t.id}
+                        className={`compress-action-pill ${fitTargetId === t.id ? 'active' : ''}`}
+                        onClick={() => setFitTargetId(t.id)}
+                      >
+                        {t.id === 'custom' ? 'CUSTOM' : `${t.label.toUpperCase()} · ${formatKb(t.bytes)}`}
+                      </button>
+                    ))}
+                  </div>
+                  {fitTargetId === 'custom' && (
+                    <label className="gif-fit-custom">
+                      <span>MAX</span>
+                      <input type="number" min="5" max="102400" value={fitCustomKb} onChange={(e) => setFitCustomKb(e.target.value)} aria-label="Maximum GIF size in KB" />
+                      <span>KB</span>
+                    </label>
+                  )}
+                  <button type="button" className="action-secondary-btn gif-video-cta gif-fit-btn" onClick={handleFitSize} disabled={Boolean(fitStatus)}>
+                    {fitStatus
+                      ? `Trying ${fitStatus.colors} colours at ${fitStatus.width}×${fitStatus.height}, ${fitStatus.frames} frames…`
+                      : <>Fit to {formatKb(fitBytes)} {!isPro && <ProBadge className="tiny" />}</>}
+                  </button>
+                  {fitNotice && <div className={`opt-notice-badge gif-fit-notice ${fitNotice.tone}`} role="status">{fitNotice.text}</div>}
+                </div>
+
                 {/* Animated Attention-Grabbing Ready Box & Hero Download CTA */}
                 <div className="download-ready-box">
                   <div className="ready-indicator-bar">
@@ -1697,6 +2122,20 @@ const AnimatedGifMaker = ({ convertOnPage = true }) => {
                         ? `Recording video… ${videoProgress}%`
                         : <>Save as {videoType ? videoType.ext.toUpperCase() : 'video'} {!isPro && <ProBadge className="tiny" />}</>}
                     </button>
+                    {['webp', 'apng'].map((fmt) => (
+                      <button
+                        key={fmt}
+                        type="button"
+                        className="action-secondary-btn gif-video-cta"
+                        onClick={() => handleAltExport(fmt)}
+                        disabled={Boolean(altExport)}
+                        title={fmt === 'webp' ? 'Animated WebP: full colour, usually much smaller than GIF' : 'Animated PNG: full colour and transparency'}
+                      >
+                        {altExport?.format === fmt
+                          ? `Encoding ${altExport.done + 1} of ${altExport.total}…`
+                          : <>Save as {fmt === 'webp' ? 'WebP' : 'APNG'} {!isPro && <ProBadge className="tiny" />}</>}
+                      </button>
+                    ))}
                     {convertOnPage && (
                     <button
                       type="button"
@@ -1719,6 +2158,7 @@ const AnimatedGifMaker = ({ convertOnPage = true }) => {
                     </button>
                   </div>
                   {videoNotice && <p className="gif-video-notice" role="status">{videoNotice}</p>}
+                  {altNotice && <p className="gif-video-notice" role="status">{altNotice}</p>}
                   <TipLine tool="gif-maker" className="gif-tip-line" />
                 </div>
 
@@ -3053,6 +3493,72 @@ const AnimatedGifMaker = ({ convertOnPage = true }) => {
           min-height: 40px;
         }
         .gif-caption-locked:hover { border-color: var(--primary-orange); color: var(--primary-orange); }
+
+        /* Pro: video to GIF, look & crop, size limit */
+        .gif-import-notice {
+          margin: 0 0 0.75rem;
+          font-family: var(--font-body);
+          font-size: 0.9rem;
+          font-weight: 600;
+          color: #34d399;
+        }
+        .gif-video-clip {
+          display: grid;
+          grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+          gap: 1.1rem;
+          align-items: start;
+          margin: 0 0 1rem;
+          padding: 1rem;
+          border: 2px solid var(--primary-orange);
+          background: var(--bg-primary);
+          box-shadow: 5px 5px 0 #000;
+        }
+        .gif-clip-video { width: 100%; max-height: 360px; background: #000; display: block; }
+        .gif-clip-controls { display: flex; flex-direction: column; gap: 0.7rem; min-width: 0; }
+        .gif-clip-range {
+          display: grid;
+          grid-template-columns: 5.5rem minmax(0, 1fr) 4.5rem;
+          align-items: center;
+          gap: 0.6rem;
+          font-family: var(--font-body);
+          font-size: 0.78rem;
+          font-weight: 700;
+          letter-spacing: 0.04em;
+          color: var(--text-secondary);
+        }
+        .gif-clip-range b { text-align: right; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+        .gif-clip-count { margin: 0; font-family: var(--font-body); font-size: 0.85rem; color: var(--text-secondary); }
+        .gif-clip-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; }
+        .gif-clip-add { width: auto; padding-inline: 1.4rem; }
+        .gif-tint-row { display: flex; align-items: center; gap: 0.6rem; }
+        .gif-tint-row input[type="color"] { width: 44px; height: 32px; padding: 0; border: 2px solid var(--border-color); background: none; cursor: pointer; }
+        .gif-tint-row b { font-family: var(--font-body); font-size: 0.8rem; }
+        .gif-fit-box { margin-top: 0.9rem; }
+        .gif-fit-custom {
+          display: inline-flex;
+          align-items: center;
+          gap: 0.5rem;
+          margin-top: 0.6rem;
+          font-family: var(--font-body);
+          font-size: 0.8rem;
+          font-weight: 700;
+        }
+        .gif-fit-custom input {
+          width: 7ch;
+          box-sizing: content-box;
+          padding: 0.35rem 0.5rem;
+          background: var(--bg-primary);
+          border: 2px solid var(--border-color);
+          color: var(--text-primary);
+          font: 600 0.9rem var(--font-body);
+        }
+        .action-secondary-btn.gif-fit-btn { display: inline-flex; align-items: center; gap: 0.45rem; width: auto; margin-top: 0.75rem; padding-inline: 1.2rem; }
+        .gif-fit-notice { display: block; margin-top: 0.65rem; font-family: var(--font-body); line-height: 1.45; }
+        .gif-fit-notice.warn { color: #fbbf24; background: rgba(120, 53, 15, 0.35); border-color: rgba(251, 191, 36, 0.45); }
+        @media (max-width: 760px) {
+          .gif-video-clip { grid-template-columns: 1fr; }
+          .gif-clip-range { grid-template-columns: 4.2rem minmax(0, 1fr) 4rem; }
+        }
 
         .action-secondary-btn {
           font-family: var(--font-body);

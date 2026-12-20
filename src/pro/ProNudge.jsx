@@ -6,7 +6,7 @@ import { NUDGE_AFTER, recordExport } from './exportNudge';
 const NUDGES = {
   'gif-maker': {
     title: `${NUDGE_AFTER} GIFs made`,
-    text: 'Pro adds video export (MP4 or WebM) and captions to GIF Maker. GIFs stay free.',
+    text: 'Pro adds video to GIF, captions, looks and crop, a size limit for Slack and Discord, and WebP, APNG and video export. GIFs stay free.',
     feature: 'gif-video'
   },
   'profile-pic': {

@@ -54,6 +54,27 @@ const LOOK_FNS = {
 
 const lookCache = new Map();
 
+/** Applies a look to ImageData in place (transparent pixels are left alone). Used by Profile Pic and GIF Maker. */
+export const applyLookToImageData = (data, { look, strength = 100, tint = '#FF6A00' }) => {
+  const fn = LOOK_FNS[look];
+  if (!fn || !data) return data;
+  const tintRgb = parseHex(tint);
+  const fnCtx = { shadow: mix([14, 14, 22], tintRgb, 0.22), highlight: mix(tintRgb, [255, 255, 255], 0.38) };
+  const s = Math.max(0, Math.min(100, strength)) / 100;
+  const d = data.data;
+  for (let i = 0; i < d.length; i += 4) {
+    if (d[i + 3] === 0) continue;
+    const r = d[i];
+    const g = d[i + 1];
+    const b = d[i + 2];
+    const out = fn(r, g, b, fnCtx);
+    d[i] = r + (out[0] - r) * s;
+    d[i + 1] = g + (out[1] - g) * s;
+    d[i + 2] = b + (out[2] - b) * s;
+  }
+  return data;
+};
+
 /**
  * The image with a look applied, as a canvas (alpha kept, so cut-outs stay cut out).
  * `key` names the source (its src); results are cached per source, look, strength and tint.
@@ -80,20 +101,7 @@ export const applyPhotoLook = (image, key, { look, strength = 100, tint = '#FF6A
   } catch {
     return image; // tainted canvas: leave the photo as it is
   }
-  const tintRgb = parseHex(tint);
-  const fnCtx = { shadow: mix([14, 14, 22], tintRgb, 0.22), highlight: mix(tintRgb, [255, 255, 255], 0.38) };
-  const s = Math.max(0, Math.min(100, strength)) / 100;
-  const d = data.data;
-  for (let i = 0; i < d.length; i += 4) {
-    if (d[i + 3] === 0) continue;
-    const r = d[i];
-    const g = d[i + 1];
-    const b = d[i + 2];
-    const out = fn(r, g, b, fnCtx);
-    d[i] = r + (out[0] - r) * s;
-    d[i + 1] = g + (out[1] - g) * s;
-    d[i + 2] = b + (out[2] - b) * s;
-  }
+  applyLookToImageData(data, { look, strength, tint });
   ctx.putImageData(data, 0, 0);
 
   if (lookCache.size >= 24) lookCache.delete(lookCache.keys().next().value);

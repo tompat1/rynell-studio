@@ -43,6 +43,10 @@ What's left after trim-3. Everything here needs your accounts or your decisions.
   **GIF Maker**
   - Video export (MP4 or WebM), for places that take video but not GIFs
   - Captions over every frame, at the top or bottom, in five bold fonts
+  - Video to GIF: an MP4, WebM or MOV clip becomes frames, with start, end, frame rate and width
+  - Fit a size limit: Slack emoji, Discord emoji, Discord upload or your own, by shrinking colours, size and frames
+  - Animated WebP and APNG: full colour and transparency, usually much smaller than GIF
+  - A look and crop on every frame: B&W, duotone, warm, cool or punchy, plus zoom
 
   **Convert**
   - Batch image conversion: many images at once, same settings, one ZIP
