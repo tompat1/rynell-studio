@@ -4,14 +4,16 @@ import { useAuth } from '../contexts/AuthContext';
 import { usePro } from '../pro/ProContext';
 import { ENABLE_COMMERCE, ENABLE_AI_STUDIO } from '../config/features';
 import aboutImg from '../assets/studio_portrait.jpg';
+import { NavToolThumb } from './NavThumbs';
 
 // Fixed navigation for studio.rynell.org (never mutates after load)
 const FIXED_NAV_ITEMS = [
-  { id: 'profile-pic', name: 'Profile Pic', link: '/#profile-pic', image: aboutImg },
+  // drawn: the item has its own picture in NavThumbs.jsx; the others show `image`.
+  { id: 'profile-pic', name: 'Profile Pic', link: '/#profile-pic', image: aboutImg, drawn: true },
   ...(ENABLE_AI_STUDIO ? [{ id: 'ai-studio', name: 'AI Studio', link: '/#ai-studio', image: boltSvg }] : []),
-  { id: 'convert', name: 'Convert', link: '/#convert', image: boltSvg },
-  { id: 'vector', name: 'Vector', link: '/#vector', image: boltSvg },
-  { id: 'gif', name: 'GIF Maker', link: '/#gif', image: boltSvg },
+  { id: 'convert', name: 'Convert', link: '/#convert', image: boltSvg, drawn: true },
+  { id: 'vector', name: 'Vector', link: '/#vector', image: boltSvg, drawn: true },
+  { id: 'gif', name: 'GIF Maker', link: '/#gif', image: boltSvg, drawn: true },
   { id: 'made-by', name: 'About', link: '/#made-by', image: aboutImg }
 ];
 
@@ -156,6 +158,10 @@ const Navbar = ({ cartCount, onCartClick, onSearchClick, onAccountClick, onConta
             <img src={boltSvg} alt="" className="nav-bolt-icon" />
             <div className="navbar-logo">RYNELL STUDIO</div>
           </div>
+          <div className="mobile-menu-header-actions">
+            {isPro
+              ? <button type="button" onClick={() => { setIsMobileMenuOpen(false); openPanel(); }} className="mobile-cta-button" aria-haspopup="dialog">{proLabel}</button>
+              : <a href="/pro" onClick={() => setIsMobileMenuOpen(false)} className="mobile-cta-button">{proLabel}</a>}
           <button 
             className="mobile-menu-close" 
             aria-label="Close menu"
@@ -166,6 +172,7 @@ const Navbar = ({ cartCount, onCartClick, onSearchClick, onAccountClick, onConta
               <line x1="6" y1="6" x2="18" y2="18"></line>
             </svg>
           </button>
+          </div>
         </div>
         
         <div className="mobile-menu-links">
@@ -178,17 +185,14 @@ const Navbar = ({ cartCount, onCartClick, onSearchClick, onAccountClick, onConta
                 // hashchange mounts the home tools so the target lands in the right place.
                 onClick={() => setIsMobileMenuOpen(false)}
               >
-                <div className="mobile-nav-image-placeholder">
-                  <img src={item.image} alt="" />
+                <div className={`mobile-nav-image-placeholder ${item.drawn ? 'is-drawn' : ''}`}>
+                  {item.drawn ? <NavToolThumb id={item.id} /> : <img src={item.image} alt="" />}
                 </div>
                 <span className="mobile-nav-link-text">{item.name}</span>
               </a>
             </div>
           ))}
 
-          {isPro
-            ? <button type="button" onClick={() => { setIsMobileMenuOpen(false); openPanel(); }} className="mobile-cta-button" aria-haspopup="dialog" style={{ border: 'none', cursor: 'pointer' }}>{proLabel}</button>
-            : <a href="/pro" onClick={() => setIsMobileMenuOpen(false)} className="mobile-cta-button">{proLabel}</a>}
         </div>
 
         {/* Minified Mobile Footer */}
@@ -201,7 +205,7 @@ const Navbar = ({ cartCount, onCartClick, onSearchClick, onAccountClick, onConta
                 setIsMobileMenuOpen(false);
                 onContactClick();
               }}
-              style={{ background: 'none', border: 'none', color: 'inherit', font: 'inherit', cursor: 'pointer', padding: 0 }}
+              style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
             >
               CONTACT
             </button>
@@ -525,6 +529,7 @@ const Navbar = ({ cartCount, onCartClick, onSearchClick, onAccountClick, onConta
           left: 0;
           width: 100vw;
           height: 100vh;
+          height: 100dvh; /* the visible height on phones, with the browser bars */
           background-color: #051024;
           z-index: 2000;
           display: flex;
@@ -541,9 +546,16 @@ const Navbar = ({ cartCount, onCartClick, onSearchClick, onAccountClick, onConta
           display: flex;
           justify-content: space-between;
           align-items: center;
-          padding: 1.5rem 5%;
+          gap: 1rem;
+          padding: 0.75rem 5%;
           border-bottom: 1px solid rgba(255, 255, 255, 0.1);
           flex-shrink: 0;
+        }
+
+        .mobile-menu-header-actions {
+          display: flex;
+          align-items: center;
+          gap: 1.25rem;
         }
 
         .mobile-menu-close {
@@ -559,11 +571,16 @@ const Navbar = ({ cartCount, onCartClick, onSearchClick, onAccountClick, onConta
           display: flex;
           flex-direction: column;
           align-items: center;
-          justify-content: center;
+          /* Centred only while everything fits: auto margins (not justify-content: center), so on a
+             short screen the list starts at the top and scrolls instead of cutting off Profile Pic. */
+          justify-content: flex-start;
           gap: 1.5rem;
           padding: 2rem 5%;
           overflow-y: auto;
+          min-height: 0;
         }
+        .mobile-menu-links > :first-child { margin-top: auto; }
+        .mobile-menu-links > :last-child { margin-bottom: auto; }
 
         .mobile-nav-link-wrapper {
           display: flex;
@@ -586,6 +603,9 @@ const Navbar = ({ cartCount, onCartClick, onSearchClick, onAccountClick, onConta
           transform: skewX(-5deg);
         }
 
+        .mobile-nav-image-placeholder svg { display: block; width: 100%; height: 100%; }
+        .mobile-nav-image-placeholder.is-drawn { border-color: #000; box-shadow: 3px 3px 0 #000; }
+        .mobile-nav-link-wrapper:hover .mobile-nav-image-placeholder.is-drawn { box-shadow: 3px 3px 0 var(--primary-orange); }
         .mobile-nav-image-placeholder img {
           width: 100%;
           height: 100%;
@@ -656,65 +676,113 @@ const Navbar = ({ cartCount, onCartClick, onSearchClick, onAccountClick, onConta
           text-align: center;
         }
 
+        /* Sits in the menu header, next to the close button */
         .mobile-cta-button {
-          margin-top: 1rem;
           background-color: #0078FF;
           color: #FFF;
           font-family: var(--font-body);
-          font-size: 1.2rem;
+          font-size: 0.95rem;
           font-weight: 700;
-          letter-spacing: 2px;
-          padding: 1rem 3rem;
+          letter-spacing: 1.5px;
+          line-height: 1.2;
+          padding: 0.6rem 1.2rem;
           border: none;
           cursor: pointer;
           transform: skewX(-10deg);
-          box-shadow: 4px 4px 0 #000;
-          width: 100%;
-          max-width: 400px;
+          box-shadow: 3px 3px 0 #000;
           text-decoration: none;
+          white-space: nowrap;
           display: inline-block;
           text-align: center;
         }
-        }
 
         /* Minified Mobile Footer */
+        /* Pop-art strip: brand orange with black halftone dots that fade out to the left. */
         .mobile-menu-footer {
-          padding: 1.5rem 5%;
-          border-top: 1px solid rgba(255, 255, 255, 0.1);
+          position: relative;
+          isolation: isolate;
+          padding: 0.85rem 5%;
+          border-top: 3px solid #000;
           display: flex;
           flex-direction: column;
           align-items: center;
-          gap: 1rem;
-          background: rgba(0,0,0,0.2);
+          gap: 0.6rem;
+          background: var(--primary-orange);
           flex-shrink: 0;
+          overflow: hidden;
+        }
+        .mobile-menu-footer::before {
+          content: '';
+          position: absolute;
+          inset: 0;
+          z-index: -1;
+          background-image:
+            radial-gradient(circle, rgba(0, 0, 0, 0.3) 32%, transparent 34%),
+            radial-gradient(circle, rgba(0, 0, 0, 0.3) 32%, transparent 34%);
+          background-size: 9px 9px, 9px 9px;
+          background-position: 0 0, 4.5px 4.5px;
+          -webkit-mask-image: linear-gradient(105deg, transparent 8%, #000 70%);
+          mask-image: linear-gradient(105deg, transparent 8%, #000 70%);
         }
 
         .mobile-footer-social {
           display: flex;
-          gap: 2rem;
+          flex-wrap: wrap;
+          justify-content: center;
+          align-items: center;
+          align-self: stretch;
+          gap: 0.5rem 2rem;
+          padding: 0 0.5rem; /* room for the slanted letters */
         }
 
-        .mobile-footer-social a {
+        /* Comic lettering: white fill, black outline painted under it, hard drop shadow */
+        .mobile-footer-social a,
+        .mobile-footer-social button {
           color: #FFF;
           font-family: var(--font-heading);
-          font-size: 1.2rem;
+          font-size: 1.4rem;
+          font-weight: 400;
+          line-height: 1.25;
+          letter-spacing: 1.5px;
           text-decoration: none;
+          -webkit-text-stroke: 5px #000;
+          paint-order: stroke fill;
+          text-shadow: 3px 3px 0 #000;
           transform: skewX(-10deg);
-          transition: color 0.3s ease;
-          letter-spacing: 1px;
+          transition: color 0.2s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), text-shadow 0.2s ease;
         }
 
-        .mobile-footer-social a:hover {
-          color: var(--primary-orange);
+        .mobile-footer-social a:hover,
+        .mobile-footer-social button:hover,
+        .mobile-footer-social a:focus-visible,
+        .mobile-footer-social button:focus-visible {
+          color: var(--yellow);
+          transform: skewX(-10deg) translate(-1px, -2px);
+          text-shadow: 4px 5px 0 #000;
         }
 
+        .mobile-footer-social a:focus-visible,
+        .mobile-footer-social button:focus-visible {
+          outline: 3px solid #000;
+          outline-offset: 4px;
+        }
+
+        /* Caption box, like a comic panel's narration strip */
         .mobile-footer-copy {
           font-family: var(--font-body);
-          font-size: 0.875rem;
-          color: rgba(255,255,255,0.7); /* 40% was 3.8:1 on the menu's navy; 70% is about 8:1 */
-          margin: 0;
-          letter-spacing: .04em;
+          font-size: 0.72rem;
+          font-weight: 700;
+          letter-spacing: .06em;
+          line-height: 1.4;
           text-align: center;
+          text-wrap: balance;
+          color: #FFF; /* white on black: 21:1 */
+          background: #000;
+          padding: .35rem .75rem;
+          margin: 0;
+          max-width: 100%;
+          transform: rotate(-1.5deg);
+          box-shadow: 3px 3px 0 #FFF;
         }
 
         /* Responsive Breakpoints */
