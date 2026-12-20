@@ -45,16 +45,18 @@
   font: 400 1.12rem/1.6 var(--font-body);
   color: var(--text-secondary);
 }
-.page-main h2 {
+/* Page prose rules stop at the embedded tool (.tool-page-tool), which styles itself the same as on
+   the home page. Without this, e.g. the orange link colour hid GIF Maker's "Download GIF" label. */
+.page-main h2:where(:not(.tool-page-tool *)) {
   margin: 2.4rem 0 0.8rem;
   font: 400 2rem/1.05 var(--font-heading);
   letter-spacing: 1px;
 }
-.page-main h3 { margin: 1.4rem 0 0.4rem; font: 700 1.05rem/1.35 var(--font-body); }
-.page-main p, .page-main li { font: 400 1rem/1.65 var(--font-body); }
-.page-main a:not(.pro-btn) { color: var(--primary-orange); }
-.page-main ul, .page-main ol { padding-left: 1.3rem; }
-.page-main li + li { margin-top: 0.35rem; }
+.page-main h3:where(:not(.tool-page-tool *)) { margin: 1.4rem 0 0.4rem; font: 700 1.05rem/1.35 var(--font-body); }
+.page-main p:where(:not(.tool-page-tool *)), .page-main li:where(:not(.tool-page-tool *)) { font: 400 1rem/1.65 var(--font-body); }
+.page-main a:not(.pro-btn):where(:not(.tool-page-tool *)) { color: var(--primary-orange); }
+.page-main ul:where(:not(.tool-page-tool *)), .page-main ol:where(:not(.tool-page-tool *)) { padding-left: 1.3rem; }
+.page-main li + li:where(:not(.tool-page-tool *)) { margin-top: 0.35rem; }
 .page-updated, .page-small { color: var(--text-secondary); font-size: 0.88rem !important; }
 .legal-section { border-top: 2px solid var(--border-color); margin-top: 2rem; }
 .legal-section h2 { margin-top: 1.4rem; }

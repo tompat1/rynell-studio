@@ -16,9 +16,9 @@ export const CONTENT_PAGES = [
     path: '/pro',
     kind: 'page',
     page: 'pro',
-    title: 'Rynell Studio Pro · Extra Profile Pic features',
+    title: 'Rynell Studio Pro · Extra Profile Pic and GIF Maker features',
     description:
-      'A one-time unlock for Profile Pic: premium frames and fonts, animated GIF and video export, batch export and saved presets. No subscription, no account.',
+      'A one-time unlock: premium frames and fonts, animated avatars, batch export and saved presets in Profile Pic, plus video export and captions in GIF Maker. No subscription, no account.',
     h1: 'Rynell Studio Pro',
     crumb: 'Pro',
     priority: 0.6

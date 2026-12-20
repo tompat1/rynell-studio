@@ -102,6 +102,18 @@ const escapeCsvValue = (value, separator) => {
   return stringValue;
 };
 
+
+const HEIC_UNSUPPORTED = 'This browser can’t open HEIC (iPhone) photos. Open this page in Safari, which can, or save the photo as JPG from Photos first.';
+const isHeicFile = (file) => /image\/hei[cf]/i.test(file.type || '') || /\.(heic|heif)$/i.test(file.name || '');
+const browserCanDecode = (file) => new Promise((resolve) => {
+  const url = URL.createObjectURL(file);
+  const img = new Image();
+  const done = (ok) => { URL.revokeObjectURL(url); resolve(ok); };
+  img.onload = () => done(img.naturalWidth > 0);
+  img.onerror = () => done(false);
+  img.src = url;
+});
+
 const ConvertAnything = ({ preset = null }) => {
   // Start-up mode: a request made before this chunk loaded (old anchors), else the page's preset.
   const [startup] = useState(() => peekPendingConvertMode() || preset || {});
@@ -591,7 +603,7 @@ const ConvertAnything = ({ preset = null }) => {
           jsons.push(f);
         } else if (
           f.type.startsWith('image/') ||
-          /\.(png|jpe?g|webp|avif|gif|svg|svgz|bmp|ico|jxl)$/i.test(lower)
+          /\.(png|jpe?g|webp|avif|gif|svg|svgz|bmp|ico|jxl|heic|heif)$/i.test(lower)
         ) {
           images.push(f);
         }
@@ -605,6 +617,11 @@ const ConvertAnything = ({ preset = null }) => {
         setActiveMode('data');
         setGlobalNotice(`Loaded ${jsons[0].name} into Data mode.`);
       } else if (images.length) {
+        // HEIC (iPhone photos) works where the browser decodes it (Safari); elsewhere say so plainly.
+        if (isHeicFile(images[0]) && !(await browserCanDecode(images[0]))) {
+          setErrorNotice(HEIC_UNSUPPORTED);
+          return;
+        }
         loadImageFile(images[0]);
       } else {
         setErrorNotice('Unsupported file type. Drop an image, SVG, PDF, or JSON file.');
@@ -745,7 +762,7 @@ const ConvertAnything = ({ preset = null }) => {
                 ref={fileInputRef}
                 type="file"
                 multiple
-                accept="image/*,.svg,.svgz,.ico,.jxl,application/pdf,.pdf,application/json,.json"
+                accept="image/*,.svg,.svgz,.ico,.jxl,.heic,.heif,application/pdf,.pdf,application/json,.json"
                 style={{ display: 'none' }}
                 onChange={(e) => {
                   handleIncomingFiles(e.target.files);

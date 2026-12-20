@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { usePro } from './ProContext';
 import ProKeyForm from './ProKeyForm';
-import { PRO_FEATURES, PRO_FREE_PROMISE } from './proFeatures';
+import { PRO_FEATURES, PRO_FEATURE_GROUPS, PRO_FREE_PROMISE } from './proFeatures';
 import { PRO_CHECKOUT_URL, proPriceLabel } from '../config/site';
 import { track } from '../utils/analytics';
 import './pro.css';
@@ -25,6 +25,24 @@ export const GetProButton = ({ source = 'panel', className = '' }) => {
       Get Pro · {proPriceLabel()}
     </a>
   );
+};
+
+/** Pro features under a small heading per tool. */
+export const ProFeatureGroups = ({ headingLevel = 3 }) => {
+  const Heading = `h${headingLevel}`;
+  return PRO_FEATURE_GROUPS.map((group) => (
+    <div key={group.tool} className="pro-feature-group">
+      <Heading className="pro-feature-group-title">{group.tool}</Heading>
+      <ul className="pro-feature-list">
+        {group.features.map((f) => (
+          <li key={f.id}>
+            <strong>{f.title}</strong>
+            <span>{f.text}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  ));
 };
 
 /** The only place Pro is offered: opened from a PRO badge, /pro, "Let's go Pro" in the navbar, or "Restore Pro" in the footer. */
@@ -73,14 +91,7 @@ const ProDialog = () => {
               <p className="pro-status">
                 <i className="ph ph-check-circle" aria-hidden="true" /> {justActivated ? 'Pro is unlocked. Thank you!' : 'Pro is active on this device.'}
               </p>
-              <ul className="pro-feature-list">
-                {PRO_FEATURES.map((f) => (
-                  <li key={f.id}>
-                    <strong>{f.title}</strong>
-                    <span>{f.text}</span>
-                  </li>
-                ))}
-              </ul>
+              <ProFeatureGroups />
               <div className="pro-remove">
                 <button
                   type="button"
@@ -103,16 +114,9 @@ const ProDialog = () => {
                 </p>
               )}
               <p className="pro-lead">
-                A one-time payment of <strong>{proPriceLabel()}</strong> unlocks these extras in Profile Pic. No subscription, no account.
+                A one-time payment of <strong>{proPriceLabel()}</strong> unlocks these extras in Profile Pic and GIF Maker. No subscription, no account.
               </p>
-              <ul className="pro-feature-list">
-                {PRO_FEATURES.map((f) => (
-                  <li key={f.id}>
-                    <strong>{f.title}</strong>
-                    <span>{f.text}</span>
-                  </li>
-                ))}
-              </ul>
+              <ProFeatureGroups />
               <p className="pro-free-note">{PRO_FREE_PROMISE}</p>
               <div className="pro-actions">
                 <GetProButton source={panel.feature ? `feature:${panel.feature}` : 'panel'} />

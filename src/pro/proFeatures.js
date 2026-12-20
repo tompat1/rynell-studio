@@ -1,12 +1,22 @@
-// What Rynell Studio Pro unlocks (Profile Pic only, for now). Shared by the Pro panel and /pro.
-// `status: 'soon'` marks a feature whose gating and UI exist but whose output isn't built yet.
+// What Rynell Studio Pro unlocks, per tool. Shared by the Pro panel, /pro, the Pro note and JSON-LD.
+// Only new features go here: nothing that is free today moves behind Pro (PRO_FREE_PROMISE).
 export const PRO_FEATURES = [
-  { id: 'frames', title: 'Premium frame styles', text: 'Halftone burst, comic panel, neon outline and split two-tone frames in the studio style.' },
-  { id: 'fonts', title: 'Premium badge fonts', text: 'Four display fonts for your badge text: Bangers, Anton, Bungee and Archivo Black.' },
-  { id: 'animated', title: 'Animated frame export', text: 'A subtly pulsing or rotating frame as a GIF or a video (MP4 or WebM, whichever your browser records), for places that show animated avatars.' },
-  { id: 'batch', title: 'Batch export', text: 'All 10 platform sizes for every uploaded photo (up to 6) in one ZIP.' },
-  { id: 'presets', title: 'Saved presets', text: 'Save frame, colours, badge text and font as named presets on this device.' }
+  { id: 'frames', tool: 'Profile Pic', title: 'Premium frame styles', text: 'Halftone burst, comic panel, neon outline and split two-tone frames in the studio style.' },
+  { id: 'fonts', tool: 'Profile Pic', title: 'Premium badge fonts', text: 'Four display fonts for your badge text: Bangers, Anton, Bungee and Archivo Black.' },
+  { id: 'animated', tool: 'Profile Pic', title: 'Animated frame export', text: 'A subtly pulsing or rotating frame as a GIF or a video (MP4 or WebM, whichever your browser records), for places that show animated avatars.' },
+  { id: 'batch', tool: 'Profile Pic', title: 'Batch export', text: 'All 10 platform sizes for every uploaded photo (up to 6) in one ZIP.' },
+  { id: 'presets', tool: 'Profile Pic', title: 'Saved presets', text: 'Save frame, colours, badge text and font as named presets on this device.' },
+  { id: 'gif-video', tool: 'GIF Maker', title: 'Video export', text: 'Save your animation as an MP4 or WebM video (whichever your browser records), for places that take video but not GIFs.' },
+  { id: 'gif-captions', tool: 'GIF Maker', title: 'Captions', text: 'Put a line of text over every frame, at the top or bottom, in one of five bold fonts.' }
 ];
+
+/** PRO_FEATURES grouped by tool, in order: [{ tool, features }]. */
+export const PRO_FEATURE_GROUPS = PRO_FEATURES.reduce((groups, f) => {
+  const group = groups.find((g) => g.tool === f.tool);
+  if (group) group.features.push(f);
+  else groups.push({ tool: f.tool, features: [f] });
+  return groups;
+}, []);
 
 export const PRO_FREE_PROMISE = 'Everything that is free today stays free, at the same quality, with no watermark.';
 
@@ -26,7 +36,7 @@ export const PRO_FAQ = [
   },
   {
     q: 'Will anything that is free today become Pro?',
-    a: 'No. Every tool that is free today stays free, at the same quality, with no watermark. Pro only adds extras to Profile Pic.'
+    a: 'No. Every tool that is free today stays free, at the same quality, with no watermark. Pro only adds new extras, in Profile Pic and GIF Maker.'
   },
   {
     q: 'Do my photos leave my device with Pro?',

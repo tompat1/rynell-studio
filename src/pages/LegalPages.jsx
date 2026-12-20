@@ -28,7 +28,7 @@ export const TermsPage = ({ route }) => (
       <h2>Rynell Studio Pro</h2>
       <ul>
         <li>
-          Pro is a one-time purchase that unlocks extra features in Profile Pic. It is sold by Polar (polar.sh), our
+          Pro is a one-time purchase that unlocks extra features in Profile Pic and GIF Maker. It is sold by Polar (polar.sh), our
           merchant of record, which handles payment, tax and invoices. Polar’s own terms also apply to the purchase.
         </li>
         <li>After paying you get a license key by email. The key unlocks Pro in a limited number of browsers at a time.</li>
@@ -127,6 +127,10 @@ export const PrivacyPage = ({ route }) => (
       <ul>
         <li>your Pro license key and device ID, if you unlocked Pro;</li>
         <li>your saved Profile Pic presets, if you made any;</li>
+        <li>
+          how many files you have exported with each tool, so we can show a one-time note about Pro after the fifth. It
+          never limits anything and is never sent to us;
+        </li>
         <li>whether the voice feature is muted;</li>
         <li>a cached copy of the site’s own text content.</li>
       </ul>

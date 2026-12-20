@@ -1,9 +1,9 @@
 import PageShell from './PageShell';
 import Faq from './Faq';
 import ProKeyForm from '../pro/ProKeyForm';
-import { GetProButton } from '../pro/ProDialog';
+import { GetProButton, ProFeatureGroups } from '../pro/ProDialog';
 import { usePro } from '../pro/ProContext';
-import { PRO_FAQ, PRO_FEATURES, PRO_FREE_PROMISE } from '../pro/proFeatures';
+import { PRO_FAQ, PRO_FREE_PROMISE } from '../pro/proFeatures';
 import { proPriceLabel } from '../config/site';
 
 const ProPage = ({ route }) => {
@@ -11,18 +11,11 @@ const ProPage = ({ route }) => {
   return (
     <PageShell
       route={route}
-      lead="A one-time unlock for extra Profile Pic features. No subscription, no account, and your photos still never leave your device."
+      lead="A one-time unlock for extra features in Profile Pic and GIF Maker. No subscription, no account, and your files still never leave your device."
     >
       <section className="pro-page-offer" aria-labelledby="pro-includes">
-        <h2 id="pro-includes">What Pro adds to Profile Pic</h2>
-        <ul className="pro-feature-list">
-          {PRO_FEATURES.map((f) => (
-            <li key={f.id}>
-              <strong>{f.title}</strong>
-              <span>{f.text}</span>
-            </li>
-          ))}
-        </ul>
+        <h2 id="pro-includes">What Pro adds</h2>
+        <ProFeatureGroups headingLevel={3} />
         <p className="pro-page-price">
           <span>One-time price</span>
           <strong>{proPriceLabel()}</strong>

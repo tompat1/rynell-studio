@@ -18,6 +18,7 @@ import DetailView from './components/DetailView'
 import CheckoutDrawer from './components/CheckoutDrawer'
 import ContactDrawer from './components/ContactDrawer'
 import ProDialog from './pro/ProDialog'
+import ProNudge from './pro/ProNudge'
 import { findRoute } from './site/routes'
 import ProPage from './pages/ProPage'
 import { TermsPage, PrivacyPage, RefundsPage } from './pages/LegalPages'
@@ -294,6 +295,7 @@ function App({ path = '/' }) {
         <CheckoutDrawer isOpen={isCheckoutOpen} setIsOpen={setIsCheckoutOpen} cart={cart} clearCart={clearCart} />
       )}
       <ProDialog />
+      <ProNudge />
       <DetailView 
         item={activeDetailView} 
         onClose={() => setActiveDetailView(null)} 

@@ -4,6 +4,12 @@ import { extractArchive } from '../utils/archiveExtractor';
 import { BG_COLOR_MAP, DEMO_SEQUENCES, getDefaultFrames } from '../utils/gifSequencePresets';
 import { track, trackToolUsed } from '../utils/analytics';
 import TipLine from './TipLine';
+import { usePro } from '../pro/ProContext';
+import ProBadge from '../pro/ProBadge';
+import { ensureBadgeFont } from '../pro/premiumFrames';
+import { CAPTION_FONTS, CAPTION_MAX_LENGTH, CAPTION_POSITIONS, CAPTION_STYLES, drawCaption } from '../pro/captions';
+import { pickVideoType, recordFrameSequence } from '../pro/animatedExport';
+import { triggerBlobDownload } from '../utils/downloadHelper';
 
 const MAX_FILE_SIZE_BYTES = 200 * 1024 * 1024; // 200MB
 
@@ -80,6 +86,30 @@ const AnimatedGifMaker = ({ convertOnPage = true }) => {
   const [optimizationNotice, setOptimizationNotice] = useState(null);
   const [sentNotice, setSentNotice] = useState(false);
   const rawFramesRef = useRef([]);
+
+  // ---- Pro: captions and video export ----
+  const { isPro, openPanel } = usePro();
+  const [captionText, setCaptionText] = useState('');
+  const [captionPosition, setCaptionPosition] = useState('bottom');
+  const [captionFont, setCaptionFont] = useState('anton');
+  const [captionStyle, setCaptionStyle] = useState('light');
+  const [captionFontTick, setCaptionFontTick] = useState(0); // bumps when a caption font finishes loading
+  const [videoProgress, setVideoProgress] = useState(null); // null | 0–100 while recording
+  const [videoNotice, setVideoNotice] = useState(null);
+  const videoType = useMemo(() => pickVideoType(), []);
+  // Captions only apply with Pro; free users see the control, which opens the Pro panel.
+  const activeCaption = useMemo(
+    () => (isPro && captionText.trim()
+      ? { text: captionText.trim(), position: captionPosition, fontId: captionFont, styleId: captionStyle }
+      : null),
+    [isPro, captionText, captionPosition, captionFont, captionStyle]
+  );
+  useEffect(() => {
+    if (!activeCaption) return undefined;
+    let live = true;
+    ensureBadgeFont(activeCaption.fontId).then(() => { if (live) setCaptionFontTick((t) => t + 1); });
+    return () => { live = false; };
+  }, [activeCaption]);
   const [isDragging, setIsDragging] = useState(false);
 
   const activeObjectUrlsRef = useRef([]);
@@ -574,6 +604,7 @@ const AnimatedGifMaker = ({ convertOnPage = true }) => {
           nextFrame.transform || 'none'
         );
       }
+      if (activeCaption) drawCaption(ctx, targetW, targetH, activeCaption);
     };
 
     if (imgA && imgA.complete && (!imgB || imgB.complete)) {
@@ -597,7 +628,9 @@ const AnimatedGifMaker = ({ convertOnPage = true }) => {
     transitionSteps,
     drawImageToCanvas,
     drawTransitionToCanvas,
-    getImage
+    getImage,
+    activeCaption,
+    captionFontTick
   ]);
 
   // Generate Animated GIF with transitions support
@@ -645,6 +678,7 @@ const AnimatedGifMaker = ({ convertOnPage = true }) => {
       const ctx = canvas.getContext('2d', { willReadFrequently: true });
 
       const totalItems = sequenceFrames.length;
+      if (activeCaption) await ensureBadgeFont(activeCaption.fontId);
 
       for (let i = 0; i < totalItems; i++) {
         setGenerationProgress(Math.round(((i + 1) / totalItems) * 85));
@@ -655,6 +689,7 @@ const AnimatedGifMaker = ({ convertOnPage = true }) => {
 
         // 1. Draw main frame
         drawImageToCanvas(ctx, imgA, targetW, targetH, fitMode, bg, f.transform || 'none');
+        if (activeCaption) drawCaption(ctx, targetW, targetH, activeCaption);
         encodedFrames.push({
           imageData: ctx.getImageData(0, 0, targetW, targetH),
           delayMs: f.delayMs || globalDelayMs,
@@ -678,6 +713,7 @@ const AnimatedGifMaker = ({ convertOnPage = true }) => {
               f.transform || 'none',
               nextF.transform || 'none'
             );
+            if (activeCaption) drawCaption(ctx, targetW, targetH, activeCaption);
             encodedFrames.push({
               imageData: ctx.getImageData(0, 0, targetW, targetH),
               delayMs: transitionDelayMs,
@@ -723,6 +759,36 @@ const AnimatedGifMaker = ({ convertOnPage = true }) => {
       setErrorNotice(err.message || 'Failed to encode animated GIF. Please verify image inputs.');
     } finally {
       setIsGenerating(false);
+    }
+  };
+
+  // Pro: the same frames as the GIF (captions included), recorded as MP4 or WebM in real time.
+  const handleExportVideo = async () => {
+    if (!isPro) {
+      openPanel('overview', 'gif-video');
+      return;
+    }
+    const encoded = rawFramesRef.current;
+    if (!encoded?.length || !outputStats || !videoType) return;
+    setVideoNotice(null);
+    setVideoProgress(0);
+    try {
+      const background = canvasBg === 'transparent' ? '#000000' : (BG_COLOR_MAP[canvasBg] || '#000000');
+      const { blob, ext, durationMs } = await recordFrameSequence({
+        frames: encoded,
+        width: outputStats.width,
+        height: outputStats.height,
+        background,
+        onProgress: (p) => setVideoProgress(Math.round(p * 100))
+      });
+      triggerBlobDownload(blob, `RYNELL_STUDIO_ANIMATION_${outputStats.width}x${outputStats.height}.${ext}`);
+      trackToolUsed('gif-maker');
+      track('Export clicked', { tool: 'gif-maker', format: ext });
+      setVideoNotice(`${ext.toUpperCase()} downloaded · ${(durationMs / 1000).toFixed(1)} s · ${(blob.size / 1048576).toFixed(1)} MB${canvasBg === 'transparent' ? ' · transparent areas are black in video' : ''}`);
+    } catch {
+      setVideoNotice('This browser could not record the video. Try Chrome, Edge or Safari, and keep this tab open while it records.');
+    } finally {
+      setVideoProgress(null);
     }
   };
 
@@ -1394,6 +1460,57 @@ const AnimatedGifMaker = ({ convertOnPage = true }) => {
                 )}
               </div>
 
+              {/* Caption (Pro) */}
+              <div className="param-field gif-caption-group">
+                <div className="field-label-row">
+                  <label className="field-label" htmlFor="gif-caption-text">CAPTION {!isPro && <ProBadge className="tiny" />}</label>
+                  {isPro && <span className="transition-mode-badge">{captionText.trim() ? 'ON' : 'OFF'}</span>}
+                </div>
+                {isPro ? (
+                  <div className="gif-caption-controls">
+                    <input
+                      id="gif-caption-text"
+                      type="text"
+                      className="gif-caption-input"
+                      value={captionText}
+                      maxLength={CAPTION_MAX_LENGTH}
+                      placeholder="Text over every frame"
+                      onChange={(e) => setCaptionText(e.target.value)}
+                    />
+                    <div className="subcontrol-row">
+                      <span className="subcontrol-label">POSITION:</span>
+                      <div className="btn-group-row">
+                        {CAPTION_POSITIONS.map((pos) => (
+                          <button key={pos.id} type="button" className={`pill-btn micro ${captionPosition === pos.id ? 'active' : ''}`} onClick={() => setCaptionPosition(pos.id)}>
+                            {pos.label.toUpperCase()}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                    <div className="subcontrol-row">
+                      <span className="subcontrol-label">COLOUR:</span>
+                      <div className="btn-group-row">
+                        {CAPTION_STYLES.map((st) => (
+                          <button key={st.id} type="button" className={`pill-btn micro ${captionStyle === st.id ? 'active' : ''}`} onClick={() => setCaptionStyle(st.id)}>
+                            {st.label.toUpperCase()}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                    <label className="subcontrol-row gif-caption-font">
+                      <span className="subcontrol-label">FONT:</span>
+                      <select value={captionFont} onChange={(e) => setCaptionFont(e.target.value)}>
+                        {CAPTION_FONTS.map((f) => <option key={f.id} value={f.id}>{f.label}</option>)}
+                      </select>
+                    </label>
+                  </div>
+                ) : (
+                  <button type="button" className="pill-btn small gif-caption-locked" onClick={() => openPanel('overview', 'gif-captions')}>
+                    Add a caption over every frame
+                  </button>
+                )}
+              </div>
+
               {/* Loop & Ping Pong */}
               <div className="param-field">
                 <div className="checkbox-options-row">
@@ -1569,6 +1686,17 @@ const AnimatedGifMaker = ({ convertOnPage = true }) => {
                   </a>
 
                   <div className="results-secondary-actions">
+                    <button
+                      type="button"
+                      className="action-secondary-btn gif-video-cta"
+                      onClick={handleExportVideo}
+                      disabled={videoProgress !== null || (isPro && !videoType)}
+                      title={videoType ? 'Save the same animation as a video' : 'This browser can’t record video'}
+                    >
+                      {videoProgress !== null
+                        ? `Recording video… ${videoProgress}%`
+                        : <>Save as {videoType ? videoType.ext.toUpperCase() : 'video'} {!isPro && <ProBadge className="tiny" />}</>}
+                    </button>
                     {convertOnPage && (
                     <button
                       type="button"
@@ -1590,6 +1718,7 @@ const AnimatedGifMaker = ({ convertOnPage = true }) => {
                       Open in new tab
                     </button>
                   </div>
+                  {videoNotice && <p className="gif-video-notice" role="status">{videoNotice}</p>}
                   <TipLine tool="gif-maker" className="gif-tip-line" />
                 </div>
 
@@ -2868,9 +2997,62 @@ const AnimatedGifMaker = ({ convertOnPage = true }) => {
         /* Secondary Actions inside Ready Box */
         .results-secondary-actions {
           display: grid;
-          grid-template-columns: 1.4fr 1fr;
+          grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
           gap: 0.85rem;
         }
+
+        /* Pro: video export and captions */
+        /* Secondary to the GIF download: outlined, not filled. */
+        .action-secondary-btn.gif-video-cta {
+          background: var(--bg-primary);
+          color: var(--text-primary);
+          border-color: var(--primary-orange);
+        }
+        .action-secondary-btn.gif-video-cta:hover:not(:disabled) {
+          color: var(--primary-orange);
+          transform: translateY(-2px);
+          box-shadow: 6px 6px 0 #000;
+        }
+        .action-secondary-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+        .gif-video-notice {
+          margin: 0.75rem 0 0;
+          font-family: var(--font-body);
+          font-size: 0.875rem;
+          color: var(--text-secondary);
+        }
+        .gif-caption-controls {
+          display: flex;
+          flex-direction: column;
+          gap: 0.65rem;
+        }
+        .gif-caption-input {
+          width: 100%;
+          min-height: 44px;
+          padding: 0.55rem 0.75rem;
+          background: var(--bg-primary);
+          border: 2px solid var(--border-color);
+          color: var(--text-primary);
+          font-family: var(--font-body);
+          font-size: 1rem;
+        }
+        .gif-caption-input:focus { outline: none; border-color: var(--primary-orange); }
+        .gif-caption-font select {
+          min-height: 40px;
+          padding: 0.35rem 0.5rem;
+          background: var(--bg-primary);
+          border: 2px solid var(--border-color);
+          color: var(--text-primary);
+          font-family: var(--font-body);
+          font-size: 0.9rem;
+        }
+        .gif-caption-locked {
+          align-self: flex-start;
+          display: inline-flex;
+          align-items: center;
+          gap: 0.4rem;
+          min-height: 40px;
+        }
+        .gif-caption-locked:hover { border-color: var(--primary-orange); color: var(--primary-orange); }
 
         .action-secondary-btn {
           font-family: var(--font-body);

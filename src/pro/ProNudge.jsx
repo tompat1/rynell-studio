@@ -1,0 +1,84 @@
+import { useEffect, useState } from 'react';
+import { usePro } from './ProContext';
+import { NUDGE_AFTER, recordExport } from './exportNudge';
+
+// What Pro adds, per tool. Factual: matches PRO_FEATURES.
+const NUDGES = {
+  'gif-maker': {
+    title: `${NUDGE_AFTER} GIFs made`,
+    text: 'Pro adds video export (MP4 or WebM) and captions to GIF Maker. GIFs stay free.',
+    feature: 'gif-video'
+  },
+  'profile-pic': {
+    title: `${NUDGE_AFTER} exports made`,
+    text: 'Pro adds premium frames and badge fonts, animated avatars, batch export and saved presets.',
+    feature: 'frames'
+  },
+  convert: {
+    title: `${NUDGE_AFTER} files done`,
+    text: 'Glad it helps. Pro adds video export and captions in GIF Maker, and premium frames in Profile Pic. Convert stays free.',
+    feature: null
+  },
+  vector: {
+    title: `${NUDGE_AFTER} vectors made`,
+    text: 'Glad it helps. Pro adds video export and captions in GIF Maker, and premium frames in Profile Pic. Vector stays free.',
+    feature: null
+  }
+};
+
+/** One friendly note about Pro after a tool's 5th export, once per tool. Never blocks anything. */
+const ProNudge = () => {
+  const { isPro, openPanel } = usePro();
+  const [tool, setTool] = useState(null);
+
+  useEffect(() => {
+    if (isPro) return undefined;
+    const onExport = (e) => {
+      const hit = recordExport(e.detail?.tool);
+      if (hit && NUDGES[hit]) setTool(hit);
+    };
+    window.addEventListener('rynell:export', onExport);
+    return () => window.removeEventListener('rynell:export', onExport);
+  }, [isPro]);
+
+  useEffect(() => {
+    if (!tool) return undefined;
+    const onKey = (e) => e.key === 'Escape' && setTool(null);
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [tool]);
+
+  if (!tool || isPro) return null;
+  const nudge = NUDGES[tool];
+
+  return (
+    <aside className="pro-nudge" role="status" aria-label="About Rynell Studio Pro">
+      <div className="pro-nudge-body">
+        <p className="pro-nudge-title">
+          {nudge.title} <span className="pro-badge">PRO</span>
+        </p>
+        <p className="pro-nudge-text">{nudge.text}</p>
+        <div className="pro-nudge-actions">
+          <button
+            type="button"
+            className="pro-btn primary small"
+            onClick={() => {
+              setTool(null);
+              openPanel('overview', nudge.feature || undefined);
+            }}
+          >
+            See what Pro adds
+          </button>
+          <button type="button" className="pro-btn ghost small" onClick={() => setTool(null)}>
+            Not now
+          </button>
+        </div>
+      </div>
+      <button type="button" className="pro-nudge-close" onClick={() => setTool(null)} aria-label="Dismiss">
+        <i className="ph ph-x" aria-hidden="true" />
+      </button>
+    </aside>
+  );
+};
+
+export default ProNudge;

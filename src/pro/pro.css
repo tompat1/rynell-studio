@@ -12,6 +12,7 @@
   transform: skewX(-8deg);
   vertical-align: middle;
 }
+.pro-badge.tiny { padding: 0 0.25rem; border-width: 1px; font-size: 0.75rem; letter-spacing: 0.06em; box-shadow: 1px 1px 0 var(--secondary-blue); }
 .pro-badge.large { font-size: 1.4rem; padding: 0.1rem 0.6rem; box-shadow: 3px 3px 0 var(--secondary-blue); }
 
 .pro-dialog-backdrop {
@@ -59,6 +60,14 @@
 .pro-callout { padding: 0.6rem 0.8rem; border-left: 4px solid var(--primary-orange); background: color-mix(in srgb, var(--primary-orange) 10%, transparent); }
 .pro-free-note { color: var(--text-secondary); font-size: 0.88rem; }
 .pro-status { display: flex; align-items: center; gap: 0.5rem; font-weight: 700; color: #00C46A; }
+.pro-feature-group + .pro-feature-group { margin-top: 1rem; }
+.pro-feature-group-title {
+  margin: 0 0 0.5rem;
+  font: 400 1.15rem/1 var(--font-heading);
+  letter-spacing: 1.5px;
+  color: var(--primary-orange);
+  text-transform: uppercase;
+}
 .pro-feature-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.55rem; }
 .pro-feature-list li { display: grid; gap: 0.1rem; padding: 0.6rem 0.75rem; border: 1px solid var(--border-color); font-family: var(--font-body); }
 .pro-feature-list strong { font-size: 0.95rem; }
@@ -98,3 +107,60 @@
 .pro-key-error { margin: 0; padding: 0.55rem 0.75rem; border: 2px solid #FF4D4F; background: rgba(255, 77, 79, 0.12); color: #FF7875; font-weight: 600; font-size: 0.86rem; }
 .pro-key-help { margin: 0; font-size: 0.8rem; color: var(--text-secondary); line-height: 1.45; }
 .pro-remove { display: flex; flex-direction: column; gap: 0.4rem; align-items: flex-start; }
+
+/* Pro note after a tool's 5th export (ProNudge). Bottom left, clear of the back-to-top button. */
+.pro-nudge {
+  position: fixed;
+  left: 1.25rem;
+  bottom: 1.25rem;
+  z-index: 1900;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  width: min(380px, calc(100vw - 2.5rem));
+  padding: 1rem 0.75rem 1rem 1.1rem;
+  border: 2px solid var(--primary-orange);
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  box-shadow: 5px 5px 0 var(--secondary-blue);
+  font-family: var(--font-body);
+  animation: pro-nudge-in 0.32s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.pro-nudge-body { flex: 1; min-width: 0; }
+.pro-nudge-title {
+  margin: 0 0 0.35rem;
+  font: 400 1.45rem/1 var(--font-heading);
+  letter-spacing: 1px;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.pro-nudge-text { margin: 0 0 0.85rem; font-size: 0.9375rem; line-height: 1.5; color: var(--text-secondary); }
+.pro-nudge-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.pro-btn.small { min-height: 40px; padding: 0.5rem 0.9rem; font-size: 0.875rem; }
+.pro-nudge-close {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  margin: -0.4rem -0.2rem 0 0;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 1.1rem;
+  cursor: pointer;
+}
+.pro-nudge-close:hover { color: var(--primary-orange); }
+@keyframes pro-nudge-in {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: none; }
+}
+@media (max-width: 600px) {
+  /* Full width on phones, over the back-to-top button while it's open. */
+  .pro-nudge { left: 0.75rem; right: 0.75rem; bottom: 0.75rem; width: auto; z-index: 10000; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pro-nudge { animation-name: pro-nudge-fade; }
+  @keyframes pro-nudge-fade { from { opacity: 0; } to { opacity: 1; } }
+}
