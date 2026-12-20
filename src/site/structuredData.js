@@ -63,7 +63,7 @@ const product = (route) => {
     availability: 'https://schema.org/InStock',
     priceCurrency: PRO_PRICE_CURRENCY
   };
-  // No price until Thomas sets one (PRO_PRICE_AMOUNT): better a missing field than a made-up price.
+  // The price comes from PRO_PRICE_AMOUNT (publicConfig.js); with none, better a missing field than a made-up price.
   if (PRO_PRICE_AMOUNT && !Number.isNaN(Number(PRO_PRICE_AMOUNT))) offer.price = String(Number(PRO_PRICE_AMOUNT));
   offer.hasMerchantReturnPolicy = REFUND_POLICY;
   return {

@@ -24,9 +24,11 @@ export const PUBLIC_CONFIG_KEYS = [
 export const PUBLIC_CONFIG_DEFAULTS = {
   SITE_URL: 'https://studio.rynell.org',
   PAYMENT_PROVIDER: 'polar',
-  PRO_PRICE_DISPLAY: 'TBD', // Thomas sets the final price
-  PRO_PRICE_AMOUNT: '', // number only, e.g. 7 or 7.00: used in /pro's Product structured data
+  // The Pro price: change it here and every label (Pro panel, its button, /pro) and the
+  // structured data follow. Keep it in step with the product price in Polar.
+  PRO_PRICE_AMOUNT: '7', // number only, e.g. 7 or 7.50
   PRO_PRICE_CURRENCY: 'EUR', // ISO 4217
+  PRO_PRICE_DISPLAY: '', // optional override for the label; empty = made from the amount, e.g. "€7"
   PRO_CHECKOUT_URL: '', // hosted checkout link from the provider (test mode first)
   TIP_URL: '', // Polar pay-what-you-want checkout link; tip links are hidden while empty
   ANALYTICS_PROVIDER: '', // 'plausible' | 'umami' | 'cloudflare'
