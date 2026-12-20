@@ -9,6 +9,7 @@ import ToolPage from './pages/ToolPage'
 import { requestConvertMode } from './utils/convertModeBus'
 import { mountAllTools } from './utils/toolMount'
 import MadeByStrip from './components/MadeByStrip'
+import HomeWhyLocal from './components/HomeWhyLocal'
 import Footer from './components/Footer'
 import Shop from './components/Shop'
 import CartDrawer from './components/CartDrawer'
@@ -267,6 +268,7 @@ function App({ path = '/' }) {
             { href: '/gif-maker', label: 'Make an animated GIF' }
           ]}
         />
+        <HomeWhyLocal />
         <MadeByStrip onContactClick={() => setIsContactOpen(true)} />
         {ENABLE_COMMERCE && (
           <Shop addToCart={addToCart} isArchiveOpen={isShopArchiveOpen} setIsArchiveOpen={setIsShopArchiveOpen} />

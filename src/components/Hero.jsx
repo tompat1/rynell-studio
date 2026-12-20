@@ -77,7 +77,7 @@ const Hero = () => {
           <p className="hero-description">
             {ENABLE_AI_STUDIO
               ? 'Make a profile picture that stands out, generate images, and convert or compress files. Most of it runs right in your browser, with no sign-up.'
-              : 'Make a profile picture that stands out, convert or compress files, turn logos into vectors and build animated GIFs. Everything runs right in your browser, with no sign-up.'}
+              : 'Rynell Studio is a set of free creative tools that run in your browser. Frame a profile picture for LinkedIn and nine other apps, convert images, PDFs and data, trace a logo into an SVG, or turn a set of images into a GIF. Your files stay on your device. No account, no watermark, no daily limit.'}
           </p>
 
           <div className="hero-cta-row">

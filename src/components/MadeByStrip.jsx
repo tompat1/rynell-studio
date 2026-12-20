@@ -19,6 +19,9 @@ const MadeByStrip = ({ onContactClick }) => {
               </a>
               .
             </p>
+            <p className="made-by-more">
+              <a href="/about" className="made-by-inline-link">More about the studio →</a>
+            </p>
           </div>
           <div className="made-by-actions">
             <a
@@ -46,6 +49,7 @@ const MadeByStrip = ({ onContactClick }) => {
       </div>
 
       <style>{`
+        .made-by-more { margin: 0.7rem 0 0; font: 1rem/1.4 var(--font-body); }
         .made-by-tip { align-self: center; color: var(--text-secondary); font: 600 0.9rem/1.3 var(--font-body); text-decoration: underline; }
         .made-by-tip:hover { color: var(--primary-orange); }
         .made-by-section {

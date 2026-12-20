@@ -13,7 +13,7 @@ export const HOME_ROUTE = {
   kind: 'home',
   title: 'Rynell Studio · Free profile picture, image and GIF tools',
   description:
-    'Free browser tools by Thomas Rynell: profile picture frames for LinkedIn and 9 other apps, image, PDF and data converters, a vector tracer and a GIF maker.',
+    'Free browser tools by Thomas Rynell: profile picture frames for 10 apps, image and PDF converters, a vector tracer and a GIF maker. No uploads, no sign-up.',
   priority: 1.0
 };
 
