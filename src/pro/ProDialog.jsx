@@ -45,7 +45,7 @@ export const ProFeatureGroups = ({ headingLevel = 3 }) => {
   ));
 };
 
-/** The only place Pro is offered: opened from a PRO badge, /pro, "Let's go Pro" in the navbar, or "Restore Pro" in the footer. */
+/** The Pro panel: opened from a PRO badge, /pro, "Pro active" in the navbar (the not-yet-Pro button links to /pro), or "Restore Pro" in the footer. */
 const ProDialog = () => {
   const { panel, closePanel, isPro, deactivate } = usePro();
   const closeRef = useRef(null);

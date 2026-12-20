@@ -21,6 +21,17 @@ export const PRO_FEATURES = [
   { id: 'vector-png', tool: 'Vector', title: 'Large PNG export', text: 'Save the vector as a PNG 4096 or 8192 pixels wide, for print. The 2048 px PNG stays free.' }
 ];
 
+/**
+ * The tools Pro adds to, in the order /pro shows them, with what each one keeps for free.
+ * Keep `free` true to the free tool: /pro shows it next to the Pro extras.
+ */
+export const PRO_TOOLS = [
+  { tool: 'Profile Pic', href: '/profile-picture-maker', free: 'Four frames, your own badge text and colours, background removal and the right size for 10 apps.' },
+  { tool: 'GIF Maker', href: '/gif-maker', free: 'GIFs from photos, frames or a ZIP of images, with timing, size, loop and crossfades.' },
+  { tool: 'Convert', href: '/convert', free: 'PNG, JPG, WebP, AVIF, SVG, ICO and more, one image at a time with compression, plus PDF compression and JSON to CSV.' },
+  { tool: 'Vector', href: '/png-to-svg', free: 'Two tracing engines, editable colours, the SVG code and PNGs up to 2048 px.' }
+];
+
 /** PRO_FEATURES grouped by tool, in order: [{ tool, features }]. */
 export const PRO_FEATURE_GROUPS = PRO_FEATURES.reduce((groups, f) => {
   const group = groups.find((g) => g.tool === f.tool);

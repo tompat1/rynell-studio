@@ -129,7 +129,10 @@ const Navbar = ({ cartCount, onCartClick, onSearchClick, onAccountClick, onConta
               )}
             </div>
 
-            <button type="button" onClick={() => openPanel()} className="cta-button" aria-haspopup="dialog">{proLabel}</button>
+            {/* Not Pro yet: the /pro page sells it. Pro active: the panel, to manage the key. */}
+            {isPro
+              ? <button type="button" onClick={() => openPanel()} className="cta-button" aria-haspopup="dialog">{proLabel}</button>
+              : <a href="/pro" className="cta-button">{proLabel}</a>}
             <button 
               className="mobile-menu-toggle" 
               aria-label="Open menu"
@@ -183,7 +186,9 @@ const Navbar = ({ cartCount, onCartClick, onSearchClick, onAccountClick, onConta
             </div>
           ))}
 
-          <button type="button" onClick={() => { setIsMobileMenuOpen(false); openPanel(); }} className="mobile-cta-button" aria-haspopup="dialog" style={{ border: 'none', cursor: 'pointer' }}>{proLabel}</button>
+          {isPro
+            ? <button type="button" onClick={() => { setIsMobileMenuOpen(false); openPanel(); }} className="mobile-cta-button" aria-haspopup="dialog" style={{ border: 'none', cursor: 'pointer' }}>{proLabel}</button>
+            : <a href="/pro" onClick={() => setIsMobileMenuOpen(false)} className="mobile-cta-button">{proLabel}</a>}
         </div>
 
         {/* Minified Mobile Footer */}

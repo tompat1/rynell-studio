@@ -1,6 +1,11 @@
 // Every URL the site serves. Used by the app, the build-time pre-renderer and the sitemap.
 // Paths: lowercase, hyphenated, no trailing slash (Cloudflare Pages redirects /x/ to /x).
 import { TOOL_PAGES } from './toolPages';
+import { PRO_FEATURES, PRO_FEATURE_GROUPS } from '../pro/proFeatures';
+import { proPriceLabel } from '../config/site';
+
+const proToolNames = PRO_FEATURE_GROUPS.map((g) => g.tool);
+const listNames = (names) => (names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : names[0]);
 
 export const HOME_ROUTE = {
   path: '/',
@@ -17,8 +22,8 @@ export const CONTENT_PAGES = [
     kind: 'page',
     page: 'pro',
     title: 'Rynell Studio Pro · Extra features in every tool',
-    description:
-      'A one-time unlock for extras in every tool: premium frames, animated avatars, GIF video and captions, batch conversion and tracing, colour layers. No subscription.',
+    // Made from proFeatures.js and the price, so it stays true as extras are added.
+    description: `${PRO_FEATURES.length} extras for ${listNames(proToolNames)}, for a one-time ${proPriceLabel()}. No subscription, no account, and your files stay on your device.`,
     h1: 'Rynell Studio Pro',
     crumb: 'Pro',
     priority: 0.6
