@@ -207,7 +207,7 @@ const Navbar = ({ cartCount, onCartClick, onSearchClick, onAccountClick, onConta
               }}
               style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
             >
-              CONTACT
+              LET&apos;S TALK
             </button>
           </div>
           <p className="mobile-footer-copy">© {new Date().getFullYear()} RYNELL STUDIO. ALL RIGHTS RESERVED.</p>

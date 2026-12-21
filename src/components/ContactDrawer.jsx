@@ -3,6 +3,13 @@ import { useState, useEffect, useRef } from 'react';
 const WORKER_ENDPOINT = import.meta.env.VITE_CLOUDFLARE_WORKER_URL || 'https://rynell-ai-gateway.thomasrynell.workers.dev';
 const EMPTY_FORM = { name: '', email: '', objective: '', message: '', website: '' };
 
+// The topic is sent as `objective`, which the worker puts in the email subject.
+const TOPICS = [
+  { id: 'Bug report', label: 'Report a bug', hint: 'Which tool, what you did and what happened. Your browser and device help too.' },
+  { id: 'Feature or wishlist', label: 'Feature or wishlist', hint: 'What should a tool do, or which tool is missing?' },
+  { id: 'Hello', label: 'Just say hi', hint: 'Say hi, show what you made or tell Thomas what you think.' }
+];
+
 const ContactDrawer = ({ isOpen, setIsOpen }) => {
   const [status, setStatus] = useState('IDLE'); // IDLE, PROCESSING, SUCCESS
   const [form, setForm] = useState(EMPTY_FORM);
@@ -77,7 +84,7 @@ const ContactDrawer = ({ isOpen, setIsOpen }) => {
               <div className="contact-summary" style={{ marginBottom: '2rem' }}>
                 <h3 style={{ fontFamily: 'var(--font-heading)', color: 'var(--text-secondary)', marginBottom: '1rem' }}>INITIATE TRANSMISSION</h3>
                 <p style={{ fontFamily: 'var(--font-body)', color: 'var(--text-primary)' }}>
-                  Drop your specs and requirements. We build aesthetics that hit hard. Let's make something dangerous.
+                  Found a bug, missing a tool or just want to say hi? Every message goes straight to Thomas.
                 </p>
               </div>
 
@@ -90,13 +97,20 @@ const ContactDrawer = ({ isOpen, setIsOpen }) => {
                   <label htmlFor="contact-email">COMM CHANNEL (EMAIL)</label>
                   <input id="contact-email" type="email" placeholder="YOUR@EMAIL.COM" required maxLength={200} autoComplete="email" value={form.email} onChange={update('email')} />
                 </div>
-                <div className="form-group">
-                  <label htmlFor="contact-objective">OBJECTIVE</label>
-                  <input id="contact-objective" type="text" placeholder="BRANDING, CAMPAIGN, MERCH..." required maxLength={200} value={form.objective} onChange={update('objective')} />
-                </div>
+                <fieldset className="form-group contact-topics">
+                  <legend>WHAT&apos;S IT ABOUT?</legend>
+                  <div className="contact-topic-row">
+                    {TOPICS.map((t) => (
+                      <label key={t.id} className={`contact-topic ${form.objective === t.id ? 'active' : ''}`}>
+                        <input type="radio" name="contact-topic" value={t.id} required checked={form.objective === t.id} onChange={update('objective')} />
+                        {t.label}
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
                 <div className="form-group">
                   <label htmlFor="contact-message">TRANSMISSION DATA</label>
-                  <textarea id="contact-message" placeholder="GIVE US THE DETAILS..." required minLength={10} maxLength={5000} value={form.message} onChange={update('message')} style={{ minHeight: '150px' }}></textarea>
+                  <textarea id="contact-message" placeholder={TOPICS.find((t) => t.id === form.objective)?.hint || 'Pick a topic above, then write your message.'} required minLength={10} maxLength={5000} value={form.message} onChange={update('message')} style={{ minHeight: '150px' }}></textarea>
                 </div>
                 {/* Honeypot: hidden from people, filled in by bots. */}
                 <div className="contact-hp" aria-hidden="true">
@@ -127,7 +141,7 @@ const ContactDrawer = ({ isOpen, setIsOpen }) => {
                 <polyline points="22 4 12 14.01 9 11.01"></polyline>
               </svg>
               <h3 style={{ fontFamily: 'var(--font-heading)', fontSize: '2.5rem', color: 'var(--text-primary)' }}>TRANSMISSION RECEIVED</h3>
-              <p style={{ fontFamily: 'var(--font-body)', color: 'var(--text-secondary)' }}>Your message is on its way to the studio. We'll reply to {form.email || 'your email'}.</p>
+              <p style={{ fontFamily: 'var(--font-body)', color: 'var(--text-secondary)' }}>Your message is on its way to Thomas. Any reply goes to {form.email || 'your email'}.</p>
               <button className="checkout-btn" onClick={handleClose}>CLOSE</button>
             </div>
           )}
@@ -158,6 +172,25 @@ const ContactDrawer = ({ isOpen, setIsOpen }) => {
           font-family: var(--font-body);
           font-weight: 600;
         }
+        .contact-topics { margin: 0; padding: 0; border: 0; min-width: 0; }
+        .contact-topics legend { padding: 0; margin-bottom: 0.5rem; font-family: var(--font-heading); font-size: 1.2rem; color: var(--text-primary); }
+        .contact-topic-row { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+        .contact-topic {
+          position: relative;
+          display: inline-flex;
+          align-items: center;
+          min-height: 44px;
+          padding: 0.55rem 1rem;
+          border: 2px solid var(--border-color);
+          font: 600 0.95rem var(--font-body);
+          color: var(--text-primary);
+          cursor: pointer;
+          transition: border-color 0.15s ease, background 0.15s ease;
+        }
+        .contact-topic:hover { border-color: var(--primary-orange); }
+        .contact-topic.active { background: var(--primary-orange); border-color: #000; color: #000; box-shadow: 3px 3px 0 var(--secondary-blue); }
+        .contact-topic input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+        .contact-topic:has(input:focus-visible) { outline: 3px solid var(--secondary-blue); outline-offset: 2px; }
         .brutalist-form {
           display: flex;
           flex-direction: column;
