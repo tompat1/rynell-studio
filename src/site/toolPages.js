@@ -44,7 +44,7 @@ export const TOOL_PAGES = [
       { q: 'Can I make an animated frame?', a: 'Animated frame export is part of [Rynell Studio Pro](/pro), alongside premium frames, extra badge fonts and a matching LinkedIn or X banner.' },
       { q: 'Will the frame look sharp?', a: 'Yes, if you start from at least 1080 px. The tool exports PNG, which keeps text and frame edges crisp.' }
     ],
-    related: ['/linkedin-profile-picture-frame', '/open-to-work-frame', '/profile-picture-size', '/remove-background-profile-picture']
+    related: ['/linkedin-profile-picture-frame', '/instagram-profile-picture-frame', '/profile-picture-size', '/remove-background-profile-picture']
   }),
   page({
     path: '/linkedin-profile-picture-frame',
@@ -85,7 +85,7 @@ export const TOOL_PAGES = [
       { q: 'Does it work for company pages?', a: 'It’s made for personal profile photos, which LinkedIn crops to a circle. A company page logo is shown as a square, so a circular frame doesn’t suit it.' },
       { q: 'Is it free?', a: 'Yes. No watermark and no account.' }
     ],
-    related: ['/open-to-work-frame', '/hiring-frame', '/profile-picture-maker']
+    related: ['/open-to-work-frame', '/hiring-frame', '/instagram-profile-picture-frame', '/profile-picture-maker']
   }),
   page({
     path: '/open-to-work-frame',
@@ -124,7 +124,7 @@ export const TOOL_PAGES = [
       { q: 'Can I use it on other apps?', a: 'Yes. Export the matched versions for Instagram, X, Slack and more from the [profile picture maker](/profile-picture-maker).' },
       { q: 'How do I remove it later?', a: 'Upload your original photo again. The frame is part of the picture, so swapping the photo removes it. This site keeps nothing.' }
     ],
-    related: ['/hiring-frame', '/linkedin-profile-picture-frame', '/profile-picture-size']
+    related: ['/hiring-frame', '/linkedin-profile-picture-frame', '/profile-picture-maker', '/profile-picture-size']
   }),
   page({
     path: '/hiring-frame',
@@ -162,7 +162,7 @@ export const TOOL_PAGES = [
       { q: 'Can I use our brand colours?', a: 'Yes. Pick any colour for the frame and the text.' },
       { q: 'Is it the same as LinkedIn’s #Hiring frame?', a: 'It looks similar, but this one is part of the image, so you control the colour and wording. LinkedIn’s own frame is tied to posting a job on LinkedIn.' }
     ],
-    related: ['/open-to-work-frame', '/linkedin-profile-picture-frame', '/profile-picture-maker']
+    related: ['/open-to-work-frame', '/linkedin-profile-picture-frame', '/instagram-profile-picture-frame', '/profile-picture-maker']
   }),
   page({
     path: '/profile-picture-size',
@@ -201,7 +201,7 @@ export const TOOL_PAGES = [
       { q: 'What’s the maximum file size?', a: 'Each app has its own limit, and they change. A 1080 px PNG of a photo is usually well under them. If yours is too big, [compress it](/compress-image).' },
       { q: 'Can I make all the sizes at once?', a: 'Yes. The [profile picture maker](/profile-picture-maker) exports a PNG for each app, or all ten in one ZIP, free.' }
     ],
-    related: ['/profile-picture-maker', '/linkedin-profile-picture-frame', '/remove-background-profile-picture']
+    related: ['/profile-picture-maker', '/linkedin-profile-picture-frame', '/instagram-profile-picture-frame', '/remove-background-profile-picture']
   }),
   page({
     path: '/remove-background-profile-picture',
@@ -238,7 +238,7 @@ export const TOOL_PAGES = [
       { q: 'Does it work on product photos or pets?', a: 'It’s trained to find people, so other subjects are hit and miss.' },
       { q: 'Is it free?', a: 'Yes, with no watermark and no sign-up.' }
     ],
-    related: ['/profile-picture-maker', '/profile-picture-size', '/compress-image']
+    related: ['/profile-picture-maker', '/profile-picture-size', '/linkedin-profile-picture-frame']
   }),
 
   // ---------- Convert ----------
@@ -278,7 +278,7 @@ export const TOOL_PAGES = [
       { q: 'Can I convert lots of files at once?', a: 'The free version converts one image at a time. Batch conversion, resizing on export and target file sizes are in [Pro](/pro).' },
       { q: 'Is it safe for private files?', a: 'Yes. Nothing is uploaded. Your browser does the work.' }
     ],
-    related: ['/compress-image', '/compress-pdf', '/json-to-csv', '/png-to-svg']
+    related: ['/png-to-jpg', '/png-to-webp', '/compress-image', '/compress-pdf']
   }),
   page({
     path: '/png-to-svg',
@@ -317,7 +317,7 @@ export const TOOL_PAGES = [
       { q: 'Is the result perfect?', a: 'Tracing makes a very good approximation. For a final brand logo, you may want to tidy curves in a vector editor.' },
       { q: 'Can I trace in colour layers?', a: 'Colour layers, outline mode, batch tracing and smaller SVG output are in [Pro](/pro).' }
     ],
-    related: ['/jpg-to-svg', '/svg-to-png', '/image-to-favicon']
+    related: ['/image-to-vector', '/jpg-to-svg', '/svg-to-png', '/image-to-favicon']
   }),
   page({
     path: '/jpg-to-svg',
@@ -356,7 +356,7 @@ export const TOOL_PAGES = [
       { q: 'Can I edit the SVG?', a: 'Yes, in any vector editor.' },
       { q: 'Is my file uploaded?', a: 'No. It’s traced on your device.' }
     ],
-    related: ['/png-to-svg', '/compress-image', '/convert']
+    related: ['/image-to-vector', '/png-to-svg', '/svg-to-png', '/image-to-favicon']
   }),
   page({
     path: '/svg-to-png',
@@ -394,7 +394,7 @@ export const TOOL_PAGES = [
       { q: 'Why does my PNG look different from the SVG?', a: 'Usually a font in the SVG isn’t installed on your device, or it loads from another website. Convert text to outlines in your vector editor before exporting.' },
       { q: 'Can I also get JPG or WebP?', a: 'Yes, choose the output format in the [converter](/convert).' }
     ],
-    related: ['/image-to-favicon', '/png-to-svg', '/webp-to-png']
+    related: ['/png-to-svg', '/image-to-vector', '/image-to-favicon', '/convert']
   }),
   page({
     path: '/image-to-favicon',
@@ -434,7 +434,7 @@ export const TOOL_PAGES = [
       { q: 'Which image should I start from?', a: 'A square SVG or PNG of at least 512 px. A transparent background usually looks best.' },
       { q: 'Is it free?', a: 'Yes.' }
     ],
-    related: ['/svg-to-png', '/png-to-svg', '/convert']
+    related: ['/svg-to-png', '/png-to-svg', '/image-to-vector', '/convert']
   }),
   page({
     path: '/webp-to-png',
@@ -469,7 +469,7 @@ export const TOOL_PAGES = [
       { q: 'Will it improve quality?', a: 'No. Converting keeps the quality of the WebP you have. It won’t restore detail.' },
       { q: 'Why is the PNG bigger?', a: 'PNG is lossless, so it stores more data. [Compress it](/compress-image) if size matters.' }
     ],
-    related: ['/compress-image', '/svg-to-png', '/convert']
+    related: ['/webp-to-jpg', '/png-to-webp', '/compress-image', '/convert']
   }),
   page({
     path: '/compress-image',
@@ -504,7 +504,7 @@ export const TOOL_PAGES = [
       { q: 'Why are smaller images better for websites?', a: 'They load faster, which visitors and search engines both prefer.' },
       { q: 'Is there a file-size limit?', a: 'There’s no upload, so no server limit. Convert takes images up to 200 MB each; how large an image it can handle beyond that depends on your device’s memory.' }
     ],
-    related: ['/compress-pdf', '/webp-to-png', '/convert', '/gif-maker']
+    related: ['/png-to-webp', '/png-to-jpg', '/compress-pdf', '/convert']
   }),
   page({
     path: '/compress-pdf',

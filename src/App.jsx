@@ -106,6 +106,11 @@ function App({ path = '/' }) {
     }
 
     setActiveDetailView(null)
+    // Pages with their own URL (guides, About) open directly. About stays a section on the home page.
+    if (item.href && !(isHome && item.anchor)) {
+      window.location.href = item.href
+      return
+    }
     const rawAnchor = item.anchor || '#top'
     const mapped = LEGACY_ANCHOR_MAP[rawAnchor.toLowerCase()]
     const finalAnchor = mapped ? mapped.target : rawAnchor
@@ -229,6 +234,7 @@ function App({ path = '/' }) {
             { href: '/linkedin-profile-picture-frame', label: 'LinkedIn frame' },
             { href: '/open-to-work-frame', label: '#OpenToWork frame' },
             { href: '/hiring-frame', label: '#Hiring frame' },
+            { href: '/instagram-profile-picture-frame', label: 'Instagram frame' },
             { href: '/profile-picture-size', label: 'Profile picture sizes' },
             { href: '/remove-background-profile-picture', label: 'Remove background' }
           ]}
@@ -242,11 +248,15 @@ function App({ path = '/' }) {
           <ConvertAnything />
         </ToolSlot>
         <HomeToolLinks
-          label="Convert pages"
+          label="Popular conversions"
           links={[
             { href: '/convert', label: 'Convert anything' },
-            { href: '/svg-to-png', label: 'SVG to PNG' },
+            { href: '/png-to-jpg', label: 'PNG to JPG' },
+            { href: '/jpg-to-png', label: 'JPG to PNG' },
+            { href: '/png-to-webp', label: 'PNG to WebP' },
+            { href: '/webp-to-jpg', label: 'WebP to JPG' },
             { href: '/webp-to-png', label: 'WebP to PNG' },
+            { href: '/svg-to-png', label: 'SVG to PNG' },
             { href: '/image-to-favicon', label: 'Image to favicon' },
             { href: '/compress-image', label: 'Compress image' },
             { href: '/compress-pdf', label: 'Compress PDF' },
@@ -259,6 +269,7 @@ function App({ path = '/' }) {
         <HomeToolLinks
           label="Vector trace pages"
           links={[
+            { href: '/image-to-vector', label: 'Image to vector' },
             { href: '/png-to-svg', label: 'PNG to SVG' },
             { href: '/jpg-to-svg', label: 'JPG to SVG' }
           ]}
@@ -270,6 +281,16 @@ function App({ path = '/' }) {
           label="GIF Maker page"
           links={[
             { href: '/gif-maker', label: 'Make an animated GIF' }
+          ]}
+        />
+        <HomeToolLinks
+          label="Guides"
+          links={[
+            { href: '/guides/linkedin-profile-picture', label: 'The LinkedIn profile picture guide' },
+            { href: '/guides/open-to-work-frame', label: 'The open-to-work frame, explained' },
+            { href: '/guides/png-vs-svg', label: 'PNG vs SVG' },
+            { href: '/guides/why-is-my-pdf-so-big', label: 'Why is my PDF so big?' },
+            { href: '/guides', label: 'All guides' }
           ]}
         />
         <HomeWhyLocal />

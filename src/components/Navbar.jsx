@@ -12,9 +12,9 @@ const FIXED_NAV_ITEMS = [
   { id: 'profile-pic', name: 'Profile Pic', link: '/#profile-pic', image: aboutImg, drawn: true },
   ...(ENABLE_AI_STUDIO ? [{ id: 'ai-studio', name: 'AI Studio', link: '/#ai-studio', image: boltSvg }] : []),
   { id: 'convert', name: 'Convert', link: '/#convert', image: boltSvg, drawn: true },
-  { id: 'vector', name: 'Vector', link: '/#vector', image: boltSvg, drawn: true },
+  { id: 'vector', name: 'Vector', link: '/image-to-vector', image: boltSvg, drawn: true },
   { id: 'gif', name: 'GIF Maker', link: '/#gif', image: boltSvg, drawn: true },
-  { id: 'made-by', name: 'About', link: '/#made-by', image: aboutImg }
+  { id: 'made-by', name: 'About', link: '/about', image: aboutImg }
 ];
 
 const Navbar = ({ cartCount, onCartClick, onSearchClick, onAccountClick, onContactClick, theme, setTheme }) => {

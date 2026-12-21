@@ -18,7 +18,7 @@ const Footer = ({ onContactClick }) => {
             <a href="/#profile-pic">Profile Pic</a>
             {ENABLE_AI_STUDIO && <a href="/#ai-studio">AI Studio</a>}
             <a href="/#convert">Convert</a>
-            <a href="/#vector">Vector</a>
+            <a href="/image-to-vector">Vector</a>
             <a href="/#gif">GIF Maker</a>
             <a href="https://rynell.org" target="_blank" rel="noopener noreferrer" className="footer-ext">
               rynell.org ↗
@@ -40,6 +40,7 @@ const Footer = ({ onContactClick }) => {
               <li><a href="/open-to-work-frame">#OpenToWork frame</a></li>
               <li><a href="/hiring-frame">#Hiring frame</a></li>
               <li><a href="/profile-picture-size">Profile picture sizes</a></li>
+              <li><a href="/instagram-profile-picture-frame">Instagram frame</a></li>
               <li><a href="/remove-background-profile-picture">Remove background</a></li>
             </ul>
           </div>
@@ -47,10 +48,12 @@ const Footer = ({ onContactClick }) => {
             <h3 className="footer-group-title">Convert</h3>
             <ul className="footer-group-list">
               <li><a href="/convert">Convert anything</a></li>
-              <li><a href="/png-to-svg">PNG to SVG</a></li>
-              <li><a href="/jpg-to-svg">JPG to SVG</a></li>
-              <li><a href="/svg-to-png">SVG to PNG</a></li>
+              <li><a href="/png-to-jpg">PNG to JPG</a></li>
+              <li><a href="/jpg-to-png">JPG to PNG</a></li>
+              <li><a href="/png-to-webp">PNG to WebP</a></li>
+              <li><a href="/webp-to-jpg">WebP to JPG</a></li>
               <li><a href="/webp-to-png">WebP to PNG</a></li>
+              <li><a href="/svg-to-png">SVG to PNG</a></li>
               <li><a href="/image-to-favicon">Image to favicon</a></li>
               <li><a href="/compress-image">Compress image</a></li>
               <li><a href="/compress-pdf">Compress PDF</a></li>
@@ -58,9 +61,25 @@ const Footer = ({ onContactClick }) => {
             </ul>
           </div>
           <div className="footer-group">
+            <h3 className="footer-group-title">Vector</h3>
+            <ul className="footer-group-list">
+              <li><a href="/image-to-vector">Image to vector</a></li>
+              <li><a href="/png-to-svg">PNG to SVG</a></li>
+              <li><a href="/jpg-to-svg">JPG to SVG</a></li>
+            </ul>
+          </div>
+          <div className="footer-group">
             <h3 className="footer-group-title">GIF Maker</h3>
             <ul className="footer-group-list">
               <li><a href="/gif-maker">Make an animated GIF</a></li>
+            </ul>
+          </div>
+          <div className="footer-group">
+            <h3 className="footer-group-title">Studio</h3>
+            <ul className="footer-group-list">
+              <li><a href="/guides">Guides</a></li>
+              <li><a href="/about">About</a></li>
+              <li><a href="/pro">Pro</a></li>
             </ul>
           </div>
         </div>
