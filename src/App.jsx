@@ -26,6 +26,7 @@ import { TermsPage, PrivacyPage, RefundsPage } from './pages/LegalPages'
 import NotFoundPage from './pages/NotFoundPage'
 import AboutPage from './pages/AboutPage'
 import GuidesPage from './pages/GuidesPage'
+import GuidePage from './pages/GuidePage'
 
 const CONTENT_PAGE_COMPONENTS = { pro: ProPage, about: AboutPage, guides: GuidesPage, terms: TermsPage, privacy: PrivacyPage, refunds: RefundsPage }
 
@@ -214,6 +215,7 @@ function App({ path = '/' }) {
       })()}
       {route.kind === 'not-found' && <NotFoundPage route={route} />}
       {route.kind === 'tool' && <ToolPage route={route} />}
+      {route.kind === 'guide' && <GuidePage route={route} />}
       {isHome && (
       <main id="main">
         <Hero />

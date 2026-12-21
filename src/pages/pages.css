@@ -216,3 +216,15 @@
   text-decoration: underline;
   cursor: pointer;
 }
+.page-byline { margin: -0.4rem 0 1.6rem !important; color: var(--text-secondary); font-size: 0.92rem !important; }
+.page-try-it {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.8rem;
+  margin: 2.4rem 0 0 !important;
+  padding: 1.2rem 1.3rem;
+  border: 2px solid var(--primary-orange);
+  background: var(--bg-secondary);
+}
+.page-try-it strong { font: 400 1.5rem/1 var(--font-heading); letter-spacing: 1px; }

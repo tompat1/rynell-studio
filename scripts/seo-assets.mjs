@@ -59,15 +59,17 @@ export async function writeOgImages(routes, dist) {
     const isHome = route.path === '/';
     const svg = ogSvg({
       label: isHome ? 'Free creative tools' : route.ogLabel || route.crumb || route.h1,
-      kicker: isHome ? 'studio.rynell.org' : route.appName ? `Rynell Studio · ${route.appName}` : 'Rynell Studio',
-      footer: route.kind === 'tool' || isHome ? 'Free · Runs in your browser · No sign-up' : 'studio.rynell.org',
+      kicker: isHome ? 'studio.rynell.org' : route.kind === 'guide' ? 'Rynell Studio · Guide' : route.appName ? `Rynell Studio · ${route.appName}` : 'Rynell Studio',
+      footer: route.kind === 'tool' || isHome ? 'Free · Runs in your browser · No sign-up' : route.kind === 'guide' ? 'By Thomas Rynell · studio.rynell.org' : 'studio.rynell.org',
       boltDataUri
     });
     const png = new Resvg(svg, {
       fitTo: { mode: 'width', value: 1200 },
       font: { fontFiles: [FONT], loadSystemFonts: false, defaultFontFamily: 'Bebas Neue' }
     }).render().asPng();
-    await fs.writeFile(path.join(dist, ogImagePath(route)), png);
+    const out = path.join(dist, ogImagePath(route));
+    await fs.mkdir(path.dirname(out), { recursive: true }); // guides live in /og/guides/
+    await fs.writeFile(out, png);
   }
 }
 
