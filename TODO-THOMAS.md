@@ -23,7 +23,7 @@ What's left after trim-3. Everything here needs your accounts or your decisions.
 
   Then go live: set the live `POLAR_ORGANIZATION_ID`, `POLAR_BENEFIT_ID` and `PRO_CHECKOUT_URL`, and remove `POLAR_API_BASE`. No code change is needed.
 - [x] **5. Payouts.** (done 2026-12-19: Revolut Pro EUR account via Stripe) Polar pays out (manually, when you request it) through a Stripe account linked to your bank, not to a card. Connect the bank account you want, e.g. Revolut. Check in Stripe's setup that it accepts that account (country and currency, SEK or EUR).
-- [ ] **4a. Your own owner key, to test Pro** (added 2026-12-20). A key only you know that unlocks Pro on all your devices, without Polar. It lives only in Cloudflare, never in the site's code.
+- [x] **4a. Your own owner key, to test Pro** (added 2026-12-20; done 2026-12-21: `PRO_OWNER_KEY` set as an encrypted Pages secret on Production with wrangler, saved in the macOS Keychain under "RYNELL_PRO_OWNER_KEY", production redeployed and the key validated on the live site. Step 5, the €0 test purchase, is still open). A key only you know that unlocks Pro on all your devices, without Polar. It lives only in Cloudflare, never in the site's code.
   1. Make one in Terminal: `echo RS-OWNER-$(openssl rand -hex 24)`. Keep it in your password manager.
   2. Cloudflare Pages → Settings → Environment variables → Production → add `PRO_OWNER_KEY` with that value, and press **Encrypt**. It works only from 24 characters up.
   3. Redeploy (or wait for the next push), then paste the key into "I have a key" on any browser.
