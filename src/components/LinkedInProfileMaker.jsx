@@ -3269,6 +3269,12 @@ const LinkedInProfileMaker = ({ initialPreset = null, initialPlatform = 'linkedi
 
         /* All Apps Grid */
         .profile-apps-scroll { display: flex; flex-direction: column; gap: 1.5rem; max-height: 860px; overflow-y: auto; overflow-x: hidden; padding-right: .5rem; min-height: 0; }
+        /* Side by side, the app list fills the preview column down to the bottom of the editor
+           instead of stopping at 860px. contain: size keeps the list's own length out of the row
+           height, so the left panel sets how tall the tool is and the list scrolls inside it. */
+        @media (min-width: 1081px) {
+          .profile-apps-scroll { flex: 1 1 0; max-height: none; min-height: 560px; contain: size; }
+        }
         .profile-social-card { flex-shrink: 0; border: 1px solid var(--studio-border); border-radius: 16px; background: var(--studio-surface); overflow: hidden; box-shadow: 0 4px 18px rgba(0, 0, 0, 0.14); }
         .profile-social-card-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .6rem; padding: .8rem 1.25rem; border-bottom: 1px solid var(--studio-border); background: var(--studio-surface-soft); }
         .profile-social-card-title { display: flex; align-items: center; gap: .65rem; font: var(--pp-type-control) var(--font-heading); letter-spacing: .04em; }
