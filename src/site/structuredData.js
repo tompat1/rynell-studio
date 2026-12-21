@@ -1,6 +1,7 @@
 // JSON-LD for each page: one <script> with an @graph. Only facts that are visible on the page.
 // The site-wide entities (WebSite, Person) are described in full on the home page and
-// referenced by @id everywhere else.
+// referenced by @id elsewhere. Google doesn't follow an @id to another page, so the Person is
+// also included in full wherever it's the author (guides) or the subject (/about).
 import { SITE_URL, SITE_CONFIG, PRO_CHECKOUT_URL, PRO_PRICE_AMOUNT, PRO_PRICE_CURRENCY } from '../config/site';
 import { PRO_FAQ } from '../pro/proFeatures';
 import { breadcrumbTrail } from './breadcrumbs';
@@ -147,9 +148,9 @@ export function structuredData(route) {
   const graph = [];
   if (route.kind === 'tool') graph.push(webApp(route));
   if (route.page === 'pro') graph.push(proApp(route));
-  if (route.page === 'about') graph.push({ ...pageNode(route, 'AboutPage'), mainEntity: { '@id': PERSON_ID } });
+  if (route.page === 'about') graph.push({ ...pageNode(route, 'AboutPage'), mainEntity: { '@id': PERSON_ID } }, person());
   if (route.page === 'guides') graph.push(pageNode(route, 'CollectionPage'));
-  if (route.kind === 'guide') graph.push(article(route));
+  if (route.kind === 'guide') graph.push(article(route), person());
   graph.push(breadcrumbs(route));
   const faq = route.page === 'pro' ? PRO_FAQ : route.faq;
   if (faq?.length) graph.push(faqPage(faq));
