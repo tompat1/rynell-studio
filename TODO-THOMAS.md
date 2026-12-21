@@ -101,7 +101,7 @@ What's left after trim-3. Everything here needs your accounts or your decisions.
 
 The site is already live.
 
-- [x] **9. Verify the site** in Google Search Console and Bing Webmaster Tools. (Google done 2026-12-19: the rynell.org domain property, verified by DNS TXT, covers studio.rynell.org; sitemap submitted. Bing done 2026-12-20: https://studio.rynell.org/ added as its own site, verified by the meta tag `BING_SITE_VERIFICATION` on Production; the import only brought in https://rynell.org/.) Either:
+- [x] **9. Verify the site** in Google Search Console and Bing Webmaster Tools. (Google done 2026-12-19: the rynell.org domain property, verified by DNS TXT, covers studio.rynell.org; sitemap submitted. Bing done 2026-12-20: https://studio.rynell.org/ added as its own site, verified by the meta tag `BING_SITE_VERIFICATION` on Production; the import only brought in https://rynell.org/. Fully done 2026-12-21: both verified, sitemap submitted in both, no Google token needed because the domain property covers the subdomain; IndexNow notified of all 33 URLs the same day.) Either:
   - add the DNS TXT record each one gives you in Cloudflare DNS; or
   - set `GOOGLE_SITE_VERIFICATION` and `BING_SITE_VERIFICATION`.
 
