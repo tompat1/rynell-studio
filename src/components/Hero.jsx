@@ -101,6 +101,16 @@ const Hero = () => {
           margin-top: 1.8rem;
         }
 
+        /* The two buttons need about 370px on one line in Inter but less in the fallback
+           font, so on narrow phones they used to wrap only once Inter arrived, which moved
+           the hero (layout shift). Up to 429px they always stack, whichever font is showing. */
+        @media (max-width: 429px) {
+          .hero-cta-row {
+            flex-direction: column;
+            align-items: flex-start;
+          }
+        }
+
         /* The link is a still hit area; its face carries the motion, so a hover near the
            edge never slides the button out from under the pointer. */
         .hero-cta {
