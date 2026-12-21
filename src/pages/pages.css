@@ -231,3 +231,12 @@
   background: var(--bg-secondary);
 }
 .page-try-it strong { font: 400 1.5rem/1 var(--font-heading); letter-spacing: 1px; }
+
+/* About: the portrait floats beside the intro on wider screens and sits centred on phones. */
+.page-main .about-portrait { float: right; width: 320px; margin: 0.3rem 0 1.5rem 2rem; }
+.page-main .about-portrait img { display: block; width: 100%; height: auto; border: 3px solid var(--text-primary); box-shadow: 6px 6px 0 var(--primary-orange); background: #000; }
+.page-main .about-portrait figcaption { margin-top: 0.85rem; font: 600 0.9rem/1.4 var(--font-body); color: var(--text-secondary); }
+.page-main .about-portrait figcaption a { text-decoration: underline; text-underline-offset: 0.18em; }
+@media (max-width: 680px) {
+  .page-main .about-portrait { float: none; width: min(300px, 100%); margin: 0 auto 1.8rem; }
+}

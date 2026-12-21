@@ -1,8 +1,27 @@
 import PageShell from './PageShell';
 import { proPriceLabel, TIP_URL } from '../config/site';
+import coffeeSmall from '../assets/thomas-coffee-480.webp';
+import coffeeLarge from '../assets/thomas-coffee-800.webp';
 
 const AboutPage = ({ route, onContactClick }) => (
   <PageShell route={route} lead="Rynell Studio is a small, loud set of free creative tools made by Thomas Rynell, a digital designer in Stockholm.">
+    <figure className="about-portrait">
+      <img
+        src={coffeeSmall}
+        srcSet={`${coffeeSmall} 480w, ${coffeeLarge} 800w`}
+        sizes="(max-width: 680px) 300px, 320px"
+        width={800}
+        height={1203}
+        alt="Thomas Rynell drinking a latte from a black Rynell Studio mug"
+        loading="lazy"
+        decoding="async"
+      />
+      <figcaption>
+        Fuelled by coffee.
+        {TIP_URL && <> <a href={TIP_URL} target="_blank" rel="noopener noreferrer">Buy the next one ☕</a></>}
+      </figcaption>
+    </figure>
+
     <p>
       It started as a brand experiment and kept growing into the tools on this site: profile picture frames, converters,
       a vector tracer and a GIF maker.
@@ -29,7 +48,7 @@ const AboutPage = ({ route, onContactClick }) => (
       <p>
         Ideas, bugs or a tool you wish existed?{' '}
         {onContactClick
-          ? <button type="button" className="page-inline-btn" onClick={onContactClick}>Send a message</button>
+          ? <><button type="button" className="page-inline-btn" onClick={onContactClick}>Send a message</button>.</>
           : 'Use “Let’s talk” in the footer.'}
         {' '}See more of Thomas’s work at <a href="https://rynell.org" target="_blank" rel="noopener noreferrer">rynell.org</a>.
       </p>
