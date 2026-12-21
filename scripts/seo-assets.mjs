@@ -83,7 +83,10 @@ const SOURCES = {
   pro: ['src/pages/ProPage.jsx', 'src/pro/proFeatures.js'],
   terms: ['src/pages/LegalPages.jsx'],
   privacy: ['src/pages/LegalPages.jsx'],
-  refunds: ['src/pages/LegalPages.jsx']
+  refunds: ['src/pages/LegalPages.jsx'],
+  about: ['src/pages/AboutPage.jsx'],
+  guides: ['src/pages/GuidesPage.jsx', 'src/site/guides.js'],
+  guide: ['src/pages/GuidePage.jsx', 'src/site/guides.js']
 };
 
 function lastmod(route) {
