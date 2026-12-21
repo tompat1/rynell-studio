@@ -34,8 +34,6 @@ export const CONTENT_PAGES = [
     path: '/about',
     kind: 'page',
     page: 'about',
-    // Thomas approves this page before it goes live: remove `draft` to drop the banner.
-    draft: true,
     title: 'About Rynell Studio · Free browser tools by Thomas Rynell',
     description:
       'Rynell Studio is a set of free, private creative tools by digital designer Thomas Rynell. Why they run in your browser and how Pro keeps them free.',
