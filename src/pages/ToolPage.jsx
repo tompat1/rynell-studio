@@ -1,6 +1,6 @@
 import PageShell from './PageShell';
 import Faq from './Faq';
-import { Section } from './RichText';
+import { Inline, Section } from './RichText';
 import ToolSlot from '../components/ToolSlot';
 import { TOOLS } from '../site/lazyTools';
 import { routeByPath } from '../site/routes';
@@ -88,7 +88,7 @@ const ToolPage = ({ route }) => {
       {(route.sections || []).map((s) => <Section key={s.h} heading={s.h} blocks={s.blocks} />)}
       <section aria-labelledby="notes-heading">
         <h2 id="notes-heading">Good to know</h2>
-        {route.notes.map((n) => <p key={n}>{n}</p>)}
+        {route.notes.map((n) => <p key={n}><Inline text={n} /></p>)}
         {guide && (
           <p className="page-guide-link">
             Read the guide: <a href={guide.path}>{guide.h1}</a>

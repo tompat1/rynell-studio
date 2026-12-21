@@ -1,0 +1,40 @@
+import PageShell from './PageShell';
+import { proPriceLabel, TIP_URL } from '../config/site';
+
+const AboutPage = ({ route, onContactClick }) => (
+  <PageShell route={route} lead="Rynell Studio is a small, loud set of free creative tools made by Thomas Rynell, a digital designer in Stockholm.">
+    <p>
+      It started as a brand experiment and kept growing into the tools on this site: profile picture frames, converters,
+      a vector tracer and a GIF maker.
+    </p>
+
+    <section aria-labelledby="rules-heading">
+      <h2 id="rules-heading">Three rules shape every tool</h2>
+      <p><strong>Your files stay yours.</strong> Everything runs in your browser. Photos, PDFs and data are processed on your device and never uploaded. Close the tab and it’s gone.</p>
+      <p><strong>Free means free.</strong> No account, no watermark, no daily limit on the free tools, and no reduced-quality export.</p>
+      <p><strong>Designed, not generated.</strong> The tools are meant to look and feel good to use, not like one more grey online converter.</p>
+    </section>
+
+    <section aria-labelledby="free-heading">
+      <h2 id="free-heading">How it stays free</h2>
+      <p>
+        <a href="/pro">Rynell Studio Pro</a> is a one-time {proPriceLabel()} unlock that adds extras to four tools, such as batch
+        conversion, premium frames and video export. It pays for keeping the free tools free.
+        {TIP_URL && <> There’s also a <a href={TIP_URL} target="_blank" rel="noopener noreferrer">tip jar</a> if you just want to say thanks.</>}
+      </p>
+    </section>
+
+    <section aria-labelledby="contact-heading">
+      <h2 id="contact-heading">Get in touch</h2>
+      <p>
+        Ideas, bugs or a tool you wish existed?{' '}
+        {onContactClick
+          ? <button type="button" className="page-inline-btn" onClick={onContactClick}>Send a message</button>
+          : 'Use “Let’s talk” in the footer.'}
+        {' '}See more of Thomas’s work at <a href="https://rynell.org" target="_blank" rel="noopener noreferrer">rynell.org</a>.
+      </p>
+    </section>
+  </PageShell>
+);
+
+export default AboutPage;

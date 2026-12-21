@@ -584,6 +584,383 @@ export const TOOL_PAGES = [
     related: ['/compress-pdf', '/convert', '/compress-image']
   }),
 
+  // ---------- SEO step 2: vector hub, converter pairs, Instagram frame ----------
+  page({
+    "path": "/image-to-vector",
+    "tool": "vector",
+    "toolProps": {
+      "initialStyle": "flat"
+    },
+    "group": "Convert",
+    "priority": 0.9,
+    "title": "Image to vector converter · Trace PNG and JPG to SVG free",
+    "description": "Convert any image to vector: trace logos, icons and drawings into a clean, scalable SVG in your browser. Free, private, no sign-up.",
+    "h1": "Image to vector",
+    "crumb": "Vector",
+    "appName": "Vector",
+    "lead": "Vectorise an image in your browser. The tracer redraws a PNG or JPG as vector shapes and gives you an SVG that stays sharp at any size. Use it for logos, icons, signatures and line art. Nothing is uploaded.",
+    "steps": [
+      "Drop in a PNG or JPG. An SVG works too: it’s drawn as pixels and traced again.",
+      "The tracer finds the edges and colour areas and redraws them as paths.",
+      "Pick an engine (Sharp trace or Classic, or let Auto-pick compare both), a style such as Flat colour or Line art, and fine-tune the colours, detail and smoothing until the preview looks right.",
+      "Download the SVG, or a PNG up to 2048 px."
+    ],
+    "sections": [
+      {
+        "h": "Raster vs vector in one minute",
+        "blocks": [
+          "A raster image (PNG, JPG) is a grid of pixels: zoom in and it goes blocky. A vector image (SVG) is a set of shapes described by maths: zoom in and it stays sharp. Logos, icons and illustrations belong in vector. Photos belong in raster."
+        ]
+      },
+      {
+        "h": "What traces well",
+        "blocks": [
+          "Logos, icons, signatures, stamps, line art and flat illustrations with clear edges. Photos and gradients make heavy, messy files."
+        ]
+      },
+      {
+        "h": "Pick your starting format",
+        "blocks": [
+          {
+            "list": [
+              "[PNG to SVG](/png-to-svg): best for logos with transparent backgrounds",
+              "[JPG to SVG](/jpg-to-svg): for logos and scans you only have as JPG",
+              "[SVG to PNG](/svg-to-png): going the other way"
+            ]
+          }
+        ]
+      }
+    ],
+    "notes": [
+      "The free version exports the SVG and PNGs up to 2048 px. [Pro](/pro) adds colour layers, outline mode, batch tracing, large PNG export and smaller SVG output."
+    ],
+    "guide": "/guides/png-vs-svg",
+    "faq": [
+      {
+        "q": "Is it free?",
+        "a": "Yes, with no watermark or account."
+      },
+      {
+        "q": "What’s the best image to start from?",
+        "a": "The largest, sharpest version you have, ideally with a plain or transparent background."
+      },
+      {
+        "q": "Can I edit the SVG?",
+        "a": "Yes, in Figma, Illustrator, Inkscape or any code editor. The tool also has an SVG code view."
+      },
+      {
+        "q": "Can it vectorise a photo?",
+        "a": "It will try, but the result is usually a heavy file that doesn’t look like a photo any more. Tracing suits graphics."
+      },
+      {
+        "q": "Are my images uploaded?",
+        "a": "No. Tracing happens on your device."
+      }
+    ],
+    "related": [
+      "/png-to-svg",
+      "/jpg-to-svg",
+      "/image-to-favicon",
+      "/svg-to-png"
+    ]
+  }),
+  page({
+    "path": "/png-to-jpg",
+    "tool": "convert",
+    "toolProps": {
+      "preset": {
+        "mode": "image",
+        "format": "jpg"
+      }
+    },
+    "group": "Convert",
+    "title": "PNG to JPG converter · Smaller files, free and private",
+    "description": "Convert PNG to JPG in your browser. Pick a background colour for transparent areas and a quality level, then download. No upload, no daily limit.",
+    "h1": "PNG to JPG",
+    "crumb": "PNG to JPG",
+    "appName": "Convert",
+    "lead": "Convert PNG images to JPG for smaller files that upload and email easily. Transparent areas are filled with a background colour you choose. Free, and it all runs in your browser.",
+    "steps": [
+      "Drop in the PNG. JPG is selected as the output.",
+      "Pick a background colour for any transparent areas, and a compression level.",
+      "Check the before and after size, then download the JPG."
+    ],
+    "sections": [
+      {
+        "h": "When to convert PNG to JPG",
+        "blocks": [
+          "PNG is perfect for graphics but heavy for photos. If your PNG is a photo, converting it to JPG often makes it several times smaller with no visible difference. Keep PNG for screenshots, text and anything that needs transparency."
+        ]
+      }
+    ],
+    "notes": [
+      "JPG has no transparency. Without a colour picked, transparent areas become white."
+    ],
+    "faq": [
+      {
+        "q": "What happens to transparency?",
+        "a": "JPG can’t be transparent, so transparent areas are filled with the colour you choose."
+      },
+      {
+        "q": "Will I lose quality?",
+        "a": "JPG is lossy, but at high quality settings the difference is hard to see in photos. Text and sharp graphics can show soft edges, so keep those as PNG."
+      },
+      {
+        "q": "Is there a limit?",
+        "a": "No daily limit. Images can be up to 200 MB each."
+      },
+      {
+        "q": "Is my file uploaded?",
+        "a": "No."
+      }
+    ],
+    "related": [
+      "/jpg-to-png",
+      "/compress-image",
+      "/png-to-webp",
+      "/convert"
+    ]
+  }),
+  page({
+    "path": "/jpg-to-png",
+    "tool": "convert",
+    "toolProps": {
+      "preset": {
+        "mode": "image",
+        "format": "png"
+      }
+    },
+    "group": "Convert",
+    "title": "JPG to PNG converter · Lossless copies, free and private",
+    "description": "Convert JPG to PNG in your browser for a lossless copy you can edit without further quality loss. Free, no upload, no sign-up.",
+    "h1": "JPG to PNG",
+    "crumb": "JPG to PNG",
+    "appName": "Convert",
+    "lead": "Convert a JPG into a PNG: a lossless copy that won’t lose any more quality each time you edit and save it. Runs in your browser, free.",
+    "steps": [
+      "Drop in the JPG. PNG is selected as the output.",
+      "Turn compression off for an exact copy of the pixels, or leave it on for a smaller file.",
+      "Download the PNG."
+    ],
+    "sections": [
+      {
+        "h": "What PNG can and can’t do for a JPG",
+        "blocks": [
+          "Converting stops further quality loss, which is useful if you’re going to edit the image several times. It can’t restore detail the JPG already lost, and it won’t make the background transparent on its own. For that, use [remove background](/remove-background-profile-picture) (people) or edit it in a design tool."
+        ]
+      }
+    ],
+    "notes": [
+      "PNG is lossless, so the file is usually bigger than the JPG you started from."
+    ],
+    "faq": [
+      {
+        "q": "Why is the PNG bigger?",
+        "a": "PNG is lossless and stores every pixel exactly."
+      },
+      {
+        "q": "Will it make the background transparent?",
+        "a": "No, the background stays as it was."
+      },
+      {
+        "q": "Does it improve quality?",
+        "a": "No, it keeps the quality you have."
+      },
+      {
+        "q": "Is my file uploaded?",
+        "a": "No."
+      }
+    ],
+    "related": [
+      "/png-to-jpg",
+      "/jpg-to-svg",
+      "/compress-image",
+      "/convert"
+    ]
+  }),
+  page({
+    "path": "/png-to-webp",
+    "tool": "convert",
+    "toolProps": {
+      "preset": {
+        "mode": "image",
+        "format": "webp"
+      }
+    },
+    "group": "Convert",
+    "title": "PNG to WebP converter · Lighter images for the web",
+    "description": "Convert PNG to WebP in your browser for smaller, sharp website images that keep transparency. Free, private, no daily limit.",
+    "h1": "PNG to WebP",
+    "crumb": "PNG to WebP",
+    "appName": "Convert",
+    "lead": "Convert PNG to WebP for website images that load faster and keep their transparency. Free and private: the conversion happens in your browser.",
+    "steps": [
+      "Drop in the PNG. WebP is selected as the output.",
+      "Pick a compression level: Visually lossless suits most images.",
+      "Check the before and after size, then download the WebP."
+    ],
+    "sections": [
+      {
+        "h": "Why WebP for websites",
+        "blocks": [
+          "WebP files are usually much smaller than PNG at similar visual quality, and they support transparency. Smaller images mean faster pages, which visitors and search engines both notice. Every current browser supports WebP."
+        ]
+      }
+    ],
+    "notes": [
+      "Transparent areas in the PNG stay transparent in the WebP."
+    ],
+    "faq": [
+      {
+        "q": "Does WebP keep transparency?",
+        "a": "Yes."
+      },
+      {
+        "q": "Will every app open it?",
+        "a": "Browsers do. Some older desktop apps and upload forms don’t, so keep the PNG as a backup or convert back with [WebP to PNG](/webp-to-png)."
+      },
+      {
+        "q": "What about AVIF?",
+        "a": "AVIF can be even smaller. It’s under “More formats” in the [converter](/convert)."
+      },
+      {
+        "q": "Is my file uploaded?",
+        "a": "No."
+      }
+    ],
+    "related": [
+      "/webp-to-png",
+      "/compress-image",
+      "/png-to-jpg",
+      "/convert"
+    ]
+  }),
+  page({
+    "path": "/webp-to-jpg",
+    "tool": "convert",
+    "toolProps": {
+      "preset": {
+        "mode": "image",
+        "format": "jpg"
+      }
+    },
+    "group": "Convert",
+    "title": "WebP to JPG converter · Open WebP images anywhere",
+    "description": "Convert WebP to JPG in your browser so images open in any app. Choose a background colour for transparent areas. Free, no upload.",
+    "h1": "WebP to JPG",
+    "crumb": "WebP to JPG",
+    "appName": "Convert",
+    "lead": "Saved an image from a website and it’s a WebP? Convert WebP to JPG so it opens in any app, editor or upload form. Free, private, and done in your browser.",
+    "steps": [
+      "Drop in the WebP. JPG is selected as the output.",
+      "Pick a background colour for any transparent areas, and a compression level.",
+      "Download the JPG."
+    ],
+    "sections": [
+      {
+        "h": "JPG or PNG?",
+        "blocks": [
+          "Choose JPG for photos when you want a small, universally supported file. Choose [PNG](/webp-to-png) if the image has transparency, text or sharp graphics."
+        ]
+      }
+    ],
+    "notes": [
+      "An animated WebP is saved as a still JPG of its first frame."
+    ],
+    "faq": [
+      {
+        "q": "What happens to a transparent WebP?",
+        "a": "Transparent areas are filled with the background colour you choose."
+      },
+      {
+        "q": "Is quality lost?",
+        "a": "A little, because JPG is lossy, but at high quality it’s hard to see."
+      },
+      {
+        "q": "Can I convert many at once?",
+        "a": "One at a time free. Batch conversion is in [Pro](/pro)."
+      },
+      {
+        "q": "Is my file uploaded?",
+        "a": "No."
+      }
+    ],
+    "related": [
+      "/webp-to-png",
+      "/png-to-jpg",
+      "/compress-image",
+      "/convert"
+    ]
+  }),
+  page({
+    "path": "/instagram-profile-picture-frame",
+    "tool": "profile",
+    "toolProps": {
+      "initialPlatform": "instagram"
+    },
+    "group": "Profile Pic",
+    "title": "Instagram profile picture frame · Custom ring and colours",
+    "description": "Add a ring, badge or gradient frame to your Instagram profile picture in your own colours. Sized for Instagram’s circle crop. Free, no upload.",
+    "h1": "Instagram profile picture frame",
+    "crumb": "Instagram frame",
+    "appName": "Profile Pic",
+    "lead": "Make an Instagram profile picture frame: a ring, badge or gradient in your own colours, around your own photo. The export is sized for Instagram’s circle crop, so nothing important gets cut off. Your photo stays in your browser.",
+    "steps": [
+      "Add your photo. Instagram is already selected, so the preview shows its circle crop.",
+      "Pick a frame (arc, ring, badge or gradient), type your text and choose your colours.",
+      "Download the 1080 × 1080 PNG and set it as your Instagram profile photo."
+    ],
+    "sections": [
+      {
+        "h": "Frame ideas for Instagram",
+        "blocks": [
+          {
+            "list": [
+              "A thin ring in your brand colour, for creators and small businesses.",
+              "A gradient ring to stand out in a grid of faces.",
+              "A short badge: “Shop open”, “New drop”, “Booking”.",
+              "A seasonal or campaign frame you swap back after an event."
+            ]
+          }
+        ]
+      },
+      {
+        "h": "Sizing for Instagram",
+        "blocks": [
+          "Instagram shows your picture as a small circle. The tool exports a 1080 × 1080 px PNG with the frame pulled in slightly (96%) so it sits evenly inside Instagram’s crop. See every app in the [size guide](/profile-picture-size)."
+        ]
+      }
+    ],
+    "notes": [
+      "Instagram shows your picture tiny next to comments and in stories. Two or three words in strong contrast read best.",
+      "The same picture works on TikTok and Threads: pick the app before you download to get its version."
+    ],
+    "faq": [
+      {
+        "q": "Will it look like a Stories ring?",
+        "a": "It’s part of your picture, not Instagram’s live ring, so pick a style that still looks good when Instagram adds its own ring around active stories."
+      },
+      {
+        "q": "Can I use it on TikTok and Threads too?",
+        "a": "Yes. Export matched versions from the [profile picture maker](/profile-picture-maker)."
+      },
+      {
+        "q": "Is it free?",
+        "a": "Yes, with no watermark."
+      },
+      {
+        "q": "Is my photo uploaded?",
+        "a": "No."
+      }
+    ],
+    "related": [
+      "/profile-picture-maker",
+      "/remove-background-profile-picture",
+      "/profile-picture-size",
+      "/linkedin-profile-picture-frame"
+    ]
+  }),
+
   // ---------- GIF Maker ----------
   page({
     path: '/gif-maker',

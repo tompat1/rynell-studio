@@ -1,6 +1,7 @@
 // Every URL the site serves. Used by the app, the build-time pre-renderer and the sitemap.
 // Paths: lowercase, hyphenated, no trailing slash (Cloudflare Pages redirects /x/ to /x).
 import { TOOL_PAGES } from './toolPages';
+import { GUIDES } from './guides';
 import { PRO_FEATURES, PRO_FEATURE_GROUPS } from '../pro/proFeatures';
 import { proPriceLabel } from '../config/site';
 import { setSectionLookup } from './structuredData';
@@ -27,6 +28,31 @@ export const CONTENT_PAGES = [
     description: `${PRO_FEATURES.length} extras for ${listNames(proToolNames)}, for a one-time ${proPriceLabel()}. No subscription, no account, and your files stay on your device.`,
     h1: 'Rynell Studio Pro',
     crumb: 'Pro',
+    priority: 0.6
+  },
+  {
+    path: '/about',
+    kind: 'page',
+    page: 'about',
+    // Thomas approves this page before it goes live: remove `draft` to drop the banner.
+    draft: true,
+    title: 'About Rynell Studio · Free browser tools by Thomas Rynell',
+    description:
+      'Rynell Studio is a set of free, private creative tools by digital designer Thomas Rynell. Why they run in your browser and how Pro keeps them free.',
+    h1: 'About Rynell Studio',
+    crumb: 'About',
+    priority: 0.5
+  },
+  {
+    path: '/guides',
+    kind: 'page',
+    page: 'guides',
+    section: 'guides',
+    title: 'Guides · Profile pictures, image formats and file sizes',
+    description:
+      'Short, practical guides from Rynell Studio: profile picture sizes, open-to-work frames, when to vectorise a logo and why PDFs get so big.',
+    h1: 'Guides',
+    crumb: 'Guides',
     priority: 0.6
   },
   {
@@ -70,7 +96,7 @@ export const NOT_FOUND_ROUTE = {
   noindex: true
 };
 
-export const ROUTES = [HOME_ROUTE, ...TOOL_PAGES, ...CONTENT_PAGES];
+export const ROUTES = [HOME_ROUTE, ...TOOL_PAGES, ...CONTENT_PAGES, ...GUIDES];
 
 const BY_PATH = new Map(ROUTES.map((r) => [r.path, r]));
 

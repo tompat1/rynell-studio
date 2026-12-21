@@ -24,8 +24,10 @@ import { findRoute } from './site/routes'
 import ProPage from './pages/ProPage'
 import { TermsPage, PrivacyPage, RefundsPage } from './pages/LegalPages'
 import NotFoundPage from './pages/NotFoundPage'
+import AboutPage from './pages/AboutPage'
+import GuidesPage from './pages/GuidesPage'
 
-const CONTENT_PAGE_COMPONENTS = { pro: ProPage, terms: TermsPage, privacy: PrivacyPage, refunds: RefundsPage }
+const CONTENT_PAGE_COMPONENTS = { pro: ProPage, about: AboutPage, guides: GuidesPage, terms: TermsPage, privacy: PrivacyPage, refunds: RefundsPage }
 
 // AI Studio is loaded on demand. This line reads the build-time constant directly (not the
 // re-export from features.js) so the bundler sees a literal: with the flag off the import is
@@ -208,7 +210,7 @@ function App({ path = '/' }) {
 
       {route.kind === 'page' && (() => {
         const Page = CONTENT_PAGE_COMPONENTS[route.page]
-        return <Page route={route} />
+        return <Page route={route} onContactClick={() => setIsContactOpen(true)} />
       })()}
       {route.kind === 'not-found' && <NotFoundPage route={route} />}
       {route.kind === 'tool' && <ToolPage route={route} />}

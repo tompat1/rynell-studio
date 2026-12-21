@@ -807,7 +807,7 @@ const renderFrameToCanvas = (canvas, imageElement, config) => {
   }
 };
 
-const LinkedInProfileMaker = ({ initialPreset = null }) => {
+const LinkedInProfileMaker = ({ initialPreset = null, initialPlatform = 'linkedin' }) => {
   const startPreset = FRAME_PRESETS.find((p) => p.id === initialPreset) || null;
   const canvasRef = useRef(null);
   const fileInputRef = useRef(null);
@@ -864,7 +864,7 @@ const LinkedInProfileMaker = ({ initialPreset = null }) => {
   // Preview & Social optimization state
   const [previewTab, setPreviewTab] = useState('apps'); // 'apps' | 'compare' | 'profile'
   const [previewTheme, setPreviewTheme] = useState('split'); // 'light' | 'dark' | 'split'
-  const [selectedPlatformId, setSelectedPlatformId] = useState('linkedin');
+  const [selectedPlatformId, setSelectedPlatformId] = useState(initialPlatform);
   const [isRemovingBg, setIsRemovingBg] = useState(false);
   const [showBgInfo, setShowBgInfo] = useState(false);
   const bgInfoBtnRef = useRef(null);
