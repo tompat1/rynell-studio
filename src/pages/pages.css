@@ -55,6 +55,9 @@
 .page-main h3:where(:not(.tool-page-tool *)) { margin: 1.4rem 0 0.4rem; font: 700 1.05rem/1.35 var(--font-body); }
 .page-main p:where(:not(.tool-page-tool *)), .page-main li:where(:not(.tool-page-tool *)) { font: 400 1rem/1.65 var(--font-body); }
 .page-main a:not(.pro-btn):where(:not(.tool-page-tool *)) { color: var(--primary-orange); }
+/* Links inside running text are underlined, so colour isn't the only cue. */
+.page-main :is(p, li, dd):where(:not(.tool-page-tool *)) > a:not([class]) { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.18em; }
+.page-main :is(p, li, dd):where(:not(.tool-page-tool *)) > a:not([class]):hover { text-decoration-thickness: 2px; }
 .page-main ul:where(:not(.tool-page-tool *)), .page-main ol:where(:not(.tool-page-tool *)) { padding-left: 1.3rem; }
 .page-main li + li:where(:not(.tool-page-tool *)) { margin-top: 0.35rem; }
 .page-updated, .page-small { color: var(--text-secondary); font-size: 0.88rem !important; }

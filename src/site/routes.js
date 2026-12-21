@@ -71,7 +71,7 @@ export const CONTENT_PAGES = [
     page: 'privacy',
     title: 'Privacy · Rynell Studio',
     description:
-      'What studio.rynell.org does with your data: the tools run in your browser, so your files stay on your device. Here is the full list of what is and isn’t sent.',
+      'What studio.rynell.org does with your data: the tools run in your browser, so your files stay on your device. Here’s what is and isn’t sent.',
     h1: 'Privacy',
     crumb: 'Privacy',
     priority: 0.2
