@@ -29,7 +29,7 @@ What's left after trim-3. Everything here needs your accounts or your decisions.
   3. Redeploy (or wait for the next push), then paste the key into "I have a key" on any browser.
   4. To revoke it, change or delete the variable: devices drop Pro at their next daily check.
   5. Once, also buy Pro for €0 with a one-use 100% discount code in Polar, to see what a buyer sees.
-- [ ] **5a. Update the Pro description in Polar** (added 2026-12-20). Pro now has extras in all four tools, so the live product "Rynell Studio Pro" should list them. Paste this into the product's description (Polar takes Markdown). It matches the feature list in `src/pro/proFeatures.js`, so if Pro changes, update both. Check that "up to 3 browsers" still matches the License Keys activation limit.
+- [x] **5a. Update the Pro description in Polar** (added 2026-12-20; done 2026-12-25). Pro now has extras in all four tools, so the live product "Rynell Studio Pro" should list them. Paste this into the product's description (Polar takes Markdown). It matches the feature list in `src/pro/proFeatures.js`, so if Pro changes, update both. Check that "up to 3 browsers" still matches the License Keys activation limit.
 
   Short version, where Polar asks for one: "One-time unlock: extra features in Profile Pic, GIF Maker, Convert and Vector. No subscription, no account."
 
@@ -69,7 +69,7 @@ What's left after trim-3. Everything here needs your accounts or your decisions.
   - Smaller SVG: rounded numbers, merged same-colour shapes and less markup, with the bytes saved shown
 
   **How it works**
-  After checkout you get a license key by email. Paste it into "I have a key" on studio.rynell.org and Pro unlocks in that browser. One key works on up to 3 browsers. Your files never leave your device. Only the key and a device label are sent, to check the key.
+  After checkout you get a license key by email. Paste it into "I have a key" on studio.rynell.org and Pro unlocks in that browser. One key works on up to 3 browsers. Your files never leave your device. Unlocking Pro sends the key and a device label, to check the key.
 
   Full refund within 14 days of buying.
   ```

@@ -67,7 +67,7 @@ const ProPage = ({ route }) => {
           </li>
           <li>
             <strong>Private, like the free tools</strong>
-            <span>Pro runs in your browser too, so your files stay on your device. Only your license key and a device label are sent, to check the key.</span>
+            <span>Pro runs in your browser too, so your files stay on your device. Unlocking it sends your license key and a device label, to check the key.</span>
           </li>
           <li>
             <strong>Free stays free</strong>
