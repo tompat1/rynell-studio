@@ -3,9 +3,10 @@ import { encodeFramesToAnimatedGif } from '../utils/gifEncoder';
 import { extractArchive } from '../utils/archiveExtractor';
 import { BG_COLOR_MAP, DEMO_SEQUENCES, getDefaultFrames } from '../utils/gifSequencePresets';
 import { trackExport, trackToolStart } from '../utils/analytics';
-import TipLine from './TipLine';
+import PostExportLine from './PostExportLine';
 import { usePro } from '../pro/ProContext';
 import ProBadge from '../pro/ProBadge';
+import ProHint, { useProHint } from '../pro/ProHint';
 import { ensureBadgeFont } from '../pro/premiumFrames';
 import { CAPTION_FONTS, CAPTION_MAX_LENGTH, CAPTION_POSITIONS, CAPTION_STYLES, drawCaption } from '../pro/captions';
 import { pickVideoType, recordFrameSequence } from '../pro/animatedExport';
@@ -108,7 +109,8 @@ const AnimatedGifMaker = ({ convertOnPage = true }) => {
   const rawFramesRef = useRef([]);
 
   // ---- Pro: captions and video export ----
-  const { isPro, openPanel } = usePro();
+  const { isPro } = usePro();
+  const { hint, showHint, locked } = useProHint('gif');
   const [captionText, setCaptionText] = useState('');
   const [captionPosition, setCaptionPosition] = useState('bottom');
   const [captionFont, setCaptionFont] = useState('anton');
@@ -239,7 +241,7 @@ const AnimatedGifMaker = ({ convertOnPage = true }) => {
     const fileList = all.filter((f) => !isVideoFile(f));
     if (videos.length) {
       if (isPro) openVideoClip(videos[0]);
-      else openPanel('overview', 'gif-from-video');
+      else showHint('gif-from-video', { clicked: false });
     }
     if (fileList.length === 0) return;
 
@@ -325,7 +327,7 @@ const AnimatedGifMaker = ({ convertOnPage = true }) => {
 
   const chooseVideo = () => {
     if (!isPro) {
-      openPanel('overview', 'gif-from-video');
+      showHint('gif-from-video');
       return;
     }
     videoInputRef.current?.click();
@@ -908,7 +910,7 @@ const AnimatedGifMaker = ({ convertOnPage = true }) => {
   // Pro: the same frames as the GIF (captions included), recorded as MP4 or WebM in real time.
   const handleExportVideo = async () => {
     if (!isPro) {
-      openPanel('overview', 'gif-video');
+      showHint('gif-video');
       return;
     }
     const encoded = rawFramesRef.current;
@@ -942,7 +944,7 @@ const AnimatedGifMaker = ({ convertOnPage = true }) => {
 
   const handleFitSize = async () => {
     if (!isPro) {
-      openPanel('overview', 'gif-fit-size');
+      showHint('gif-fit-size');
       return;
     }
     const raw = rawFramesRef.current;
@@ -989,7 +991,7 @@ const AnimatedGifMaker = ({ convertOnPage = true }) => {
   // Pro: the same frames as animated WebP or APNG (full colour and transparency, usually smaller than GIF).
   const handleAltExport = async (format) => {
     if (!isPro) {
-      openPanel('overview', 'gif-webp-apng');
+      showHint('gif-webp-apng');
       return;
     }
     const raw = rawFramesRef.current;
@@ -1179,7 +1181,7 @@ const AnimatedGifMaker = ({ convertOnPage = true }) => {
               </button>
               <button
                 type="button"
-                className="action-pill-btn gif-video-in-btn"
+                className={`action-pill-btn gif-video-in-btn ${locked}`}
                 onClick={chooseVideo}
               >
                 Video to GIF {!isPro && <ProBadge className="tiny" />}
@@ -1206,6 +1208,7 @@ const AnimatedGifMaker = ({ convertOnPage = true }) => {
             }}
           />
 
+          <ProHint feature="gif-from-video" hint={hint} />
           {importNotice && <p className="gif-import-notice" role="status">{importNotice}</p>}
 
           {videoClip && (() => {
@@ -1838,10 +1841,11 @@ const AnimatedGifMaker = ({ convertOnPage = true }) => {
                     </label>
                   </div>
                 ) : (
-                  <button type="button" className="pill-btn small gif-caption-locked" onClick={() => openPanel('overview', 'gif-captions')}>
+                  <button type="button" className="pill-btn small gif-caption-locked pro-locked" onClick={() => showHint('gif-captions')}>
                     Add a caption over every frame
                   </button>
                 )}
+                <ProHint feature="gif-captions" hint={hint} />
               </div>
 
               {/* Look & crop (Pro) */}
@@ -1894,10 +1898,11 @@ const AnimatedGifMaker = ({ convertOnPage = true }) => {
                     </div>
                   </div>
                 ) : (
-                  <button type="button" className="pill-btn small gif-caption-locked" onClick={() => openPanel('overview', 'gif-looks')}>
+                  <button type="button" className="pill-btn small gif-caption-locked pro-locked" onClick={() => showHint('gif-looks')}>
                     Add a look or crop to every frame
                   </button>
                 )}
+                <ProHint feature="gif-looks" hint={hint} />
               </div>
 
               {/* Loop & Ping Pong */}
@@ -2074,11 +2079,12 @@ const AnimatedGifMaker = ({ convertOnPage = true }) => {
                       <span>KB</span>
                     </label>
                   )}
-                  <button type="button" className="action-secondary-btn gif-video-cta gif-fit-btn" onClick={handleFitSize} disabled={Boolean(fitStatus)}>
+                  <button type="button" className={`action-secondary-btn gif-video-cta gif-fit-btn ${locked}`} onClick={handleFitSize} disabled={Boolean(fitStatus)}>
                     {fitStatus
                       ? `Trying ${fitStatus.colors} colours at ${fitStatus.width}×${fitStatus.height}, ${fitStatus.frames} frames…`
                       : <>Fit to {formatKb(fitBytes)} {!isPro && <ProBadge className="tiny" />}</>}
                   </button>
+                  <ProHint feature="gif-fit-size" hint={hint} />
                   {fitNotice && <div className={`opt-notice-badge gif-fit-notice ${fitNotice.tone}`} role="status">{fitNotice.text}</div>}
                 </div>
 
@@ -2113,7 +2119,7 @@ const AnimatedGifMaker = ({ convertOnPage = true }) => {
                   <div className="results-secondary-actions">
                     <button
                       type="button"
-                      className="action-secondary-btn gif-video-cta"
+                      className={`action-secondary-btn gif-video-cta ${locked}`}
                       onClick={handleExportVideo}
                       disabled={videoProgress !== null || (isPro && !videoType)}
                       title={videoType ? 'Save the same animation as a video' : 'This browser can’t record video'}
@@ -2126,7 +2132,7 @@ const AnimatedGifMaker = ({ convertOnPage = true }) => {
                       <button
                         key={fmt}
                         type="button"
-                        className="action-secondary-btn gif-video-cta"
+                        className={`action-secondary-btn gif-video-cta ${locked}`}
                         onClick={() => handleAltExport(fmt)}
                         disabled={Boolean(altExport)}
                         title={fmt === 'webp' ? 'Animated WebP: full colour, usually much smaller than GIF' : 'Animated PNG: full colour and transparency'}
@@ -2157,9 +2163,11 @@ const AnimatedGifMaker = ({ convertOnPage = true }) => {
                       Open in new tab
                     </button>
                   </div>
+                  <ProHint feature="gif-video" hint={hint} />
+                  <ProHint feature="gif-webp-apng" hint={hint} />
                   {videoNotice && <p className="gif-video-notice" role="status">{videoNotice}</p>}
                   {altNotice && <p className="gif-video-notice" role="status">{altNotice}</p>}
-                  <TipLine tool="gif-maker" className="gif-tip-line" />
+                  <PostExportLine tool="gif-maker" className="gif-tip-line" />
                 </div>
 
                 {sentNotice && (

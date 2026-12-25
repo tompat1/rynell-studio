@@ -16,9 +16,10 @@ import {
 } from '../utils/pdfCompressor';
 import { triggerBlobDownload, stripFileExtension } from '../utils/downloadHelper';
 import { trackExport, trackToolStart } from '../utils/analytics';
-import TipLine from './TipLine';
+import PostExportLine from './PostExportLine';
 import { usePro } from '../pro/ProContext';
 import ProBadge from '../pro/ProBadge';
+import ProHint, { useProHint } from '../pro/ProHint';
 import {
   RESIZE_MODES,
   RESIZE_LIMIT,
@@ -350,7 +351,8 @@ const ConvertAnything = ({ preset = null }) => {
   const [flattenNested, setFlattenNested] = useState(true);
   const [csvCopied, setCsvCopied] = useState(false);
 
-  const { isPro, openPanel } = usePro();
+  const { isPro } = usePro();
+  const { hint, showHint, locked } = useProHint('convert');
   const fileInputRef = useRef(null);
 
   // The extras only apply while Pro is active, so a free download is never resized or size-capped.
@@ -533,7 +535,7 @@ const ConvertAnything = ({ preset = null }) => {
   // --- BATCH IMAGES (Pro): convert every dropped image with the current settings, one ZIP ---
   const handleBatchZip = async () => {
     if (!isPro) {
-      openPanel('overview', 'convert-batch');
+      showHint('convert-batch');
       return;
     }
     if (batchProgress || imgBatch.length < 2) return;
@@ -593,7 +595,7 @@ const ConvertAnything = ({ preset = null }) => {
   // --- PRO EXTRAS: resize, size limit, images to one PDF ---
   const chooseResizeMode = (id) => {
     if (id !== 'none' && !isPro) {
-      openPanel('overview', 'convert-resize');
+      showHint('convert-resize');
       return;
     }
     setResizeMode(id);
@@ -601,7 +603,7 @@ const ConvertAnything = ({ preset = null }) => {
 
   const toggleTarget = (on) => {
     if (!isPro) {
-      openPanel('overview', 'convert-target');
+      showHint('convert-target');
       return;
     }
     setTargetOn(on);
@@ -611,7 +613,7 @@ const ConvertAnything = ({ preset = null }) => {
 
   const handleMakePdf = async () => {
     if (!isPro) {
-      openPanel('overview', 'convert-pdf-merge');
+      showHint('convert-pdf-merge');
       return;
     }
     if (pdfMakeProgress || !pdfSourceImages.length) return;
@@ -827,7 +829,7 @@ const ConvertAnything = ({ preset = null }) => {
   // Pro: every page of the selected PDF (the original, not the compressed copy) as an image.
   const handlePdfToImages = async () => {
     if (!isPro) {
-      openPanel('overview', 'convert-pdf-images');
+      showHint('convert-pdf-images', { tool: 'compress-pdf' });
       return;
     }
     if (!activePdf || pageImgProgress) return;
@@ -1238,13 +1240,14 @@ const ConvertAnything = ({ preset = null }) => {
                         type="button"
                         role="radio"
                         aria-checked={(isPro ? resizeMode : 'none') === mode.id}
-                        className={`convert-chip ${(isPro ? resizeMode : 'none') === mode.id ? 'active' : ''}`}
+                        className={`convert-chip ${(isPro ? resizeMode : 'none') === mode.id ? 'active' : ''} ${mode.id === 'none' ? '' : locked}`}
                         onClick={() => chooseResizeMode(mode.id)}
                       >
                         {mode.label}
                       </button>
                     ))}
                   </div>
+                  <ProHint feature="convert-resize" hint={hint} />
                   {isPro && resizeMode === 'long' && (
                     <div className="convert-size-fields">
                       <label>Longest side <CommitNumber value={resizeLong} min={16} max={RESIZE_LIMIT} label="Longest side in pixels" onCommit={setResizeLong} /> px</label>
@@ -1268,7 +1271,7 @@ const ConvertAnything = ({ preset = null }) => {
                     <p className="convert-muted-note">{currentFormat.label} keeps its own size. Resizing works for PNG, JPG, WebP, AVIF, GIF, APNG and JXL.</p>
                   )}
 
-                  <label className="convert-compress-toggle">
+                  <label className={`convert-compress-toggle ${locked}`}>
                     <input
                       type="checkbox"
                       checked={isPro && targetOn}
@@ -1279,6 +1282,7 @@ const ConvertAnything = ({ preset = null }) => {
                       <span>Finds the best quality that fits, for upload forms with a size limit. JPG and WebP.</span>
                     </div>
                   </label>
+                  <ProHint feature="convert-target" hint={hint} />
                   {isPro && targetOn && (
                     <div className="convert-size-fields">
                       <label>Max <CommitNumber value={targetKb} min={5} max={100000} label="Maximum file size in KB" onCommit={setTargetKb} /> KB</label>
@@ -1440,7 +1444,7 @@ const ConvertAnything = ({ preset = null }) => {
                     </div>
                     <button
                       type="button"
-                      className="convert-btn secondary convert-batch-btn"
+                      className={`convert-btn secondary convert-batch-btn ${locked}`}
                       onClick={handleBatchZip}
                       disabled={Boolean(batchProgress) || imgProcessing}
                     >
@@ -1448,6 +1452,7 @@ const ConvertAnything = ({ preset = null }) => {
                         ? `Converting ${batchProgress.done + 1} of ${batchProgress.total}…`
                         : <>Convert all {imgBatch.length} (ZIP) {!isPro && <ProBadge className="tiny" />}</>}
                     </button>
+                    <ProHint feature="convert-batch" hint={hint} />
                     {batchNotice && <p className={`convert-batch-notice ${batchNotice.tone}`} role="status">{batchNotice.text}</p>}
                   </div>
                 )}
@@ -1493,7 +1498,7 @@ const ConvertAnything = ({ preset = null }) => {
                     </div>
                     <button
                       type="button"
-                      className="convert-btn secondary convert-batch-btn"
+                      className={`convert-btn secondary convert-batch-btn ${locked}`}
                       onClick={handleMakePdf}
                       disabled={Boolean(pdfMakeProgress) || !pdfSourceImages.length}
                     >
@@ -1501,10 +1506,11 @@ const ConvertAnything = ({ preset = null }) => {
                         ? `Adding page ${pdfMakeProgress.done + 1} of ${pdfMakeProgress.total}…`
                         : <>Make PDF ({pdfSourceImages.length} page{pdfSourceImages.length > 1 ? 's' : ''}) {!isPro && <ProBadge className="tiny" />}</>}
                     </button>
+                    <ProHint feature="convert-pdf-merge" hint={hint} />
                     {pdfMakeNotice && <p className={`convert-batch-notice ${pdfMakeNotice.tone}`} role="status">{pdfMakeNotice.text}</p>}
                   </div>
                 )}
-                {imgResult && <TipLine tool="convert-image" className="convert-tip-line" />}
+                {imgResult && <PostExportLine tool="convert" className="convert-tip-line" />}
               </div>
             </div>
           )}
@@ -1692,7 +1698,7 @@ const ConvertAnything = ({ preset = null }) => {
                   </div>
                   <button
                     type="button"
-                    className="convert-btn secondary convert-batch-btn convert-pages-btn"
+                    className={`convert-btn secondary convert-batch-btn convert-pages-btn ${locked}`}
                     onClick={handlePdfToImages}
                     disabled={!activePdf || Boolean(pageImgProgress)}
                   >
@@ -1700,6 +1706,7 @@ const ConvertAnything = ({ preset = null }) => {
                       ? `Rendering page ${pageImgProgress.done + 1} of ${pageImgProgress.total}…`
                       : <>Save pages as {pageImgFormat.toUpperCase()} {!isPro && <ProBadge className="tiny" />}</>}
                   </button>
+                  <ProHint feature="convert-pdf-images" hint={hint} />
                   {pageImgNotice && <p className={`convert-batch-notice ${pageImgNotice.tone}`} role="status">{pageImgNotice.text}</p>}
                 </div>
               </div>
@@ -1795,7 +1802,7 @@ const ConvertAnything = ({ preset = null }) => {
                       : 'Download compressed PDF'}
                   </button>
                 </div>
-                {activePdf?.result && <TipLine tool="convert-pdf" className="convert-tip-line" />}
+                {activePdf?.result && <PostExportLine tool="convert" className="convert-tip-line" />}
               </div>
             </div>
           )}
@@ -1938,7 +1945,7 @@ const ConvertAnything = ({ preset = null }) => {
                     Download CSV
                   </button>
                 </div>
-                {csvResult.csv && <TipLine tool="convert-data" className="convert-tip-line" />}
+                {csvResult.csv && <PostExportLine tool="convert" className="convert-tip-line" />}
               </div>
             </div>
           )}
@@ -2239,7 +2246,7 @@ const ConvertAnything = ({ preset = null }) => {
         }
         .convert-compress-toggle input { margin-top: .2rem; accent-color: var(--primary-orange); width: 16px; height: 16px; }
         .convert-compress-toggle strong { display: block; font: 700 .88rem var(--font-body); }
-        .convert-compress-toggle span { display: block; font: .74rem var(--font-body); color: var(--cv-muted); }
+        .convert-compress-toggle div > span { display: block; font: .74rem var(--font-body); color: var(--cv-muted); }
 
         .convert-compress-box { display: flex; flex-direction: column; gap: .65rem; }
         .convert-preset-pills { display: flex; flex-direction: column; gap: .4rem; }
@@ -2466,7 +2473,7 @@ const ConvertAnything = ({ preset = null }) => {
           border: 2px dashed var(--cv-border);
         }
         .convert-batch-copy strong { display: block; font: 700 .9rem var(--font-body); }
-        .convert-batch-copy span { display: block; margin-top: .15rem; font: .8rem/1.45 var(--font-body); color: var(--cv-muted); }
+        .convert-batch-copy > span { display: block; margin-top: .15rem; font: .8rem/1.45 var(--font-body); color: var(--cv-muted); }
         .convert-batch-btn { display: inline-flex; align-items: center; gap: .45rem; white-space: nowrap; }
         .convert-batch-notice { grid-column: 1 / -1; margin: 0; font: 600 .8rem/1.45 var(--font-body); color: var(--cv-text); }
         .convert-batch-notice.ok { color: var(--cv-green); }

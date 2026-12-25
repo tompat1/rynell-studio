@@ -149,13 +149,17 @@ export const PrivacyPage = ({ route }) => (
     </section>
     <section className="legal-section">
       <h2>What is stored on your device</h2>
-      <p>The site uses no cookies. It keeps a few things in your browser’s local storage:</p>
+      <p>The site uses no cookies. It keeps a few things in your browser’s own storage:</p>
       <ul>
         <li>your Pro license key and device ID, if you unlocked Pro;</li>
         <li>your saved Profile Pic presets, if you made any;</li>
         <li>
           how many files you have exported with each tool, so we can show a one-time note about Pro after the fifth. It
           never limits anything and is never sent to us;
+        </li>
+        <li>
+          that the short “Made something good?” line under the download buttons has been shown, kept only until you close
+          the tab (session storage);
         </li>
         <li>whether the voice feature is muted;</li>
         <li>a cached copy of the site’s own text content.</li>

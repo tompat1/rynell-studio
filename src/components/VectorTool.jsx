@@ -4,9 +4,10 @@ import { defaultSharpSettings, sharpPresets, sharpTraceDataUrl } from '../utils/
 import { scoreSvg } from '../utils/scoreSvg';
 import BeforeAfterSlider from './BeforeAfterSlider';
 import { trackExport, trackToolStart } from '../utils/analytics';
-import TipLine from './TipLine';
+import PostExportLine from './PostExportLine';
 import { usePro } from '../pro/ProContext';
 import ProBadge from '../pro/ProBadge';
+import ProHint, { useProHint } from '../pro/ProHint';
 import { OUTLINE_COLOURS, OUTLINE_WIDTH, PRECISION, optimizeSvg, outlineSvg } from '../pro/svgExtras';
 import sampleLogoUrl from '../assets/lightning_bolt_sticker_vector.svg';
 import samplePhotoUrl from '../assets/studio_portrait.jpg';
@@ -234,7 +235,8 @@ const VectorTool = ({ initialStyle = 'flat' }) => {
   const [outlineColour, setOutlineColour] = useState('layers');
   const [smaller, setSmaller] = useState(false);
   const [precision, setPrecision] = useState(PRECISION.initial);
-  const { isPro, openPanel } = usePro();
+  const { isPro } = usePro();
+  const { hint, showHint, locked } = useProHint('vector');
 
   const fileInputRef = useRef(null);
   const stageRef = useRef(null);
@@ -461,7 +463,7 @@ const VectorTool = ({ initialStyle = 'flat' }) => {
 
   const choosePngSize = (option) => {
     if (option.pro && !isPro) {
-      openPanel('overview', 'vector-png');
+      showHint('vector-png');
       return;
     }
     setPngSize(option.px);
@@ -469,7 +471,7 @@ const VectorTool = ({ initialStyle = 'flat' }) => {
 
   const downloadLayers = async () => {
     if (!isPro) {
-      openPanel('overview', 'vector-layers');
+      showHint('vector-layers');
       return;
     }
     if (!svg || layersBusy) return;
@@ -501,7 +503,7 @@ const VectorTool = ({ initialStyle = 'flat' }) => {
   // Trace every image in the batch with the current engine, style and sliders, one ZIP of SVGs.
   const traceBatch = async () => {
     if (!isPro) {
-      openPanel('overview', 'vector-batch');
+      showHint('vector-batch');
       return;
     }
     if (batchProgress || batch.length < 2) return;
@@ -547,7 +549,7 @@ const VectorTool = ({ initialStyle = 'flat' }) => {
 
   const toggleOutline = () => {
     if (!isPro) {
-      openPanel('overview', 'vector-outline');
+      showHint('vector-outline');
       return;
     }
     setOutline((v) => !v);
@@ -555,7 +557,7 @@ const VectorTool = ({ initialStyle = 'flat' }) => {
 
   const toggleSmaller = () => {
     if (!isPro) {
-      openPanel('overview', 'vector-smaller');
+      showHint('vector-smaller');
       return;
     }
     setSmaller((v) => !v);
@@ -863,7 +865,7 @@ const VectorTool = ({ initialStyle = 'flat' }) => {
                   <div className="vt-group-head">
                     <span>Finish</span>
                   </div>
-                  <label className="vt-check">
+                  <label className={`vt-check ${locked}`}>
                     <input type="checkbox" checked={outlineOn} onChange={toggleOutline} />
                     <span>Outline mode {!isPro && <ProBadge className="tiny" />}</span>
                   </label>
@@ -885,7 +887,8 @@ const VectorTool = ({ initialStyle = 'flat' }) => {
                   ) : (
                     <p className="vt-note">Strokes only, no fills. For cutters, plotters and line art.</p>
                   )}
-                  <label className="vt-check">
+                  <ProHint feature="vector-outline" hint={hint} />
+                  <label className={`vt-check ${locked}`}>
                     <input type="checkbox" checked={smallerOn} onChange={toggleSmaller} />
                     <span>Smaller SVG {!isPro && <ProBadge className="tiny" />}</span>
                   </label>
@@ -905,6 +908,7 @@ const VectorTool = ({ initialStyle = 'flat' }) => {
                   ) : (
                     <p className="vt-note">Rounds the numbers, merges same-colour shapes and drops extra markup.</p>
                   )}
+                  <ProHint feature="vector-smaller" hint={hint} />
                 </div>
               )}
             </div>
@@ -1048,15 +1052,17 @@ const VectorTool = ({ initialStyle = 'flat' }) => {
                     {PNG_SIZES.map((o) => {
                       const active = (isPro ? pngSize : PNG_EXPORT_SIZE) === o.px;
                       return (
-                        <button key={o.px} type="button" className={`vt-chip ${active ? 'active' : ''}`} aria-pressed={active} onClick={() => choosePngSize(o)}>
+                        <button key={o.px} type="button" className={`vt-chip ${active ? 'active' : ''} ${o.pro ? locked : ''}`} aria-pressed={active} onClick={() => choosePngSize(o)}>
                           {o.px} {o.pro && !isPro && <ProBadge className="tiny" />}
                         </button>
                       );
                     })}
                   </div>
-                  <button type="button" className="vt-btn secondary vt-layers-btn" onClick={downloadLayers} disabled={busy || layersBusy || palette.length < 1}>
+                  <button type="button" className={`vt-btn secondary vt-layers-btn ${locked}`} onClick={downloadLayers} disabled={busy || layersBusy || palette.length < 1}>
                     {layersBusy ? 'Building layers…' : <>Colour layers (ZIP) {!isPro && <ProBadge className="tiny" />}</>}
                   </button>
+                  <ProHint feature="vector-png" hint={hint} />
+                  <ProHint feature="vector-layers" hint={hint} />
                 </div>
               )}
 
@@ -1070,15 +1076,16 @@ const VectorTool = ({ initialStyle = 'flat' }) => {
                         : `The preview traces the first one, free as always. Pro traces all ${batch.length} at once, in one ZIP.`}
                     </span>
                   </div>
-                  <button type="button" className="vt-btn secondary vt-batch-btn" onClick={traceBatch} disabled={Boolean(batchProgress) || autoPicking}>
+                  <button type="button" className={`vt-btn secondary vt-batch-btn ${locked}`} onClick={traceBatch} disabled={Boolean(batchProgress) || autoPicking}>
                     {batchProgress
                       ? `Tracing ${batchProgress.done + 1} of ${batchProgress.total}…`
                       : <>Trace all {batch.length} (ZIP) {!isPro && <ProBadge className="tiny" />}</>}
                   </button>
+                  <ProHint feature="vector-batch" hint={hint} />
                   {batchNotice && <p className={`vt-batch-notice ${batchNotice.tone}`} role="status">{batchNotice.text}</p>}
                 </div>
               )}
-              {svg && <TipLine tool="vector" className="vt-tip-line" />}
+              {svg && <PostExportLine tool="vector" className="vt-tip-line" />}
             </div>
           </div>
         </div>

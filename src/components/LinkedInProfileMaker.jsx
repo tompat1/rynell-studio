@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import samplePortrait from '../assets/studio_portrait.jpg';
 import { createZipArchive } from '../utils/imageCompressor';
 import { triggerBlobDownload } from '../utils/downloadHelper';
-import TipLine from './TipLine';
+import PostExportLine from './PostExportLine';
 import { trackExport, trackToolStart } from '../utils/analytics';
 import { DEFAULT_BADGE_FONT, curvedTextGeometry, curvedTextSweep, drawRoundedRectPath, drawCurvedText, ensureHashtag, hexToRgba } from '../utils/frameDrawing';
 import {
@@ -18,6 +18,7 @@ import {
 import { ANIMATION_MOTIONS, pickVideoType, recordAnimatedVideo, renderAnimatedGif } from '../pro/animatedExport';
 import { usePro } from '../pro/ProContext';
 import ProBadge from '../pro/ProBadge';
+import ProHint, { useProHint } from '../pro/ProHint';
 import { MAX_SAVED_PRESETS, readSavedPresets, writeSavedPresets } from '../pro/presetStore';
 import { PHOTO_BACKDROPS, PHOTO_LOOKS, applyPhotoLook, drawBackdrop } from '../pro/photoLooks';
 import { BANNER_SIZES, BANNER_TEXT_MAX, drawBanner } from '../pro/banner';
@@ -847,7 +848,8 @@ const LinkedInProfileMaker = ({ initialPreset = null, initialPlatform = 'linkedi
   const [bannerText, setBannerText] = useState('');
   const [bannerSizeId, setBannerSizeId] = useState('linkedin');
   const bannerCanvasRef = useRef(null);
-  const { isPro, openPanel } = usePro();
+  const { isPro } = usePro();
+  const { hint, showHint, locked } = useProHint('profile-pic');
 
   // Pro looks only apply while Pro is active, so a free export can never contain them.
   const frameSettings = useMemo(() => ({
@@ -1338,10 +1340,10 @@ const LinkedInProfileMaker = ({ initialPreset = null, initialPlatform = 'linkedi
   // ---- Pro features (Profile Pic) ----
   const videoType = useMemo(() => pickVideoType(), []);
 
-  /** Pro features stay visible; for free users the control opens the Pro panel instead. */
+  /** Pro features stay visible; for free users the control opens a short note under it instead. */
   const requirePro = (featureId) => {
     if (isPro) return true;
-    openPanel('overview', featureId);
+    showHint(featureId);
     return false;
   };
 
@@ -1427,7 +1429,7 @@ const LinkedInProfileMaker = ({ initialPreset = null, initialPlatform = 'linkedi
   };
 
   const selectLook = (look) => {
-    if (!activePhoto || !requirePro('looks')) return;
+    if (!activePhoto || (look.id !== 'none' && !requirePro('looks'))) return;
     updateActivePhoto({ look: look.id });
     setNotice(look.id === 'none' ? 'Photo look off.' : `${look.label} look applied.`);
   };
@@ -1824,17 +1826,18 @@ const LinkedInProfileMaker = ({ initialPreset = null, initialPlatform = 'linkedi
                         type="button"
                         role="radio"
                         aria-checked={frameSettings.frameStyle === style.id}
-                        className={`profile-frame-tab ${frameSettings.frameStyle === style.id ? 'active' : ''} ${premium ? 'is-pro' : ''}`}
+                        className={`profile-frame-tab ${frameSettings.frameStyle === style.id ? 'active' : ''} ${premium ? `is-pro ${locked}` : ''}`}
                         title={style.desc}
                         onClick={() => selectFrameStyle(style)}
                       >
                         <span className="profile-frame-tab-icon">{style.icon}</span>
                         <span>{style.label}</span>
-                        {premium && <ProBadge className="tiny" />}
+                        {premium && !isPro && <ProBadge className="tiny" />}
                       </button>
                     );
                   })}
                 </div>
+                <ProHint feature="frames" hint={hint} />
               </div>
 
               {/* Badge Copy Input (Always starts with #) + Presets */}
@@ -1881,14 +1884,15 @@ const LinkedInProfileMaker = ({ initialPreset = null, initialPlatform = 'linkedi
                         type="button"
                         role="radio"
                         aria-checked={frameSettings.badgeFont === font.id}
-                        className={`profile-preset-chip ${frameSettings.badgeFont === font.id ? 'active' : ''}`}
+                        className={`profile-preset-chip ${frameSettings.badgeFont === font.id ? 'active' : ''} ${font.pro ? locked : ''}`}
                         onClick={() => selectBadgeFont(font)}
                       >
                         {font.label}
-                        {font.pro && <ProBadge className="tiny" />}
+                        {font.pro && !isPro && <ProBadge className="tiny" />}
                       </button>
                     ))}
                   </div>
+                  <ProHint feature="fonts" hint={hint} />
                 </div>
               )}
 
@@ -1937,6 +1941,7 @@ const LinkedInProfileMaker = ({ initialPreset = null, initialPlatform = 'linkedi
                     Save your frame, colours, badge text and font as named presets on this device.
                   </button>
                 )}
+                <ProHint feature="presets" hint={hint} />
               </div>
 
               {/* Frame Color, Secondary Gradient Color & Text Color + Thickness/Type Size */}
@@ -2271,7 +2276,7 @@ const LinkedInProfileMaker = ({ initialPreset = null, initialPlatform = 'linkedi
                         key={backdrop.id}
                         type="button"
                         aria-pressed={Boolean(on)}
-                        className={`profile-preset-chip ${on ? 'active' : ''}`}
+                        className={`profile-preset-chip ${on ? 'active' : ''} ${locked}`}
                         onClick={() => selectBackdrop(backdrop)}
                         disabled={isRemovingBg}
                         title={backdrop.hint}
@@ -2282,6 +2287,7 @@ const LinkedInProfileMaker = ({ initialPreset = null, initialPlatform = 'linkedi
                     );
                   })}
                 </div>
+                <ProHint feature="backdrops" hint={hint} />
 
               </div>
 
@@ -2300,7 +2306,7 @@ const LinkedInProfileMaker = ({ initialPreset = null, initialPlatform = 'linkedi
                         type="button"
                         role="radio"
                         aria-checked={current === look.id}
-                        className={`profile-preset-chip ${current === look.id ? 'active' : ''}`}
+                        className={`profile-preset-chip ${current === look.id ? 'active' : ''} ${look.id === 'none' ? '' : locked}`}
                         onClick={() => selectLook(look)}
                       >
                         {look.label}
@@ -2308,6 +2314,7 @@ const LinkedInProfileMaker = ({ initialPreset = null, initialPlatform = 'linkedi
                     );
                   })}
                 </div>
+                <ProHint feature="looks" hint={hint} />
                 {isPro && activePhoto && activePhoto.look !== 'none' && (
                   <label className="profile-range-control" style={{ marginTop: '.7rem' }}>
                     <span>
@@ -2989,7 +2996,7 @@ const LinkedInProfileMaker = ({ initialPreset = null, initialPlatform = 'linkedi
               <input type="checkbox" checked={addCredit} onChange={(event) => setAddCredit(event.target.checked)} />
               Add a small “made with studio.rynell.org” credit
             </label>
-            <TipLine tool="profile-pic" className="profile-tip-line" />
+            <PostExportLine tool="profile-pic" className="profile-tip-line" />
             <div className="profile-pro-exports" aria-label="Pro exports">
               <span className="profile-pro-exports-label">PRO EXPORTS {!isPro && <ProBadge className="tiny" />}</span>
               <label className="profile-motion-select">
@@ -2998,21 +3005,23 @@ const LinkedInProfileMaker = ({ initialPreset = null, initialPlatform = 'linkedi
                   {ANIMATION_MOTIONS.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
                 </select>
               </label>
-              <button type="button" className="profile-download-pack-btn" onClick={() => exportAnimated('gif')} disabled={Boolean(proExporting)}>
+              <button type="button" className={`profile-download-pack-btn ${locked}`} onClick={() => exportAnimated('gif')} disabled={Boolean(proExporting)}>
                 {proExporting === 'gif' ? 'RENDERING GIF…' : 'ANIMATED GIF'}
               </button>
               <button
                 type="button"
-                className="profile-download-pack-btn"
+                className={`profile-download-pack-btn ${locked}`}
                 onClick={() => exportAnimated('video')}
                 disabled={Boolean(proExporting) || (isPro && !videoType)}
                 title={videoType ? undefined : 'This browser can’t record video'}
               >
                 {proExporting === 'video' ? 'RECORDING…' : `ANIMATED ${videoType ? videoType.ext.toUpperCase() : 'VIDEO'}`}
               </button>
-              <button type="button" className="profile-download-pack-btn" onClick={exportBatchZip} disabled={Boolean(proExporting) || isExportingPack}>
+              <button type="button" className={`profile-download-pack-btn ${locked}`} onClick={exportBatchZip} disabled={Boolean(proExporting) || isExportingPack}>
                 {proExporting === 'batch' ? 'PACKING…' : `ALL ${photos.length} PHOTO${photos.length === 1 ? '' : 'S'} × 10 SIZES`}
               </button>
+              <ProHint feature="animated" hint={hint} />
+              <ProHint feature="batch" hint={hint} />
             </div>
             <div className="profile-banner-block" role="group" aria-label="Matching banner">
               <div className="profile-banner-head">
@@ -3047,10 +3056,11 @@ const LinkedInProfileMaker = ({ initialPreset = null, initialPlatform = 'linkedi
                   placeholder={defaultBannerText}
                   aria-label="Banner text"
                 />
-                <button type="button" className="profile-download-pack-btn" onClick={exportBanner}>
+                <button type="button" className={`profile-download-pack-btn ${locked}`} onClick={exportBanner}>
                   DOWNLOAD BANNER {!isPro && <ProBadge className="tiny" />}
                 </button>
               </div>
+              <ProHint feature="banner" hint={hint} />
               <p className="profile-help-text">Same colours and font as your frame. The text stays on the right, clear of where your profile picture covers the banner.</p>
             </div>
           </div>

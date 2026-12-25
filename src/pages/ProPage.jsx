@@ -93,7 +93,7 @@ const ProPage = ({ route }) => {
               )}
               <ul className="pro-feature-list pro-tool-features">
                 {group.features.map((f) => (
-                  <li key={f.id}>
+                  <li key={f.id} id={f.id}>
                     <strong>{f.title}</strong>
                     <span>{f.text}</span>
                   </li>

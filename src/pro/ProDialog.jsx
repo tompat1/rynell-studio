@@ -43,7 +43,7 @@ export const ProFeatureGroups = ({ headingLevel = 3 }) => {
   ));
 };
 
-/** The Pro panel: opened from a PRO badge, /pro, "Pro active" in the navbar (the not-yet-Pro button links to /pro), or "Restore Pro" in the footer. */
+/** The Pro panel: opened from “I have a key” in a tool, the Pro note, /pro, "Pro active" in the navbar (the not-yet-Pro button links to /pro), or "Restore Pro" in the footer. */
 const ProDialog = () => {
   const { panel, closePanel, isPro, deactivate } = usePro();
   const closeRef = useRef(null);

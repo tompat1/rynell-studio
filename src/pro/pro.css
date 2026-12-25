@@ -164,3 +164,46 @@
   .pro-nudge { animation-name: pro-nudge-fade; }
   @keyframes pro-nudge-fade { from { opacity: 0; } to { opacity: 1; } }
 }
+
+/* Locked Pro controls in the tools, and the note that opens under them (ProHint). */
+/* Repeated class: the tools' own button styles must not win. The PRO pill keeps its colours. */
+.pro-locked.pro-locked.pro-locked { color: var(--text-secondary); }
+button.pro-locked.pro-locked.pro-locked { border-style: dashed; }
+.pro-hint {
+  flex-basis: 100%;
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0.6rem 0 0;
+  padding: 0.6rem 0.8rem;
+  border-left: 4px solid var(--primary-orange);
+  background: color-mix(in srgb, var(--primary-orange) 10%, transparent);
+  color: var(--text-primary);
+  font: 400 0.875rem/1.5 var(--font-body);
+  letter-spacing: normal;
+  text-align: left;
+  text-transform: none;
+}
+.pro-hint a,
+.pro-hint button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-color: var(--primary-orange);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.pro-hint a:hover,
+.pro-hint button:hover { color: var(--primary-orange); }
+
+/* /pro#feature: clear the fixed navbar and point out the feature for a moment. */
+.pro-tool-features li { scroll-margin-top: 7rem; }
+.pro-tool-features li:target { border-color: var(--primary-orange); animation: pro-feature-target 2.4s ease-out both; }
+@keyframes pro-feature-target {
+  0%, 50% { background: color-mix(in srgb, var(--primary-orange) 28%, transparent); }
+  100% { background: transparent; }
+}

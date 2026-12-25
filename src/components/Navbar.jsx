@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import boltSvg from '../assets/lightning_bolt_sticker_vector.svg';
 import { useAuth } from '../contexts/AuthContext';
 import { usePro } from '../pro/ProContext';
+import { proPriceLabel } from '../config/site';
 import { ENABLE_COMMERCE, ENABLE_AI_STUDIO } from '../config/features';
 import aboutImg from '../assets/studio_portrait.jpg';
 import { NavToolThumb } from './NavThumbs';
@@ -22,7 +23,7 @@ const Navbar = ({ cartCount, onCartClick, onSearchClick, onAccountClick, onConta
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const { user, isRegistered } = useAuth();
   const { isPro, openPanel } = usePro();
-  const proLabel = isPro ? 'Pro active' : 'Let\u2019s go Pro';
+  const proLabel = isPro ? 'Pro active' : `Pro · ${proPriceLabel()}`;
   const navItems = FIXED_NAV_ITEMS;
 
   useEffect(() => {

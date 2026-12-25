@@ -9,6 +9,7 @@ import ToolPage from './pages/ToolPage'
 import { requestConvertMode } from './utils/convertModeBus'
 import { mountAllTools } from './utils/toolMount'
 import { trackLinks } from './utils/linkTracking'
+import HomeProStrip from './components/HomeProStrip'
 import MadeByStrip from './components/MadeByStrip'
 import HomeWhyLocal from './components/HomeWhyLocal'
 import Footer from './components/Footer'
@@ -286,6 +287,7 @@ function App({ path = '/' }) {
             { href: '/gif-maker', label: 'Make an animated GIF' }
           ]}
         />
+        <HomeProStrip />
         <HomeToolLinks
           label="Guides"
           links={[
