@@ -17,6 +17,7 @@ export const PUBLIC_CONFIG_KEYS = [
   'TIP_URL',
   'ANALYTICS_PROVIDER',
   'ANALYTICS_ID',
+  'ANALYTICS_SCRIPT_URL',
   'GOOGLE_SITE_VERIFICATION',
   'BING_SITE_VERIFICATION',
   'LINKEDIN_URL'
@@ -34,6 +35,7 @@ export const PUBLIC_CONFIG_DEFAULTS = {
   TIP_URL: '', // Polar pay-what-you-want checkout link; tip links are hidden while empty
   ANALYTICS_PROVIDER: '', // 'plausible' | 'umami' | 'cloudflare'
   ANALYTICS_ID: '', // Plausible domain, Umami website ID or Cloudflare beacon token
+  ANALYTICS_SCRIPT_URL: '', // optional: the provider's script URL (Plausible's own per-site script, or a first-party proxy path)
   GOOGLE_SITE_VERIFICATION: '', // content of the google-site-verification meta tag
   BING_SITE_VERIFICATION: '', // content of the msvalidate.01 meta tag
   LINKEDIN_URL: '' // Thomas's LinkedIn profile URL, for the Person sameAs in the JSON-LD; left out while empty

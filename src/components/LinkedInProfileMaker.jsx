@@ -3,7 +3,7 @@ import samplePortrait from '../assets/studio_portrait.jpg';
 import { createZipArchive } from '../utils/imageCompressor';
 import { triggerBlobDownload } from '../utils/downloadHelper';
 import TipLine from './TipLine';
-import { track, trackToolUsed } from '../utils/analytics';
+import { trackExport, trackToolStart } from '../utils/analytics';
 import { DEFAULT_BADGE_FONT, curvedTextGeometry, curvedTextSweep, drawRoundedRectPath, drawCurvedText, ensureHashtag, hexToRgba } from '../utils/frameDrawing';
 import {
   BADGE_FONTS,
@@ -807,6 +807,9 @@ const renderFrameToCanvas = (canvas, imageElement, config) => {
   }
 };
 
+// Analytics: exports with a cut-out count for the background remover.
+const exportTool = (photos) => (photos.some((p) => p?.bgRemoved) ? 'remove-bg' : 'profile-pic');
+
 const LinkedInProfileMaker = ({ initialPreset = null, initialPlatform = 'linkedin' }) => {
   const startPreset = FRAME_PRESETS.find((p) => p.id === initialPreset) || null;
   const canvasRef = useRef(null);
@@ -1061,6 +1064,7 @@ const LinkedInProfileMaker = ({ initialPreset = null, initialPlatform = 'linkedi
 
   const handleFilesSelected = (fileList) => {
     if (!fileList || fileList.length === 0) return;
+    trackToolStart('profile-pic');
     const incomingFiles = Array.from(fileList);
 
     incomingFiles.forEach((file) => {
@@ -1145,6 +1149,7 @@ const LinkedInProfileMaker = ({ initialPreset = null, initialPlatform = 'linkedi
       return;
     }
 
+    trackToolStart('remove-bg');
     setIsRemovingBg(true);
     setNotice(
       (await segmenterNeedsDownload())
@@ -1181,6 +1186,7 @@ const LinkedInProfileMaker = ({ initialPreset = null, initialPlatform = 'linkedi
   const handleSelectBgColor = async (colorValue) => {
     if (!activePhoto) return;
     if (colorValue !== 'transparent' && !activePhoto.bgRemoved) {
+      trackToolStart('remove-bg');
       setIsRemovingBg(true);
       setNotice(
         (await segmenterNeedsDownload())
@@ -1291,8 +1297,7 @@ const LinkedInProfileMaker = ({ initialPreset = null, initialPlatform = 'linkedi
         return false;
       }
       triggerBlobDownload(blob, `rynell-${platform.id}-profile-${platform.size}x${platform.size}.png`);
-      trackToolUsed('profile-pic');
-      track('Export clicked', { tool: 'profile-pic', format: 'png' });
+      trackExport(exportTool([activePhoto]), 'png');
       setNotice(`${platform.name} PNG downloaded · ${platform.size} × ${platform.size} px`);
       return true;
     },
@@ -1321,8 +1326,7 @@ const LinkedInProfileMaker = ({ initialPreset = null, initialPlatform = 'linkedi
       }
       const zipBlob = await createZipArchive(zipEntries);
       triggerBlobDownload(zipBlob, 'rynell-all-10-socials.zip');
-      trackToolUsed('profile-pic');
-      track('Export clicked', { tool: 'profile-pic', format: 'zip' });
+      trackExport(exportTool([activePhoto]), 'zip');
       setNotice(`All ${zipEntries.length} profile pictures downloaded as a ZIP.`);
     } catch {
       setNotice('ZIP export failed. Try again.');
@@ -1343,12 +1347,14 @@ const LinkedInProfileMaker = ({ initialPreset = null, initialPlatform = 'linkedi
 
   const selectFrameStyle = (style) => {
     if (PREMIUM_FRAME_IDS.has(style.id) && !requirePro('frames')) return;
+    trackToolStart('profile-pic');
     setFrameStyle(style.id);
     setNotice(`${style.label} frame selected.`);
   };
 
   const selectBadgeFont = (font) => {
     if (font.pro && !requirePro('fonts')) return;
+    trackToolStart('profile-pic');
     setBadgeFont(font.id);
     setNotice(`${font.label} badge font selected.`);
   };
@@ -1402,6 +1408,7 @@ const LinkedInProfileMaker = ({ initialPreset = null, initialPlatform = 'linkedi
     }
     let cutout = activePhoto.cutoutSrc;
     if (!cutout) {
+      trackToolStart('remove-bg');
       setIsRemovingBg(true);
       setNotice(
         (await segmenterNeedsDownload())
@@ -1466,8 +1473,7 @@ const LinkedInProfileMaker = ({ initialPreset = null, initialPlatform = 'linkedi
       return;
     }
     triggerBlobDownload(blob, `rynell-${bannerSize.id}-banner-${bannerSize.w}x${bannerSize.h}.png`);
-    trackToolUsed('profile-pic');
-    track('Export clicked', { tool: 'profile-pic', format: 'banner' });
+    trackExport('profile-pic', 'png');
     setNotice(`${bannerSize.label} downloaded · ${bannerSize.w} × ${bannerSize.h} px`);
   };
 
@@ -1506,15 +1512,13 @@ const LinkedInProfileMaker = ({ initialPreset = null, initialPlatform = 'linkedi
         setNotice('Rendering animated GIF…');
         const blob = await renderAnimatedGif({ drawFrame: draw, size: 480, frameCount: 30, delayMs: 60 });
         triggerBlobDownload(blob, `rynell-profile-animated-${motion}-480x480.gif`);
-        trackToolUsed('profile-pic');
-        track('Export clicked', { tool: 'profile-pic', format: 'gif' });
+        trackExport(exportTool([activePhoto]), 'gif');
         setNotice(`Animated GIF downloaded · 480 × 480 px · ${(blob.size / 1048576).toFixed(1)} MB`);
       } else {
         setNotice('Recording video (about 6 seconds)…');
         const { blob, ext } = await recordAnimatedVideo({ drawFrame: draw, size: 720, loopMs: 2000, loops: 3 });
         triggerBlobDownload(blob, `rynell-profile-animated-${motion}-720x720.${ext}`);
-        trackToolUsed('profile-pic');
-        track('Export clicked', { tool: 'profile-pic', format: ext });
+        trackExport(exportTool([activePhoto]), ext);
         setNotice(`${ext.toUpperCase()} video downloaded · 720 × 720 px`);
       }
     } catch {
@@ -1544,8 +1548,7 @@ const LinkedInProfileMaker = ({ initialPreset = null, initialPlatform = 'linkedi
       }
       const zipBlob = await createZipArchive(entries);
       triggerBlobDownload(zipBlob, `rynell-profile-batch-${photos.length}-photos.zip`);
-      trackToolUsed('profile-pic');
-      track('Export clicked', { tool: 'profile-pic', format: 'batch-zip' });
+      trackExport(exportTool(photos), 'zip');
       setNotice(`${entries.length} profile pictures (${photos.length} photo${photos.length === 1 ? '' : 's'} × ${SOCIAL_PLATFORMS.length} sizes) downloaded as a ZIP.`);
     } catch {
       setNotice('Batch export failed. Try again.');
@@ -1647,7 +1650,7 @@ const LinkedInProfileMaker = ({ initialPreset = null, initialPlatform = 'linkedi
   const activeThumbUrl = renderedThumbs[activePhoto?.id] || activePhoto?.originalSrc || samplePortrait;
 
   return (
-    <section id="profile-pic" className="profile-maker-section bg-halftone">
+    <section id="profile-pic" className="profile-maker-section bg-halftone" onChange={() => trackToolStart('profile-pic')}>
       <div className="section-label">PROFILE PIC</div>
 
       <div className="container profile-maker-container">

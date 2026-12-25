@@ -9,7 +9,7 @@ import { proPriceLabel } from '../config/site';
 // Everything on this page comes from proFeatures.js, so a new extra shows up here by itself.
 const toolInfo = (tool) => PRO_TOOLS.find((t) => t.tool === tool) || { tool, href: '/', free: '' };
 
-const OfferActions = ({ source, bottom = false }) => {
+const OfferActions = ({ bottom = false }) => {
   const { isPro, openPanel } = usePro();
   if (isPro) {
     return (
@@ -24,7 +24,7 @@ const OfferActions = ({ source, bottom = false }) => {
   }
   return (
     <div className="pro-actions">
-      <GetProButton source={source} />
+      <GetProButton />
       {bottom
         ? <a className="pro-btn ghost" href="/profile-picture-maker">Try the tools free</a>
         : <a className="pro-btn ghost" href="#pro-includes">See all {PRO_FEATURES.length} extras</a>}
@@ -51,7 +51,7 @@ const ProPage = ({ route }) => {
           <li>No account</li>
           <li>14-day refund</li>
         </ul>
-        <OfferActions source="pro-page-top" />
+        <OfferActions />
       </section>
 
       <section className="pro-page-why" aria-labelledby="pro-why">
@@ -67,7 +67,7 @@ const ProPage = ({ route }) => {
           </li>
           <li>
             <strong>Private, like the free tools</strong>
-            <span>Pro runs in your browser too. The only thing it sends is your license key, to check it.</span>
+            <span>Pro runs in your browser too, so your files stay on your device. Only your license key and a device label are sent, to check the key.</span>
           </li>
           <li>
             <strong>Free stays free</strong>
@@ -109,7 +109,7 @@ const ProPage = ({ route }) => {
         {!isPro && (
           <p>Pay once at checkout, get a license key by email, paste it into “I have a key”. Changed your mind? Ask within 14 days for a full refund.</p>
         )}
-        <OfferActions source="pro-page-bottom" bottom />
+        <OfferActions bottom />
       </section>
 
       {!isPro && (

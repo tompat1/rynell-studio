@@ -1,8 +1,7 @@
 import { TIP_URL } from '../config/site';
-import { track } from '../utils/analytics';
 
 /** "Happy with it? Buy me a coffee" next to a tool's download buttons. Hidden while TIP_URL is empty. */
-const TipLine = ({ tool, className = '' }) => {
+const TipLine = ({ className = '' }) => {
   if (!TIP_URL) return null;
   return (
     <p className={`tip-line ${className}`}>
@@ -11,7 +10,6 @@ const TipLine = ({ tool, className = '' }) => {
         href={TIP_URL}
         target="_blank"
         rel="noopener noreferrer"
-        onClick={() => track('Tip clicked', { source: tool })}
       >
         Buy me a coffee <span aria-hidden="true">☕</span>
       </a>

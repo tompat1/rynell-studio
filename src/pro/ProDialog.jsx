@@ -3,10 +3,9 @@ import { usePro } from './ProContext';
 import ProKeyForm from './ProKeyForm';
 import { PRO_FEATURES, PRO_FEATURE_GROUPS, PRO_FREE_PROMISE } from './proFeatures';
 import { PRO_CHECKOUT_URL, proPriceLabel } from '../config/site';
-import { track } from '../utils/analytics';
 import './pro.css';
 
-export const GetProButton = ({ source = 'panel', className = '' }) => {
+export const GetProButton = ({ className = '' }) => {
   if (!PRO_CHECKOUT_URL) {
     return (
       <button type="button" className={`pro-btn primary ${className}`} disabled title="Checkout opens soon">
@@ -20,7 +19,6 @@ export const GetProButton = ({ source = 'panel', className = '' }) => {
       href={PRO_CHECKOUT_URL}
       target="_blank"
       rel="noopener noreferrer"
-      onClick={() => track('Get Pro clicked', { source })}
     >
       Get Pro · {proPriceLabel()}
     </a>
@@ -119,7 +117,7 @@ const ProDialog = () => {
               <ProFeatureGroups />
               <p className="pro-free-note">{PRO_FREE_PROMISE}</p>
               <div className="pro-actions">
-                <GetProButton source={panel.feature ? `feature:${panel.feature}` : 'panel'} />
+                <GetProButton />
                 <a className="pro-btn ghost" href="/pro">
                   Read more about Pro
                 </a>

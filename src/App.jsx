@@ -8,6 +8,7 @@ import { TOOLS } from './site/lazyTools'
 import ToolPage from './pages/ToolPage'
 import { requestConvertMode } from './utils/convertModeBus'
 import { mountAllTools } from './utils/toolMount'
+import { trackLinks } from './utils/linkTracking'
 import MadeByStrip from './components/MadeByStrip'
 import HomeWhyLocal from './components/HomeWhyLocal'
 import Footer from './components/Footer'
@@ -74,6 +75,8 @@ function App({ path = '/' }) {
   useEffect(() => {
     document.body.className = `${theme}-theme`
   }, [theme])
+
+  useEffect(() => trackLinks(route), [route])
 
   // Redirect old anchors to the new single-page structure on load & hashchange
   useEffect(() => {

@@ -9,6 +9,8 @@ export const SITE_CONFIG = { ...PUBLIC_CONFIG_DEFAULTS, ...injected };
 export const SITE_URL = SITE_CONFIG.SITE_URL;
 export const PRO_CHECKOUT_URL = SITE_CONFIG.PRO_CHECKOUT_URL;
 export const TIP_URL = SITE_CONFIG.TIP_URL;
+/** The analytics service this build loads: 'plausible', 'umami', 'cloudflare', or '' for none. */
+export const ANALYTICS_PROVIDER = SITE_CONFIG.ANALYTICS_ID ? (SITE_CONFIG.ANALYTICS_PROVIDER || '').toLowerCase() : '';
 export const PAYMENT_PROVIDER = SITE_CONFIG.PAYMENT_PROVIDER;
 export const PRO_PRICE_AMOUNT = SITE_CONFIG.PRO_PRICE_AMOUNT;
 export const PRO_PRICE_CURRENCY = SITE_CONFIG.PRO_PRICE_CURRENCY || 'EUR';

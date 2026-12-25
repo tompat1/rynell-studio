@@ -578,7 +578,7 @@ export const TOOL_PAGES = [
       { q: 'What if my JSON is a single object?', a: 'It becomes a CSV with one row.' },
       { q: 'Are commas and quotes inside values handled?', a: 'Yes. Values with the separator, quotes or line breaks are quoted the standard way, so spreadsheets read them correctly.' },
       { q: 'What JSON does it accept?', a: 'An array of objects works best, with one object per row. A list of plain values, like [1, 2, 3], isn’t accepted.' },
-      { q: 'Is it safe for customer data?', a: 'Yes. The conversion happens on your device and nothing is sent anywhere.' },
+      { q: 'Is it safe for customer data?', a: 'Yes. The conversion happens on your device, and your data is never uploaded.' },
       { q: 'Can it go the other way, CSV to JSON?', a: 'Not yet.' }
     ],
     related: ['/compress-pdf', '/convert', '/compress-image']

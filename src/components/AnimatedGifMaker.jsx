@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { encodeFramesToAnimatedGif } from '../utils/gifEncoder';
 import { extractArchive } from '../utils/archiveExtractor';
 import { BG_COLOR_MAP, DEMO_SEQUENCES, getDefaultFrames } from '../utils/gifSequencePresets';
-import { track, trackToolUsed } from '../utils/analytics';
+import { trackExport, trackToolStart } from '../utils/analytics';
 import TipLine from './TipLine';
 import { usePro } from '../pro/ProContext';
 import ProBadge from '../pro/ProBadge';
@@ -203,6 +203,7 @@ const AnimatedGifMaker = ({ convertOnPage = true }) => {
 
   // Load sample sequence
   const handleLoadDemoSequence = useCallback((demoId) => {
+    trackToolStart('gif');
     const demo = DEMO_SEQUENCES.find(d => d.id === demoId) || DEMO_SEQUENCES[0];
     setErrorNotice(null);
     setOutputGifUrl(null);
@@ -231,6 +232,7 @@ const AnimatedGifMaker = ({ convertOnPage = true }) => {
     setErrorNotice(null);
     setImportNotice(null);
     if (!incoming || incoming.length === 0) return;
+    trackToolStart('gif');
     // Videos go to the clip panel (Pro); everything else goes on the timeline as before.
     const all = Array.from(incoming);
     const videos = all.filter(isVideoFile);
@@ -776,6 +778,7 @@ const AnimatedGifMaker = ({ convertOnPage = true }) => {
       setErrorNotice('Please add at least one image or animation frame.');
       return;
     }
+    trackToolStart('gif');
 
     setIsGenerating(true);
     setGenerationProgress(5);
@@ -923,8 +926,7 @@ const AnimatedGifMaker = ({ convertOnPage = true }) => {
         onProgress: (p) => setVideoProgress(Math.round(p * 100))
       });
       triggerBlobDownload(blob, `RYNELL_STUDIO_ANIMATION_${dims.width}x${dims.height}.${ext}`);
-      trackToolUsed('gif-maker');
-      track('Export clicked', { tool: 'gif-maker', format: ext });
+      trackExport('gif', ext);
       setVideoNotice(`${ext.toUpperCase()} downloaded · ${(durationMs / 1000).toFixed(1)} s · ${(blob.size / 1048576).toFixed(1)} MB${canvasBg === 'transparent' ? ' · transparent areas are black in video' : ''}`);
     } catch {
       setVideoNotice('This browser could not record the video. Try Chrome, Edge or Safari, and keep this tab open while it records.');
@@ -1008,8 +1010,7 @@ const AnimatedGifMaker = ({ convertOnPage = true }) => {
       };
       const blob = format === 'webp' ? await encodeAnimatedWebp(raw, options) : await encodeApng(raw, options);
       triggerBlobDownload(blob, `RYNELL_STUDIO_ANIMATION_${dims.width}x${dims.height}.${format === 'webp' ? 'webp' : 'png'}`);
-      trackToolUsed('gif-maker');
-      track('Export clicked', { tool: 'gif-maker', format });
+      trackExport('gif', format);
       const label = format === 'webp' ? 'Animated WebP' : 'APNG';
       setAltNotice(`${label} downloaded · ${formatKb(blob.size)} · ${raw.length} frames${format === 'apng' ? ' · saved as .png, which is how APNG files are named' : ''}`);
     } catch (err) {
@@ -2101,8 +2102,7 @@ const AnimatedGifMaker = ({ convertOnPage = true }) => {
                     download="RYNELL_STUDIO_ANIMATION.gif"
                     className="studio-download-hero-btn"
                     onClick={() => {
-                      trackToolUsed('gif-maker');
-                      track('Export clicked', { tool: 'gif-maker', format: 'gif' });
+                      trackExport('gif', 'gif');
                     }}
                   >
                     <span className="dl-icon-bob">⬇</span>

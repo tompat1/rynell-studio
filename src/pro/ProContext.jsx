@@ -49,7 +49,7 @@ export const ProProvider = ({ children }) => {
     }
     const next = { key, instanceId: res.instanceId, activatedAt: Date.now(), checkedAt: Date.now() };
     writeLicense(next);
-    track('License activated');
+    track('pro_unlock');
     return { ok: true };
   }, []);
 

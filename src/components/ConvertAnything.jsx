@@ -15,7 +15,7 @@ import {
   formatBytes
 } from '../utils/pdfCompressor';
 import { triggerBlobDownload, stripFileExtension } from '../utils/downloadHelper';
-import { track, trackToolUsed } from '../utils/analytics';
+import { trackExport, trackToolStart } from '../utils/analytics';
 import TipLine from './TipLine';
 import { usePro } from '../pro/ProContext';
 import ProBadge from '../pro/ProBadge';
@@ -383,6 +383,7 @@ const ConvertAnything = ({ preset = null }) => {
 
   const loadImageFile = useCallback(
     (file) => {
+      trackToolStart('convert');
       const url = trackUrl(URL.createObjectURL(file));
       const meta = { name: file.name, size: file.size, type: file.type };
       setActiveMode('image');
@@ -576,8 +577,7 @@ const ConvertAnything = ({ preset = null }) => {
       const zipBlob = await createZipArchive(entries);
       const ext = exts.size === 1 ? [...exts][0] : currentFormat.ext;
       triggerBlobDownload(zipBlob, `rynell-converted-${entries.length}-${ext}.zip`);
-      trackToolUsed('convert-image');
-      track('Export clicked', { tool: 'convert-image', format: 'zip' });
+      trackExport('convert', 'zip');
       const failedNote = failed.length ? ` · couldn’t convert ${failed.join(', ')}` : '';
       setBatchNotice({
         tone: failed.length ? 'warn' : 'ok',
@@ -626,8 +626,7 @@ const ConvertAnything = ({ preset = null }) => {
         ? `rynell-images-${pages}-pages.pdf`
         : `${stripFileExtension(pdfSourceImages[0].name) || 'image'}.pdf`;
       triggerBlobDownload(blob, name);
-      trackToolUsed('convert-image');
-      track('Export clicked', { tool: 'convert-image', format: 'pdf' });
+      trackExport('convert', 'pdf');
       const failedNote = failed.length ? ` · couldn’t add ${failed.join(', ')}` : '';
       setPdfMakeNotice({
         tone: failed.length ? 'warn' : 'ok',
@@ -715,6 +714,7 @@ const ConvertAnything = ({ preset = null }) => {
         setErrorNotice('PDF exceeds the 100 MB limit.');
         return;
       }
+      trackToolStart('compress-pdf');
       const items = valid.map((file) => ({
         id: `pdf_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
         file,
@@ -816,8 +816,7 @@ const ConvertAnything = ({ preset = null }) => {
       });
       const zipBlob = await createZipArchive(entries);
       triggerBlobDownload(zipBlob, `rynell-compressed-pdfs-${ready.length}.zip`);
-      trackToolUsed('convert-pdf');
-      track('Export clicked', { tool: 'convert-pdf', format: 'zip' });
+      trackExport('compress-pdf', 'zip');
     } catch (err) {
       setErrorNotice(`ZIP export failed: ${err?.message || 'Unknown error'}`);
     } finally {
@@ -849,8 +848,7 @@ const ConvertAnything = ({ preset = null }) => {
         triggerBlobDownload(zipBlob, `${base}-pages-${pageImgFormat}.zip`);
         size = zipBlob.size;
       }
-      trackToolUsed('convert-pdf');
-      track('Export clicked', { tool: 'convert-pdf', format: `pages-${pageImgFormat}` });
+      trackExport('compress-pdf', entries.length === 1 ? pageImgFormat : 'zip');
       setPageImgNotice({
         tone: 'ok',
         text: `${entries.length} page${entries.length > 1 ? 's' : ''} saved as ${pageImgFormat.toUpperCase()} at ${pageImgDpi} DPI · ${formatBytes(size)}`
@@ -910,6 +908,7 @@ const ConvertAnything = ({ preset = null }) => {
         await enqueuePdfFiles(pdfs);
       } else if (jsons.length) {
         const text = await jsons[0].text();
+        trackToolStart('json-csv');
         setJsonInput(text);
         setActiveMode('data');
         setGlobalNotice(`Loaded ${jsons[0].name} into Data mode.`);
@@ -955,6 +954,7 @@ const ConvertAnything = ({ preset = null }) => {
         try {
           JSON.parse(text);
           e.preventDefault();
+          trackToolStart('json-csv');
           setJsonInput(text);
           setActiveMode('data');
           setGlobalNotice('Detected pasted JSON — switched to Data mode.');
@@ -1119,6 +1119,7 @@ const ConvertAnything = ({ preset = null }) => {
                 type="button"
                 className="convert-sample-pill"
                 onClick={() => {
+                  trackToolStart('json-csv');
                   setJsonInput(SAMPLE_JSON);
                   setActiveMode('data');
                   setGlobalNotice('Loaded sample JSON into Data mode.');
@@ -1421,8 +1422,7 @@ const ConvertAnything = ({ preset = null }) => {
                       if (!imgResult) return;
                       const base = stripFileExtension(imgMeta?.name || 'rynell-image');
                       triggerBlobDownload(imgResult.blob, `${base}.${imgResult.ext}`);
-                      trackToolUsed('convert-image');
-                      track('Export clicked', { tool: 'convert-image', format: imgResult.ext });
+                      trackExport('convert', imgResult.ext);
                     }}
                   >
                     {imgResult ? `Download .${imgResult.ext.toUpperCase()} (${formatBytes(imgResult.outputBytes)})` : 'Download file'}
@@ -1787,8 +1787,7 @@ const ConvertAnything = ({ preset = null }) => {
                     onClick={() => {
                       if (!activePdf?.result) return;
                       triggerBlobDownload(activePdf.result.blob, `${stripFileExtension(activePdf.name)}-compressed.pdf`);
-                      trackToolUsed('convert-pdf');
-                      track('Export clicked', { tool: 'convert-pdf', format: 'pdf' });
+                      trackExport('compress-pdf', 'pdf');
                     }}
                   >
                     {activePdf?.result
@@ -1813,7 +1812,10 @@ const ConvertAnything = ({ preset = null }) => {
                     <button
                       type="button"
                       className="convert-inline-action"
-                      onClick={() => setJsonInput(SAMPLE_JSON)}
+                      onClick={() => {
+                        trackToolStart('json-csv');
+                        setJsonInput(SAMPLE_JSON);
+                      }}
                     >
                       Load sample
                     </button>
@@ -1821,7 +1823,10 @@ const ConvertAnything = ({ preset = null }) => {
                   <textarea
                     className="convert-json-textarea"
                     value={jsonInput}
-                    onChange={(e) => setJsonInput(e.target.value)}
+                    onChange={(e) => {
+                      trackToolStart('json-csv');
+                      setJsonInput(e.target.value);
+                    }}
                     spellCheck="false"
                     aria-label="JSON input"
                     rows={12}
@@ -1927,8 +1932,7 @@ const ConvertAnything = ({ preset = null }) => {
                       if (!csvResult.csv) return;
                       const blob = new Blob([csvResult.csv], { type: 'text/csv;charset=utf-8' });
                       triggerBlobDownload(blob, 'rynell-data-export.csv');
-                      trackToolUsed('convert-data');
-                      track('Export clicked', { tool: 'convert-data', format: 'csv' });
+                      trackExport('json-csv', 'csv');
                     }}
                   >
                     Download CSV

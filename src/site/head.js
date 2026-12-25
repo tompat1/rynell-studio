@@ -1,5 +1,5 @@
 // <head> tags for one route, written into the pre-rendered HTML at build time.
-import { SITE_URL, SITE_CONFIG } from '../config/site';
+import { SITE_URL, SITE_CONFIG, ANALYTICS_PROVIDER } from '../config/site';
 import { jsonLdTags } from './structuredData';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -11,14 +11,19 @@ export const ogImageUrl = (route) =>
   `${SITE_URL}/og/${route.path === '/' || route.kind === 'not-found' ? 'home' : route.path.slice(1)}.png`;
 
 function analyticsTag() {
-  const provider = (SITE_CONFIG.ANALYTICS_PROVIDER || '').toLowerCase();
-  const id = SITE_CONFIG.ANALYTICS_ID || '';
-  if (!provider || !id) return [];
+  const provider = ANALYTICS_PROVIDER;
+  const id = SITE_CONFIG.ANALYTICS_ID;
+  const src = SITE_CONFIG.ANALYTICS_SCRIPT_URL;
   if (provider === 'plausible') {
-    return [`<script defer data-domain="${esc(id)}" src="https://plausible.io/js/script.js"></script>`];
+    return [
+      `<script defer data-domain="${esc(id)}" src="${esc(src || 'https://plausible.io/js/script.js')}"></script>`,
+      // Queues events until the script loads. Automatic link, download and form events stay off:
+      // only the events in utils/analytics.js are sent.
+      '<script>window.plausible=window.plausible||function(){(plausible.q=plausible.q||[]).push(arguments)},plausible.init=plausible.init||function(i){plausible.o=i||{}};plausible.init({fileDownloads:false,outboundLinks:false,formSubmissions:false})</script>'
+    ];
   }
   if (provider === 'umami') {
-    return [`<script defer src="https://cloud.umami.is/script.js" data-website-id="${esc(id)}"></script>`];
+    return [`<script defer src="${esc(src || 'https://cloud.umami.is/script.js')}" data-website-id="${esc(id)}"></script>`];
   }
   if (provider === 'cloudflare') {
     return [`<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon="${esc(JSON.stringify({ token: id }))}"></script>`];

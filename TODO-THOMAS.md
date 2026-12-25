@@ -69,7 +69,7 @@ What's left after trim-3. Everything here needs your accounts or your decisions.
   - Smaller SVG: rounded numbers, merged same-colour shapes and less markup, with the bytes saved shown
 
   **How it works**
-  After checkout you get a license key by email. Paste it into "I have a key" on studio.rynell.org and Pro unlocks in that browser. One key works on up to 3 browsers. Your files never leave your device. The only thing Pro sends is the key, to check it.
+  After checkout you get a license key by email. Paste it into "I have a key" on studio.rynell.org and Pro unlocks in that browser. One key works on up to 3 browsers. Your files never leave your device. Only the key and a device label are sent, to check the key.
 
   Full refund within 14 days of buying.
   ```

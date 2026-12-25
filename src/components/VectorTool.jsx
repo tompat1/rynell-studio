@@ -3,7 +3,7 @@ import { traceRasterToSVG } from '../utils/vectorize';
 import { defaultSharpSettings, sharpPresets, sharpTraceDataUrl } from '../utils/sharpTrace';
 import { scoreSvg } from '../utils/scoreSvg';
 import BeforeAfterSlider from './BeforeAfterSlider';
-import { track, trackToolUsed } from '../utils/analytics';
+import { trackExport, trackToolStart } from '../utils/analytics';
 import TipLine from './TipLine';
 import { usePro } from '../pro/ProContext';
 import ProBadge from '../pro/ProBadge';
@@ -300,6 +300,7 @@ const VectorTool = ({ initialStyle = 'flat' }) => {
       if (list?.length) setError('That is not an image. Drop a PNG, JPG, WebP, GIF or SVG.');
       return;
     }
+    trackToolStart('vector');
     await loadFile(files[0]);
     setBatch(files.length > 1 ? files : []);
     setBatchNotice(null);
@@ -428,8 +429,7 @@ const VectorTool = ({ initialStyle = 'flat' }) => {
     if (!outSvg) return;
     const url = URL.createObjectURL(new Blob([outSvg], { type: 'image/svg+xml' }));
     triggerDownload(url, `${stripExtension(source?.name)}.svg`);
-    trackToolUsed('vector');
-    track('Export clicked', { tool: 'vector', format: 'svg', outline: outlineOn, smaller: smallerOn });
+    trackExport('vector', 'svg');
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
@@ -452,8 +452,7 @@ const VectorTool = ({ initialStyle = 'flat' }) => {
       }
       const url = URL.createObjectURL(blob);
       triggerDownload(url, `${stripExtension(source?.name)}-${size}px.png`);
-      trackToolUsed('vector');
-      track('Export clicked', { tool: 'vector', format: 'png', size });
+      trackExport('vector', 'png');
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch {
       setError('Could not render this SVG to PNG. Check the SVG code or restore the trace.');
@@ -490,8 +489,7 @@ const VectorTool = ({ initialStyle = 'flat' }) => {
       const url = URL.createObjectURL(zip);
       triggerDownload(url, `${base}-colour-layers.zip`);
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-      trackToolUsed('vector');
-      track('Export clicked', { tool: 'vector', format: 'layers-zip' });
+      trackExport('vector', 'zip');
       setNotice(`Colour layers downloaded: ${layers.length} SVGs plus the full image, in one ZIP.`);
     } catch (err) {
       setError(err?.message || 'Could not build the colour layers.');
@@ -535,8 +533,7 @@ const VectorTool = ({ initialStyle = 'flat' }) => {
       const url = URL.createObjectURL(zip);
       triggerDownload(url, `rynell-vectors-${entries.length}.zip`);
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-      trackToolUsed('vector');
-      track('Export clicked', { tool: 'vector', format: 'zip' });
+      trackExport('vector', 'zip');
       setBatchNotice({
         tone: failed.length ? 'warn' : 'ok',
         text: `ZIP downloaded · ${entries.length} SVG${entries.length > 1 ? 's' : ''} · ${formatBytes(zip.size)}${failed.length ? ` · couldn’t trace ${failed.join(', ')}` : ''}`

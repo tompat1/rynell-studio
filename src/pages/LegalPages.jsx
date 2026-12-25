@@ -1,7 +1,40 @@
 // Legal pages: terms, privacy and refunds. Reviewed by Thomas 2026-12-20.
 import PageShell from './PageShell';
+import { ANALYTICS_PROVIDER } from '../config/site';
 
-const Updated = () => <p className="page-updated">Last updated: 20 December 2026</p>;
+const Updated = ({ date = '20 December 2026' }) => <p className="page-updated">Last updated: {date}</p>;
+
+// The privacy page always describes the analytics service this build loads (ANALYTICS_PROVIDER).
+const EVENT_ANALYTICS = { plausible: 'Plausible', umami: 'Umami' };
+
+const AnalyticsSection = () => {
+  const provider = EVENT_ANALYTICS[ANALYTICS_PROVIDER];
+  if (provider) {
+    return (
+      <>
+        <h3>Analytics</h3>
+        <p>
+          We use {provider}, a privacy-friendly analytics service, to count page visits and which tools are used. It sets
+          no cookies and collects no personal data. Your files, and anything you type into the tools, are never sent to it
+          or anywhere else.
+        </p>
+      </>
+    );
+  }
+  if (ANALYTICS_PROVIDER !== 'cloudflare') return null;
+  return (
+    <>
+      <h3>Analytics</h3>
+      <p>
+        We count visits with Cloudflare Web Analytics, run by Cloudflare, which also hosts the site. It sets no
+        cookies, does no fingerprinting and builds no profile of you. For each page view it records the page address,
+        the site you came from, your browser and device type, your country and how fast the page loaded. It does not
+        store your IP address. Nothing about what you do inside a tool is sent, and file names and file contents are
+        never part of it.
+      </p>
+    </>
+  );
+};
 
 export const TermsPage = ({ route }) => (
   <PageShell route={route} lead="Plain-language terms for the free tools and for Rynell Studio Pro.">
@@ -75,7 +108,7 @@ export const PrivacyPage = ({ route }) => (
     route={route}
     lead="Short version: the tools run in your browser, so your photos, images, PDFs, data and GIFs stay on your device. Here is everything that is sent, and to whom."
   >
-    <Updated />
+    <Updated date="25 December 2026" />
     <section className="legal-section">
       <h2>Your files</h2>
       <p>
@@ -112,14 +145,7 @@ export const PrivacyPage = ({ route }) => (
         device label such as “Rynell Studio · Chrome on macOS · 17 Dec 2026” are sent through our server to
         Polar. The label lets you see which devices use your key. Nothing about your files is sent.
       </p>
-      <h3>Statistics</h3>
-      <p>
-        We count visits with Cloudflare Web Analytics, run by Cloudflare, which also hosts the site. It sets no
-        cookies, does no fingerprinting and builds no profile of you. For each page view it records the page address,
-        the site you came from, your browser and device type, your country and how fast the page loaded. It does not
-        store your IP address. Nothing about what you do inside a tool is sent, and file names and file contents are
-        never part of it.
-      </p>
+      <AnalyticsSection />
     </section>
     <section className="legal-section">
       <h2>What is stored on your device</h2>

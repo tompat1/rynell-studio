@@ -68,7 +68,7 @@ export const PRO_FAQ = [
   },
   {
     q: 'Do my photos leave my device with Pro?',
-    a: 'No. Pro features run in your browser like the free ones. The only thing Pro sends is your license key, when you unlock it and for a quick check at most once a day.'
+    a: 'No. Pro features run in your browser like the free ones, so your photos and files are never sent. Your license key and a device label are, when you unlock Pro and for a quick check at most once a day.'
   },
   {
     q: 'What if Pro isn’t for me?',
