@@ -93,7 +93,7 @@ What's left after trim-3. Everything here needs your accounts or your decisions.
   - Pricing: **pay what you want**, with a suggested amount (e.g. €3) and a minimum.
   - No benefit needed. Create a checkout link for it; success URL `https://studio.rynell.org/`.
   - Send Claude the checkout link to set as `TIP_URL`. Until then the tip links stay hidden: the footer and About strip "Tip jar", and the "Happy with it? Buy me a coffee" line under the downloads in Profile Pic, Convert, Vector and GIF Maker.
-- [x] **8. Analytics:** (done 2026-12-20: Cloudflare Web Analytics, manual snippet; `ANALYTICS_PROVIDER=cloudflare` and `ANALYTICS_ID` set on Production; named on /privacy. Page views only: Cloudflare has no custom events, so the tool/export/Pro events are not sent.) pick Plausible, Umami or Cloudflare Web Analytics, all cookieless.
+- [x] **8. Analytics:** (switched to Umami Cloud 2026-12-25: `ANALYTICS_PROVIDER=umami` and `ANALYTICS_ID=215f29ee-951c-4fe7-8752-eba25bbb2748` on Production; tool, export and Pro events are now sent, see `src/utils/analytics.js`. Before that: done 2026-12-20: Cloudflare Web Analytics, manual snippet; `ANALYTICS_PROVIDER=cloudflare` and `ANALYTICS_ID` set on Production; named on /privacy. Page views only: Cloudflare has no custom events, so the tool/export/Pro events are not sent.) pick Plausible, Umami or Cloudflare Web Analytics, all cookieless.
   - Set `ANALYTICS_PROVIDER` (`plausible`, `umami` or `cloudflare`) and `ANALYTICS_ID`.
   - Put the provider's name in the privacy page.
 
