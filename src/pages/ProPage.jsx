@@ -44,7 +44,7 @@ const ProPage = ({ route }) => {
       <section className="pro-page-hero-offer" aria-label="Price">
         <p className="pro-page-price">
           <strong>{price}</strong>
-          <span>once, for every tool</span>
+          <span>Once, All Tooling Included</span>
         </p>
         <ul className="pro-page-points">
           <li>No subscription</li>
