@@ -1,6 +1,7 @@
 // Build-time SEO files: share images (1200 × 630 PNG per page), sitemap.xml and robots.txt.
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { Resvg } from '@resvg/resvg-js';
 
@@ -89,16 +90,37 @@ const SOURCES = {
   guide: ['src/pages/GuidePage.jsx', 'src/site/guides.js']
 };
 
+const git = (args, options = {}) =>
+  execFileSync('git', args, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], ...options }).trim();
+
+// Hosts often build from a shallow clone. There, git credits every older file to the oldest commit
+// it has, so the date would be wrong. Get the rest of the history first (commits and folder lists
+// only), and remember the cut-off commits in case that fails.
+let cutOffCommits = null;
+function loadHistory() {
+  if (cutOffCommits) return;
+  cutOffCommits = new Set();
+  if (git(['rev-parse', '--is-shallow-repository']) !== 'true') return;
+  try {
+    git(['fetch', '--quiet', '--unshallow', '--filter=blob:none', 'origin'], { timeout: 60000, env: { ...process.env, GIT_TERMINAL_PROMPT: '0' } });
+  } catch {
+    console.warn('sitemap: could not fetch the full git history; pages with an unknown date get no <lastmod>');
+    const shallowFile = path.resolve(root, git(['rev-parse', '--git-path', 'shallow']));
+    cutOffCommits = new Set(readFileSync(shallowFile, 'utf8').split('\n').filter(Boolean));
+  }
+}
+
+/** The date a page's own source files last changed, or null when it isn't known. */
 function lastmod(route) {
   const key = route.path === '/' ? 'home' : route.tool || route.page;
   const files = SOURCES[key] || ['src'];
   try {
-    const out = execFileSync('git', ['log', '-1', '--format=%cI', '--', ...files], { cwd: root, encoding: 'utf8' }).trim();
-    if (out) return out.slice(0, 10);
+    loadHistory();
+    const [hash, date] = git(['log', '-1', '--format=%H %cI', '--', ...files]).split(' ');
+    return date && !cutOffCommits.has(hash) ? date.slice(0, 10) : null;
   } catch {
-    // No git history (shallow or missing): fall back to the build date.
+    return null; // No git here: no date is better than a wrong one.
   }
-  return new Date().toISOString().slice(0, 10);
 }
 
 export async function writeSitemap(routes, dist, siteUrl) {
@@ -106,7 +128,8 @@ export async function writeSitemap(routes, dist, siteUrl) {
     .filter((r) => !r.noindex)
     .map((r) => {
       const loc = r.path === '/' ? `${siteUrl}/` : `${siteUrl}${r.path}`;
-      return `  <url>\n    <loc>${loc}</loc>\n    <lastmod>${lastmod(r)}</lastmod>\n    <priority>${(r.priority ?? 0.5).toFixed(1)}</priority>\n  </url>`;
+      const date = lastmod(r);
+      return `  <url>\n    <loc>${loc}</loc>\n${date ? `    <lastmod>${date}</lastmod>\n` : ''}    <priority>${(r.priority ?? 0.5).toFixed(1)}</priority>\n  </url>`;
     });
   const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join('\n')}\n</urlset>\n`;
   await fs.writeFile(path.join(dist, 'sitemap.xml'), xml);
