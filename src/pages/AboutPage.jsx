@@ -4,7 +4,10 @@ import coffeeSmall from '../assets/thomas-coffee-480.webp';
 import coffeeLarge from '../assets/thomas-coffee-800.webp';
 
 const AboutPage = ({ route, onContactClick }) => (
-  <PageShell route={route} lead="Rynell Studio is a small, loud set of free creative tools made by Thomas Rynell, a digital designer in Stockholm.">
+  <PageShell
+    route={route}
+    lead={<>Rynell Studio is a small, loud set of creative tools made by <strong>Thomas Rynell</strong>, a Swedish digital designer based in Poland.</>}
+  >
     <figure className="about-portrait">
       <img
         src={coffeeSmall}
