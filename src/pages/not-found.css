@@ -1,0 +1,223 @@
+/* 404: the brand bolt as the zero in 404. It strikes on load and again on every hit. */
+.nf {
+  --mx: 0;
+  --my: 0;
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100svh;
+  padding-top: 6rem;
+  overflow: hidden;
+  background: var(--bg-primary) var(--bg-shop) center / cover no-repeat;
+  color: var(--text-primary);
+}
+/* Holds the art down behind the text. */
+.nf::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background: radial-gradient(ellipse 60% 62% at 50% 62%, var(--bg-primary) 30%, transparent 100%);
+}
+.nf-ink { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; pointer-events: none; }
+
+.nf-center {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(1.8rem, 4.5svh, 3.6rem);
+  padding: clamp(2.6rem, 6.5svh, 5rem) 1.25rem clamp(1.8rem, 3.6svh, 3rem);
+}
+
+/* --- the lockup --- */
+.nf-stage {
+  position: relative;
+  /* As big as the width allows, but the text and buttons stay on the first screen. */
+  width: min(78vw, 820px, max(440px, (100svh - 34rem) * 1.9));
+  aspect-ratio: 1000 / 540;
+  container-type: inline-size;
+}
+.nf-star, .nf-four, .nf-bolt, .nf-shout { position: absolute; transition: translate 0.5s cubic-bezier(0.16, 1, 0.3, 1); }
+.nf-star { inset: 0; width: 100%; height: 100%; overflow: visible; translate: calc(var(--mx) * -10px) calc(var(--my) * -8px); }
+.nf-four {
+  width: 37%;
+  top: 9%;
+  overflow: visible;
+  translate: calc(var(--mx) * 5px) calc(var(--my) * 4px);
+}
+.nf-four-left { left: 2%; transform: rotate(-9deg); }
+.nf-four-right { right: 4%; transform: rotate(7deg); }
+.nf-bolt {
+  left: 50%;
+  top: -9%;
+  width: 45%;
+  margin-left: -19.5%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  translate: calc(var(--mx) * 16px) calc(var(--my) * 12px);
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+.nf-bolt img {
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 14px 12px rgba(0, 0, 0, 0.45));
+  transition: scale 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+@media (hover: hover) { .nf-bolt:hover img { scale: 1.05; } }
+.nf-bolt:active img { scale: 0.94; transition-duration: 0.06s; }
+.nf-bolt:focus-visible { outline: 4px solid var(--yellow); outline-offset: 2px; }
+
+.nf-shout {
+  right: -5%;
+  top: -6%;
+  padding: 0.3rem 0.85rem;
+  border: 3px solid #000;
+  background: var(--yellow);
+  color: #000;
+  font: 400 clamp(1.05rem, 4cqw, 1.9rem)/1.1 var(--font-heading);
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  white-space: nowrap;
+  box-shadow: 4px 4px 0 #000;
+  transform: rotate(6deg);
+  pointer-events: none;
+  translate: calc(var(--mx) * 22px) calc(var(--my) * 16px);
+}
+
+/* Opening: the bolt falls along its own diagonal, lands at 0.26s, and knocks the 4s aside. */
+.nf-strike .nf-bolt { animation: nf-fall 0.62s both; }
+.nf-strike .nf-star { animation: nf-burst 0.6s 0.24s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.nf-strike .nf-four-left { animation: nf-knock-left 0.8s 0.24s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.nf-strike .nf-four-right { animation: nf-knock-right 0.8s 0.24s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.nf-strike .nf-shout { animation: nf-pop 0.4s 0.85s cubic-bezier(0.16, 1, 0.3, 1) both; }
+@keyframes nf-fall {
+  0% { transform: translate(75%, -190%) scale(1.3); animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6); }
+  42% { transform: translate(0, 0) scale(1.06, 0.9); animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1); }
+  62% { transform: scale(0.98, 1.05); }
+  100% { transform: none; }
+}
+@keyframes nf-burst { from { transform: scale(0.3) rotate(-8deg); } 45% { transform: scale(1.07); } to { transform: none; } }
+@keyframes nf-knock-left { from { transform: rotate(0deg); } 28% { transform: translate(-11%, -5%) rotate(-20deg); } 60% { transform: translate(1%, 0) rotate(-6deg); } to { transform: rotate(-9deg); } }
+@keyframes nf-knock-right { from { transform: rotate(0deg); } 28% { transform: translate(11%, -5%) rotate(18deg); } 60% { transform: translate(-1%, 0) rotate(4deg); } to { transform: rotate(7deg); } }
+@keyframes nf-pop { from { opacity: 0; transform: scale(0.4) rotate(-10deg); } 55% { opacity: 1; transform: scale(1.14) rotate(9deg); } to { opacity: 1; transform: rotate(6deg); } }
+
+/* A hit: the bolt takes the punch, everything around it jumps. */
+.nf-hit .nf-bolt { animation: nf-punch 0.45s cubic-bezier(0.16, 1, 0.3, 1); }
+.nf-hit .nf-star { animation: nf-jolt 0.45s cubic-bezier(0.16, 1, 0.3, 1); }
+.nf-hit .nf-four-left { animation: nf-knock-left 0.55s cubic-bezier(0.16, 1, 0.3, 1); }
+.nf-hit .nf-four-right { animation: nf-knock-right 0.55s cubic-bezier(0.16, 1, 0.3, 1); }
+.nf-hit .nf-shout { animation: nf-pop 0.35s cubic-bezier(0.16, 1, 0.3, 1) both; }
+@keyframes nf-punch { 25% { transform: scale(0.88) rotate(-5deg); } 60% { transform: scale(1.06) rotate(2deg); } }
+@keyframes nf-jolt { 30% { transform: scale(1.09) rotate(3deg); } }
+
+/* --- the text --- */
+.nf-copy { max-width: 40rem; text-align: center; }
+.nf-copy h1 {
+  margin: 0 0 0.8rem;
+  font-size: clamp(2.7rem, 6.4vw, 4.8rem);
+  font-weight: 400;
+  line-height: 0.95;
+  letter-spacing: 1px;
+  text-shadow: 3px 3px 0 var(--primary-orange);
+}
+.nf-copy p { max-width: 34rem; margin: 0 auto 1.6rem; font-size: 1.12rem; line-height: 1.55; text-wrap: balance; }
+.nf-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 1rem; }
+.nf-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 50px;
+  padding: 0.75rem 1.6rem;
+  border: 2px solid var(--text-primary);
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  font: 700 var(--text-action)/1.2 var(--font-body);
+  cursor: pointer;
+  transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.nf-btn-primary { border-color: #000; background: var(--primary-orange); color: #000; box-shadow: 5px 5px 0 var(--secondary-blue); }
+@media (hover: hover) {
+  .nf-btn:hover { transform: translate(-2px, -2px); box-shadow: 5px 5px 0 var(--primary-orange); }
+  .nf-btn-primary:hover { box-shadow: 7px 7px 0 var(--secondary-blue); }
+}
+.nf-btn:active { transform: translate(3px, 3px); box-shadow: none; }
+
+/* --- the tools: a strip of slanted comic panels --- */
+.nf-strip { overflow-x: clip; }
+.nf-strip ul {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  margin: 0 -2.5rem;
+  padding: 0;
+  list-style: none;
+  border-top: 4px solid #000;
+}
+.nf-strip a {
+  display: block;
+  height: 100%;
+  transform: skewX(-12deg);
+  border-right: 4px solid #000;
+  background: var(--panel) radial-gradient(var(--dots) 22%, transparent 24%) 0 0 / 9px 9px;
+  color: var(--ink);
+  transition: background-color 0.15s ease-out;
+}
+.nf-strip li:nth-child(3n + 1) { --panel: #FF6A00; --ink: #000; --dots: rgba(0, 0, 0, 0.09); }
+.nf-strip li:nth-child(3n + 2) { --panel: #0A1E3F; --ink: #fff; --dots: rgba(255, 255, 255, 0.06); }
+.nf-strip li:nth-child(3n) { --panel: #0A4FD6; --ink: #fff; --dots: rgba(0, 0, 0, 0.12); }
+.nf-panel {
+  display: grid;
+  align-content: start;
+  gap: 0.25rem;
+  padding: 1.3rem 1.4rem 1.5rem 1.7rem;
+  transform: skewX(12deg);
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.nf-strip li:first-child .nf-panel { padding-left: 4.4rem; }
+.nf-strip li:last-child .nf-panel { padding-right: 3.6rem; }
+.nf-strip i { font-size: 1.9rem; line-height: 1; height: 1.9rem; }
+.nf-strip strong { font: 400 1.55rem/1.05 var(--font-heading); letter-spacing: 1px; text-transform: uppercase; }
+.nf-panel > span { font-size: 0.9rem; line-height: 1.4; }
+@media (hover: hover) {
+  .nf-strip a:hover { --panel: #fff; --ink: #000; --dots: rgba(10, 108, 255, 0.16); }
+  .nf-strip a:hover .nf-panel { transform: skewX(12deg) translateY(-5px); }
+}
+.nf-strip a:focus-visible { outline: 4px solid var(--yellow); outline-offset: -8px; }
+
+@media (max-width: 1100px) {
+  .nf-strip ul { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .nf-strip li:nth-child(-n + 3) { border-bottom: 4px solid #000; }
+  .nf-strip li:nth-child(3n + 1) .nf-panel { padding-left: 4.4rem; }
+  .nf-strip li:nth-child(3n) .nf-panel { padding-right: 3.6rem; }
+}
+/* Two rows of three: shift the colours in the second, so no two panels of a colour are stacked. */
+@media (min-width: 681px) and (max-width: 1100px) {
+  .nf-strip li:nth-child(4) { --panel: #0A4FD6; --ink: #fff; --dots: rgba(0, 0, 0, 0.12); }
+  .nf-strip li:nth-child(5) { --panel: #FF6A00; --ink: #000; --dots: rgba(0, 0, 0, 0.09); }
+  .nf-strip li:nth-child(6) { --panel: #0A1E3F; --ink: #fff; --dots: rgba(255, 255, 255, 0.06); }
+}
+@media (max-width: 680px) {
+  .nf { padding-top: 5.5rem; }
+  .nf-center { padding-top: 3.2rem; }
+  .nf-stage { width: min(82vw, 400px); }
+  .nf-shout { right: -6%; top: -15%; }
+  /* Full-width rows: names stay on one line, and each row is an easy tap. */
+  .nf-strip ul { display: block; margin: 0; }
+  .nf-strip li { border-bottom: 4px solid #000; }
+  .nf-strip li:last-child { border-bottom: 0; }
+  .nf-strip a { transform: none; border-right: 0; }
+  .nf-strip li .nf-panel, .nf-strip a:hover .nf-panel { transform: none; }
+  .nf-strip li:nth-child(n) .nf-panel { grid-template-columns: auto 1fr; column-gap: 1rem; padding: 0.95rem 1.5rem; }
+  .nf-strip i { grid-row: span 2; align-self: center; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nf-stage *, .nf-btn, .nf-strip a, .nf-panel { animation: none !important; transition: none !important; }
+}

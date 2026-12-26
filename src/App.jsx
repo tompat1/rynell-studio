@@ -222,7 +222,7 @@ function App({ path = '/' }) {
         const Page = CONTENT_PAGE_COMPONENTS[route.page]
         return <Page route={route} onContactClick={() => setIsContactOpen(true)} />
       })()}
-      {route.kind === 'not-found' && <NotFoundPage route={route} />}
+      {route.kind === 'not-found' && <NotFoundPage onSearchClick={() => setIsSearchOpen(true)} />}
       {route.kind === 'tool' && <ToolPage route={route} />}
       {route.kind === 'guide' && <GuidePage route={route} />}
       {isHome && (
