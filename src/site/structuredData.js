@@ -41,7 +41,8 @@ const CATEGORY_BY_TOOL = {
   profile: 'DesignApplication',
   convert: 'UtilitiesApplication',
   vector: 'DesignApplication',
-  gif: 'MultimediaApplication'
+  gif: 'MultimediaApplication',
+  editor: 'DesignApplication'
 };
 
 const FREE_OFFER = { '@type': 'Offer', price: '0', priceCurrency: 'EUR' };

@@ -1,0 +1,118 @@
+<div class="ed-top">
+  <div class="bar">
+    <button id="open" class="main" data-tip="Open a photo and split its objects into layers, or open a saved project. You can also drop or paste a photo." aria-description="Open a photo and split its objects into layers, or open a saved project. You can also drop or paste a photo."><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19V5h6l2 3h10v11z"/></svg>Open</button>
+    <button id="add" data-tip="Put another image on top of this one, as its own layer." aria-description="Put another image on top of this one, as its own layer."><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h12v12H4z"/><path d="M20 9v11H9"/><path d="M10 7v6"/><path d="M7 10h6"/></svg>Add image</button>
+    <div class="tools" role="group" aria-label="Tools">
+      <button id="move" aria-pressed="true" data-tip="Drag an object to move it, or its orange corner to resize it. Shortcut: V" aria-description="Drag an object to move it, or its orange corner to resize it. Shortcut: V"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3l14 9-6.5 1.5L9 20z"/></svg>Move</button>
+      <button id="pick" aria-pressed="false" data-tip="Click something to cut it out, or drag a box around all of it. Shortcut: W" aria-description="Click something to cut it out, or drag a box around all of it. Shortcut: W"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20L14 10"/><path d="M17 3v6"/><path d="M14 6h6"/><path d="M19 13v4"/><path d="M17 15h4"/><path d="M8 4v3"/><path d="M6.5 5.5h3"/></svg>Pick object</button>
+      <button id="erase" aria-pressed="false" data-tip="Rub out part of the selected layer. On the background, the spot is filled in. Shortcut: E" aria-description="Rub out part of the selected layer. On the background, the spot is filled in. Shortcut: E"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 20L3 15 14 4l7 7-9 9z"/><path d="M8.5 9.5l7 7"/><path d="M8 20h13"/></svg>Erase</button>
+      <button id="restore" aria-pressed="false" data-tip="Brush the original photo back into the selected layer, also past its edge. Shortcut: R" aria-description="Brush the original photo back into the selected layer, also past its edge. Shortcut: R"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4L10 14"/><path d="M10 14a3.5 3.5 0 0 0-5 3c0 2-1 3-2 3 4 1.500 9 0 9-4z"/></svg>Restore</button>
+      <button id="text" aria-pressed="false" data-tip="Click where you want text. Double-click a text to change it. Shortcut: T" aria-description="Click where you want text. Double-click a text to change it. Shortcut: T"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8V5h14v3"/><path d="M12 5v14"/><path d="M9 19h6"/></svg>Text</button>
+      <button id="crop" aria-pressed="false" data-tip="Choose which part of the photo to keep, also in the shapes for posts. You can change it later. Shortcut: C" aria-description="Choose which part of the photo to keep, also in the shapes for posts. You can change it later. Shortcut: C"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2v16h16"/><path d="M2 6h16v16"/></svg>Crop</button>
+    </div>
+    <label data-tip="How the space behind an object is filled. Crisp is quick but can invent details. Calm is slower and blurrier, and downloads 37 MB more the first time.">Fill <select id="filler" aria-description="How the space behind an object is filled."><option value="migan">Crisp (quick)</option><option value="lama">Calm (slower)</option></select></label>
+    <button id="ai" disabled data-tip="Redraw the space behind things you moved, hid or deleted, with AI. Sends that part of the photo to Cloudflare, which does not keep it." aria-description="Redraw the space behind things you moved, hid or deleted, with AI. Sends that part of the photo to Cloudflare, which does not keep it."><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/><path d="M19 16v5"/><path d="M16.5 18.5h5"/></svg>AI fill</button>
+    <button id="undo" disabled data-tip="Take back the last change. Shortcut: Cmd+Z or Ctrl+Z" aria-description="Take back the last change. Shortcut: Cmd+Z or Ctrl+Z"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5L3 10l5 5"/><path d="M3 10h11a6 6 0 0 1 0 12h-3"/></svg>Undo</button>
+    <button id="save" disabled data-tip="Save the finished picture, or a project you can open again. Shortcut for the project: Cmd+S or Ctrl+S" aria-description="Save the finished picture, or a project you can open again. Shortcut for the project: Cmd+S or Ctrl+S"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 20h16"/></svg>Save</button>
+  </div>
+</div>
+<div class="ed-mid">
+  <div id="stage">
+    <div id="empty">
+      <canvas id="poster" aria-hidden="true"></canvas>
+      <div id="welcome">
+        <p class="big">Drop a photo here</p>
+        <p id="promise">Its objects become layers you can drag. Your photo stays on this device.</p>
+        <div id="samples"></div>
+      </div>
+    </div>
+    <canvas id="view" hidden tabindex="0" aria-label="Photo. Drag an object to move it."></canvas>
+    <canvas id="over" aria-hidden="true"></canvas>
+    <div id="zoom" role="group" aria-label="Zoom" hidden>
+      <button id="zoom-out" class="tip-up left" aria-label="Zoom out" data-tip="Zoom out. Shortcut: -" aria-description="Zoom out. Shortcut: -"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+      <button id="zoom-now" class="tip-up left" data-tip="Zoom to 100%, one photo pixel for one screen pixel. Shortcut: 1" aria-description="Zoom to 100%, one photo pixel for one screen pixel. Shortcut: 1">100%</button>
+      <button id="zoom-in" class="tip-up left" aria-label="Zoom in" data-tip="Zoom in. You can also pinch, or hold Cmd or Ctrl and scroll. Hold Space and drag to move around. Shortcut: +" aria-description="Zoom in. You can also pinch, or hold Cmd or Ctrl and scroll. Hold Space and drag to move around. Shortcut: +"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg></button>
+      <button id="zoom-fit" class="tip-up left" aria-pressed="true" data-tip="Show the whole photo. Shortcut: 0" aria-description="Show the whole photo. Shortcut: 0">Fit</button>
+      <button id="full" class="tip-up left" aria-label="Full screen" aria-pressed="false" data-tip="Fill the whole screen with the editor. Press again, or Esc, to go back. Shortcut: F" aria-description="Fill the whole screen with the editor. Press again, or Esc, to go back. Shortcut: F"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5"/><path d="M15 4h5v5"/><path d="M20 15v5h-5"/><path d="M9 20H4v-5"/></svg></button>
+    </div>
+  </div>
+  <div class="ed-side">
+    <div class="panel-head">
+      <h2>Layers</h2>
+      <button id="reset" class="left" aria-label="Reset layers" disabled data-tip="Put every layer back where it started and show hidden ones. Deleted layers stay deleted: use Undo for those." aria-description="Put every layer back where it started and show hidden ones. Deleted layers stay deleted: use Undo for those."><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v6h6"/><path d="M4.5 10a8 8 0 1 1-.5 5"/></svg>Reset</button>
+    </div>
+    <div id="get" class="panel" hidden>
+      <div id="get-ask">
+        <p class="strong">Find the objects in this photo?</p>
+        <p class="quiet">Each one becomes a layer you can move or hide. This needs a download of about 130 MB, once. Your photo stays on this device.</p>
+        <p id="get-slow" class="quiet" hidden>This browser can’t use the graphics chip, so it can take a few minutes per photo.</p>
+      </div>
+      <div id="get-buttons" class="pair"><button id="get-yes" class="main">Find objects</button><button id="get-no">Not now</button></div>
+      <div id="get-busy" hidden>
+        <p id="get-text">Downloading…</p>
+        <progress id="get-bar" max="1" value="0" aria-label="Download"></progress>
+        <button id="get-stop">Cancel</button>
+      </div>
+    </div>
+    <div id="brush" hidden>
+      <p id="brush-on"></p>
+      <label>Size <input id="size" type="range" min="4" max="200" value="36" aria-description="Shortcuts: [ and ]"> <output id="size-now" for="size">36</output></label>
+    </div>
+    <div id="crop-panel" class="panel" hidden>
+      <p class="strong">Crop: <span id="crop-size"></span></p>
+      <label>Shape <select id="ratio">
+        <option value="free">Free</option>
+        <option value="1:1">Square 1:1</option>
+        <option value="4:5">Portrait post 4:5</option>
+        <option value="9:16">Story 9:16</option>
+        <option value="16:9">Wide 16:9</option>
+        <option value="1.91:1">Link picture 1.91:1</option>
+        <option value="all">The whole photo</option>
+      </select></label>
+      <div class="pair"><button id="crop-ok" class="main">Crop</button><button id="crop-no">Cancel</button></div>
+    </div>
+    <div id="text-panel" class="panel" hidden>
+      <label class="tall">Text <textarea id="t-string" rows="2" maxlength="500" spellcheck="false"></textarea></label>
+      <label>Font <select id="t-font"></select></label>
+      <div class="pair">
+        <label>Size <input id="t-size" type="number" min="4" max="4000"></label>
+        <label>Colour <input id="t-colour" type="color"></label>
+      </div>
+      <label>Align <select id="t-align"><option value="left">Left</option><option value="center">Middle</option><option value="right">Right</option></select></label>
+      <div class="pair"><label>Outline <input id="t-outline" type="range" min="0" max="20" step="0.5"></label><input id="t-outline-colour" type="color" aria-label="Outline colour"></div>
+      <div class="pair"><label>Shadow <input id="t-shadow" type="range" min="0" max="20" step="0.5"></label><input id="t-shadow-colour" type="color" aria-label="Shadow colour"></div>
+    </div>
+    <ul id="layers"></ul>
+    <p id="hint" hidden>Shift-click to select several layers, here or in the photo.</p>
+    <div id="actions" hidden>
+      <button id="merge" data-do="merge" class="tip-up" data-tip="Make the selected layers into one. With one layer selected, it joins the layer below. Shortcut: Cmd+E or Ctrl+E" aria-description="Make the selected layers into one. With one layer selected, it joins the layer below. Shortcut: Cmd+E or Ctrl+E">Merge down</button>
+      <button id="group" data-do="group" class="tip-up" data-tip="Keep the selected layers separate but move and resize them together. Shortcut: Cmd+G, and Cmd+Shift+G to ungroup" aria-description="Keep the selected layers separate but move and resize them together. Shortcut: Cmd+G, and Cmd+Shift+G to ungroup">Group</button>
+      <button data-do="up" class="tip-up" data-tip="Move in front of the next layer." aria-description="Move in front of the next layer.">Forward</button>
+      <button data-do="down" class="tip-up" data-tip="Move behind the next layer." aria-description="Move behind the next layer.">Backward</button>
+      <button data-do="copy" class="tip-up" data-tip="Make a copy of what is selected." aria-description="Make a copy of what is selected.">Duplicate</button>
+      <button data-do="delete" class="tip-up" data-tip="Remove what is selected. Shortcut: Delete" aria-description="Remove what is selected. Shortcut: Delete">Delete</button>
+    </div>
+  </div>
+</div>
+<p id="status" class="gone" role="status"></p>
+<dialog id="save-box" aria-labelledby="save-title">
+  <div class="panel-head"><h2 id="save-title">Save</h2><button id="save-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14"/><path d="M19 5L5 19"/></svg></button></div>
+  <section class="panel">
+    <h3>Picture</h3>
+    <label>Format <select id="pic-type">
+      <option value="png">PNG: exact, bigger file</option>
+      <option value="jpg">JPG: small, works everywhere</option>
+      <option value="webp">WebP: smallest, for websites</option>
+    </select></label>
+    <label id="pic-quality-row" hidden>Quality <input id="pic-quality" type="range" min="40" max="100" value="88"> <output id="pic-quality-now" for="pic-quality">88</output></label>
+    <p id="pic-info" role="status"></p>
+    <button id="pic-save" class="main">Save picture</button>
+  </section>
+  <section class="panel">
+    <h3>Project</h3>
+    <p class="quiet">Keeps every layer, text and crop, so you can carry on later. The undo steps are not kept.</p>
+    <button id="project-save">Save project</button>
+  </section>
+</dialog>
+<input id="file" type="file" accept="image/*,.rynell" hidden>
+<input id="file-add" type="file" accept="image/*" hidden>

@@ -7,12 +7,14 @@
 //
 // After every step, background + layers in their original places equals the original photo.
 import * as ort from 'onnxruntime-web/webgpu';
+import runtimeUrl from 'onnxruntime-web/ort-wasm-simd-threaded.asyncify.mjs?url';
 import {
   sigmoid, area, overlap, iou, bounds, resample, threshold, boxMean, dilate, guidedFilter, dropIslands, fillSpecks, interiorPoints
 } from './masks.js';
 import { LABELS, SUPPORTS } from './labels.js';
+import { NEEDED, RUNTIME, getAll, haveAll, load, sizeOf } from './files.js';
 
-ort.env.wasm.wasmPaths = new URL('/ort/', self.location.origin).href;
+ort.env.wasm.wasmPaths = { mjs: new URL(runtimeUrl, self.location.href).href };
 ort.env.logLevel = 'error';
 const QUIET = { logSeverityLevel: 3 };
 
@@ -33,20 +35,12 @@ const sessions = {};
 let setup = Promise.resolve(); // the runtime can only set up one WebGPU model at a time
 let provider = 'webgpu' in ort.env && self.navigator.gpu ? 'webgpu' : 'wasm';
 
-async function download(name) {
-  const cache = await caches.open('editor-models-v1');
-  const url = `/models/${name}`;
-  const hit = await cache.match(url);
-  if (hit) return hit.arrayBuffer();
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`Could not load ${name}. Run "npm run setup" first.`);
-  await cache.put(url, res.clone());
-  return res.arrayBuffer();
-}
+let runtime = null;
+const getRuntime = () => (runtime ??= load(RUNTIME).then((bytes) => { ort.env.wasm.wasmBinary = bytes; }).catch((err) => { runtime = null; throw err; }));
 
 function session(name) {
   sessions[name] ??= (async () => {
-    const bytes = await download(`${name}.onnx`);
+    const [bytes] = await Promise.all([load(`${name}.onnx`), getRuntime()]);
     const make = (ep) => ort.InferenceSession.create(bytes, {
       ...QUIET,
       executionProviders: [ep],
@@ -67,7 +61,7 @@ function session(name) {
     const mine = setup.then(build);
     setup = mine.catch(() => {});
     return mine;
-  })();
+  })().catch((err) => { delete sessions[name]; throw err; }); // so it can be tried again
   return sessions[name];
 }
 
@@ -488,7 +482,7 @@ async function open(bitmap, mine) {
   undoPicks = [];
   const step = (text) => { if (mine === job) post('status', { text }); };
 
-  step('Loading the models (about 125 MB, first time only)…');
+  step('Getting ready…');
   await Promise.all(['detect_fp16', 'sam_encoder_fp16', 'sam_box_decoder'].map(session));
   const loaded = performance.now();
   step('Finding objects…');
@@ -667,7 +661,7 @@ function reopen({ background, removed }) {
   ctx = ctxOf(cur);
   ctx.drawImage(background, 0, 0);
   peeled = canvasOf(W, H);
-  peeled.getContext('2d').drawImage(removed, 0, 0);
+  if (removed) peeled.getContext('2d').drawImage(removed, 0, 0);
   undoPicks = [];
 }
 
@@ -717,9 +711,10 @@ function unpick() {
 // If the models are already on this device, get them ready before a photo is opened.
 const ALL = ['detect_fp16', 'sam_encoder_fp16', 'sam_box_decoder', 'migan'];
 async function warmUp() {
-  const cache = await caches.open('editor-models-v1');
-  const have = await Promise.all(ALL.map((n) => cache.match(`/models/${n}.onnx`)));
-  if (!have.every(Boolean)) return;
+  const [have, adapter] = await Promise.all([haveAll(NEEDED), self.navigator.gpu?.requestAdapter().catch(() => null)]);
+  if (!adapter) provider = 'wasm';
+  post('have', { have, slow: provider === 'wasm' });
+  if (!have) return;
   await Promise.all(ALL.map(session));
   if (job) return; // a photo is already waiting
   // One run on an empty picture compiles the graphics programs.
@@ -733,8 +728,34 @@ async function warmUp() {
   await samDecode(e, [[{ x: 9, y: 9, label: 2 }, { x: 900, y: 900, label: 3 }]]);
   await FILLERS.migan(new Uint8ClampedArray(FILL * FILL * 4), new Float32Array(FILL * FILL));
 }
+
+// Someone said yes to the download. It doesn't wait for other work, and can be stopped.
+let getting = null;
+async function get() {
+  if (getting) return;
+  getting = new AbortController();
+  const total = sizeOf(NEEDED);
+  let last = 0;
+  try {
+    await getAll(NEEDED, { signal: getting.signal, onProgress: (n) => {
+      if (n < total && performance.now() - last < 100) return;
+      last = performance.now();
+      post('getting', { part: n / total });
+    } });
+    post('have', { have: true, slow: provider === 'wasm', fresh: true });
+  } catch (err) {
+    const stopped = getting.signal.aborted;
+    getting.abort(); // the other files too
+    post('notgot', { text: stopped ? '' : err instanceof TypeError ? 'the connection was lost. Try again.' : err.message });
+  } finally {
+    getting = null;
+  }
+}
+
 let queue = warmUp().catch((err) => console.warn('warm-up', err)).then(() => post('ready'));
 self.onmessage = ({ data }) => {
+  if (data.type === 'get') { get(); return; }
+  if (data.type === 'stop') { getting?.abort(); return; }
   if (data.type === 'open' || data.type === 'reopen') job++;
   if (data.filler) filler = data.filler;
   const mine = job;

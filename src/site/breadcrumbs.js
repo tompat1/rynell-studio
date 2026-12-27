@@ -7,7 +7,8 @@ export const SECTIONS = {
   convert: { name: 'Convert', path: '/convert' },
   vector: { name: 'Vector', path: '/image-to-vector' },
   guides: { name: 'Guides', path: '/guides' },
-  gif: null // one page only: "Studio › GIF maker"
+  gif: null, // one page only: "Studio › GIF maker"
+  editor: null
 };
 
 const STUDIO = { name: 'Studio', path: '/' };

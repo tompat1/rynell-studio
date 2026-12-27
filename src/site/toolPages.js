@@ -3,7 +3,7 @@
 // /images-to-gif was dropped: same tool, same mode and same intent as /gif-maker (see TRIM-NOTES B2).
 
 // Breadcrumb section per tool (see breadcrumbs.js); a page can override it.
-const SECTION_BY_TOOL = { profile: 'profile', convert: 'convert', vector: 'vector', gif: 'gif' };
+const SECTION_BY_TOOL = { profile: 'profile', convert: 'convert', vector: 'vector', gif: 'gif', editor: 'editor' };
 const page = (p) => ({ kind: 'tool', priority: 0.8, section: SECTION_BY_TOOL[p.tool], ...p });
 
 export const TOOL_PAGES = [
@@ -996,6 +996,44 @@ export const TOOL_PAGES = [
       { q: 'Are my images uploaded?', a: 'No. The GIF is built in your browser, and nothing is kept after you close the page.' },
       { q: 'Can I make a GIF from a video?', a: 'Video to GIF is part of [Pro](/pro).' },
       { q: 'How do I make the GIF smaller?', a: 'Fewer frames, a smaller canvas, or the compression buttons under the result. [Pro](/pro) can also shrink it to fit a limit, such as Slack’s or Discord’s.' }
+    ],
+    related: ['/compress-image', '/convert', '/profile-picture-maker']
+  }),
+
+  // ---------- Photo Editor ----------
+  // Hidden while it is being tried out: no links to it, not in the sitemap, closed to search engines.
+  page({
+    path: '/photo-editor',
+    tool: 'editor',
+    noindex: true,
+    group: 'Photo Editor',
+    title: 'Photo editor with automatic layers · Free, no sign-up',
+    description:
+      'Open a photo and move the things in it. The editor finds the objects, makes each one a layer and fills in what was behind. Free, and your photo stays on your device.',
+    h1: 'Photo editor',
+    crumb: 'Photo editor',
+    appName: 'Photo Editor',
+    lead: 'Open a photo and move the things in it. The editor finds the objects, turns them into layers and fills in what was behind them. It’s free, and your photo stays on your device.',
+    steps: [
+      'Open a photo, or drop one on the poster. You can add text and other images, crop and save right away.',
+      'Press Find objects. The first time, this downloads about 130 MB. After that, your browser keeps it.',
+      'Drag, resize, hide or delete the layers. Use Pick object for anything that was missed.',
+      'Save a PNG, JPG or WebP, or save a project to carry on another day.'
+    ],
+    sections: [
+      { h: 'What you can do with it', blocks: [
+        { list: ['**Move or remove something** in a photo. The space behind it is filled in.', '**Combine photos**: add another image as its own layer.', '**Make a post**: crop to a square, portrait, story or wide shape and add text with an outline or shadow.', '**Clean up edges** with the Erase and Restore brushes.'] }
+      ] }
+    ],
+    notes: [
+      'Automatic layers work best on photos with a few clear objects. In a busy photo some things are missed, and the filled-in parts are a guess: look at them closely before you use the picture.',
+      'Photos larger than 2048 pixels on the longest side are scaled down to that size.',
+      'It works best on a computer with an up-to-date browser. Finding objects uses the graphics chip, and is much slower without it.'
+    ],
+    faq: [
+      { q: 'Are my photos uploaded?', a: 'No. The models are downloaded to your browser and the work happens on your device.' },
+      { q: 'Why does it download 130 MB?', a: 'Finding objects and filling in what is behind them takes AI models. They run on your device instead of on a server, so your browser needs its own copy. Text, crop and adding images work without them.' },
+      { q: 'What is a project file?', a: 'A .rynell file with the photo and all its layers, texts and crop. Open it here later to carry on. The undo steps aren’t kept.' }
     ],
     related: ['/compress-image', '/convert', '/profile-picture-maker']
   })

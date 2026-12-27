@@ -16,7 +16,7 @@ async function editor() {
   page.on('dialog', (d) => { asked.push(d.type()); return answer ? d.accept() : d.dismiss(); });
   // The browser's own "save as" window can't be clicked here: without it, projects are downloaded.
   await page.addInitScript(() => { delete window.showSaveFilePicker; });
-  await page.goto('http://localhost:5199/');
+  await page.goto(process.env.EDITOR_URL || 'http://localhost:5199/');
   await page.waitForFunction(() => window.editor?.state().ready, null, { timeout: 30000 });
   return page;
 }

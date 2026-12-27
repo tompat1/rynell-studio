@@ -1,6 +1,4 @@
 node_modules
-public/models
-public/ort
-public/samples
+files
 .wrangler
 public/fonts

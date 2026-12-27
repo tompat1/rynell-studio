@@ -28,7 +28,7 @@ const save = async () => {
   return [b.readUInt32BE(16), b.readUInt32BE(20)];
 };
 
-await page.goto('http://localhost:5199/');
+await page.goto(process.env.EDITOR_URL || 'http://localhost:5199/');
 await page.waitForFunction(() => window.editor?.state().ready, null, { timeout: 30000 });
 await page.keyboard.press('t'); assert.equal(await page.getAttribute('#move', 'aria-pressed'), 'true'); ok('no text or crop without a photo');
 await page.click('#samples button:nth-child(1)');

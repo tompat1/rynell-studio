@@ -21,7 +21,7 @@ const under = async (x, y) => { const b = await boxOf('#view'); const { zoom: z 
 const near = (a, b, slack) => a.forEach((v, i) => assert.ok(Math.abs(v - b[i]) <= slack, `${a} is not near ${b}`));
 const wheel = async (dx, dy, key) => { if (key) await page.keyboard.down(key); await page.mouse.wheel(dx, dy); await page.waitForTimeout(60); if (key) await page.keyboard.up(key); };
 
-await page.goto('http://localhost:5199/');
+await page.goto(process.env.EDITOR_URL || 'http://localhost:5199/');
 await page.waitForFunction(() => window.editor?.state().ready, null, { timeout: 30000 });
 assert.equal(await page.isVisible('#zoom'), false);
 await page.click('#samples button:nth-child(1)');

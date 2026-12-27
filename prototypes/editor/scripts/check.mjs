@@ -12,11 +12,11 @@ page.on('pageerror', (e) => problems.push(e.message));
 page.on('console', (m) => { if (m.type() === 'error') problems.push(m.text()); });
 page.on('dialog', (d) => d.accept());
 const state = () => page.evaluate(() => { const s = window.editor.state(); return { selected: s.selected, w: s.doc.w, h: s.doc.h, layers: s.layers.map((l) => ({ id: l.id, label: l.label, x: l.x, y: l.y, w: l.bitmap.width * l.scale, h: l.bitmap.height * l.scale, visible: l.visible })) }; });
-const done = (label) => page.waitForFunction((l) => document.getElementById('status').textContent.match(l), label, { timeout: 25000 });
+const done = (label, timeout = 25000) => page.waitForFunction((l) => document.getElementById('status').textContent.match(l), label, { timeout });
 const at = async (x, y) => { const b = await page.locator('#view').boundingBox(); const s = await state(); return [b.x + (x * b.width) / s.w, b.y + (y * b.height) / s.h]; };
 const ok = (t) => console.log('ok', t);
 
-await page.goto('http://localhost:5199/');
+await page.goto(process.env.EDITOR_URL || 'http://localhost:5199/');
 await page.waitForFunction(() => window.editor?.state().ready, null, { timeout: 30000 });
 await page.setInputFiles('#file', photo);
 await done('layers? in');
@@ -74,7 +74,8 @@ assert.equal(png.readUInt32BE(16), start.w); assert.equal(png.readUInt32BE(20), 
 
 await page.selectOption('#filler', 'lama');
 await page.waitForFunction(() => !window.editor.state().summary);
-await done('layers? in'); ok('calm fill runs'); console.log(await page.textContent('#status'));
+await done('layers? in', 45000); ok('calm fill runs'); // its model alone takes about 15 s to set up
+ console.log(await page.textContent('#status'));
 await page.screenshot({ path: path.join(out, 'calm.png') });
 assert.deepEqual(problems, []); ok('no errors on the page');
 await ctx.close();

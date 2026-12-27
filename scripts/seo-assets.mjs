@@ -81,6 +81,7 @@ const SOURCES = {
   convert: ['src/site/toolPages.js', 'src/components/ConvertAnything.jsx'],
   vector: ['src/site/toolPages.js', 'src/components/VectorTool.jsx'],
   gif: ['src/site/toolPages.js', 'src/components/AnimatedGifMaker.jsx'],
+  editor: ['src/site/toolPages.js', 'src/components/PhotoEditor.jsx', 'src/editor'],
   pro: ['src/pages/ProPage.jsx', 'src/pro/proFeatures.js'],
   terms: ['src/pages/LegalPages.jsx'],
   privacy: ['src/pages/LegalPages.jsx'],

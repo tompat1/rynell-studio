@@ -1,5 +1,6 @@
-import { defineConfig, loadEnv } from 'vite'
+import { defaultClientConditions, defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
+import { editorFiles } from './scripts/editor-files.mjs'
 import { resolvePublicConfig } from './src/config/publicConfig.js'
 
 // https://vite.dev/config/
@@ -10,7 +11,12 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, '.', '')
 
   return {
-    plugins: [react()],
+    plugins: [react(), editorFiles()],
+    // The editor's engine runs as a module worker and loads its 29 MB program itself, from storage:
+    // with this condition the build doesn't add a copy (too big for Cloudflare Pages).
+    worker: { format: 'es' },
+    resolve: { conditions: [...defaultClientConditions, 'onnxruntime-web-use-extern-wasm'] },
+    optimizeDeps: { exclude: ['onnxruntime-web'] },
     define: {
       // Build-time feature flag: replaced with a literal true/false, so when it is off the
       // bundler drops AI Studio entirely (no chunk is emitted). Set ENABLE_AI_STUDIO=true to turn it on.

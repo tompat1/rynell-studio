@@ -27,7 +27,7 @@ const changed = () => page.evaluate(() => {
   for (let i = 0; i < a.length; i += 4) if (Math.max(Math.abs(a[i] - b[i]), Math.abs(a[i + 1] - b[i + 1]), Math.abs(a[i + 2] - b[i + 2])) > 8) n++;
   return +(100 * n / (doc.w * doc.h)).toFixed(3);
 });
-await page.goto('http://localhost:5199/');
+await page.goto(process.env.EDITOR_URL || 'http://localhost:5199/');
 await page.waitForFunction(() => window.editor?.state().ready, null, { timeout: 40000 });
 for (const [name, file, b] of cases) {
   await page.evaluate(() => { window.before = window.editor.state().summary; });

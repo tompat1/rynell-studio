@@ -15,7 +15,7 @@ const page = await ctx.newPage();
 page.on('console', (m) => { if (['error', 'warning', 'info'].includes(m.type())) console.log('  console:', m.text().slice(0, 200)); });
 page.on('pageerror', (e) => console.log('  page error:', e.message));
 const end = Date.now() + 55000; // the whole run stops after about a minute
-await page.goto('http://localhost:5199/');
+await page.goto(process.env.EDITOR_URL || 'http://localhost:5199/');
 const t0 = Date.now();
 await page.waitForFunction(() => window.editor?.state().ready, null, { timeout: 40000 });
 console.log(`ready in ${Date.now() - t0} ms`);

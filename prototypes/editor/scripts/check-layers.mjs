@@ -33,7 +33,7 @@ const pick = async (x, y) => {
 };
 const rowOf = (id) => page.locator(`[data-key="l${id}-row"]`);
 
-await page.goto('http://localhost:5199/');
+await page.goto(process.env.EDITOR_URL || 'http://localhost:5199/');
 await page.waitForFunction(() => window.editor?.state().ready, null, { timeout: 30000 });
 await page.click('#samples button:nth-child(3)');
 await page.waitForFunction(() => window.editor.state().summary, null, { timeout: 40000 });

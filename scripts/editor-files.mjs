@@ -1,0 +1,24 @@
+// The photo editor's big files, on this computer: served at /editor-files/ by `vite` and `vite preview`.
+// On the live site they come from Cloudflare storage (src/editor/files.js). Get them with
+// `npm run setup` in prototypes/editor.
+import fs from 'node:fs';
+import path from 'node:path';
+
+const dir = path.resolve(import.meta.dirname, '..', 'prototypes', 'editor', 'files');
+
+function serve({ middlewares }) {
+  middlewares.use('/editor-files/', (req, res) => {
+    const name = path.basename(new URL(req.url, 'http://x').pathname);
+    const file = path.join(dir, name);
+    if (!name || !fs.existsSync(file)) {
+      res.statusCode = 404;
+      res.end('Not here. Run "npm run setup" in prototypes/editor.');
+      return;
+    }
+    res.setHeader('Content-Type', name.endsWith('.wasm') ? 'application/wasm' : 'application/octet-stream');
+    res.setHeader('Content-Length', fs.statSync(file).size);
+    fs.createReadStream(file).pipe(res);
+  });
+}
+
+export const editorFiles = () => ({ name: 'editor-files', configureServer: serve, configurePreviewServer: serve });

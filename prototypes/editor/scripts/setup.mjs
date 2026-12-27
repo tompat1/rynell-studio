@@ -1,9 +1,12 @@
-// Fetches the models (pinned revisions, about 160 MB in all) and copies the ONNX runtime and a
-// few sample photos into public/. All of it is generated and git-ignored. Skips what's there.
+// Fetches the models (pinned revisions, about 160 MB in all) and copies the ONNX runtime into files/,
+// and the site's fonts into public/. All of it is generated and git-ignored. Skips what's there.
+// The same files go to Cloudflare storage for the live site: see src/editor/files.js.
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { createRequire } from 'node:module';
 
 const root = path.resolve(import.meta.dirname, '..');
+const files = path.join(root, 'files');
 const pub = path.join(root, 'public');
 const HF = 'https://huggingface.co';
 const models = {
@@ -16,10 +19,10 @@ const models = {
 };
 const exists = (p) => fs.access(p).then(() => true, () => false);
 
-for (const d of ['models', 'ort', 'samples', 'fonts']) await fs.mkdir(path.join(pub, d), { recursive: true });
+for (const d of [files, path.join(pub, 'fonts')]) await fs.mkdir(d, { recursive: true });
 
 for (const [name, url] of Object.entries(models)) {
-  const file = path.join(pub, 'models', name);
+  const file = path.join(files, name);
   if (await exists(file)) continue;
   console.log(`setup: downloading ${name}…`);
   const res = await fetch(url);
@@ -28,15 +31,12 @@ for (const [name, url] of Object.entries(models)) {
   await fs.rename(`${file}.part`, file);
 }
 
-const ort = path.join(root, 'node_modules', 'onnxruntime-web', 'dist');
-for (const f of await fs.readdir(ort)) {
-  if (/^ort-wasm-simd-threaded\..*(mjs|wasm)$/.test(f)) await fs.copyFile(path.join(ort, f), path.join(pub, 'ort', f));
-}
+// The site's own copy of the runtime. The version is in the name: src/editor/files.js expects this one.
+const site = createRequire(path.resolve(root, '..', '..', 'package.json'));
+const ort = path.dirname(site.resolve('onnxruntime-web/ort-wasm-simd-threaded.asyncify.wasm'));
+const { version } = JSON.parse(await fs.readFile(path.join(ort, '..', 'package.json'), 'utf8'));
+await fs.copyFile(path.join(ort, 'ort-wasm-simd-threaded.asyncify.wasm'), path.join(files, `ort-${version}-asyncify.wasm`));
 
-const assets = path.resolve(root, '..', '..', 'src', 'assets');
-for (const f of ['campaigns/campaign_04.webp', 'campaigns/campaign_05.webp', 'campaigns/campaign_06.webp', 'thomas-coffee-800.webp']) {
-  await fs.copyFile(path.join(assets, f), path.join(pub, 'samples', path.basename(f)));
-}
 const fonts = path.resolve(root, '..', '..', 'public', 'fonts');
 await fs.copyFile(path.join(fonts, 'brand.css'), path.join(pub, 'fonts', 'brand.css'));
 await fs.cp(path.join(fonts, 'brand'), path.join(pub, 'fonts', 'brand'), { recursive: true });

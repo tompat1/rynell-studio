@@ -44,7 +44,7 @@ const fill = async () => {
 };
 const shot = (n) => page.locator('#view').screenshot({ path: path.join(out, `ai-${n}.png`) });
 
-await page.goto('http://localhost:5199/');
+await page.goto(process.env.EDITOR_URL || 'http://localhost:5199/');
 await page.waitForFunction(() => window.editor?.state().ready, null, { timeout: 40000 });
 
 await open('campaign_06.webp');

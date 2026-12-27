@@ -160,7 +160,7 @@
   position: absolute !important; width: 1px; height: 1px; overflow: hidden;
   clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; margin: -1px; padding: 0; border: 0;
 }
-.tool-page-tool > section,
+.tool-page-tool > section:not(.editor),
 .tool-page-tool > .tool-placeholder { padding-top: 1rem !important; border-top: 0 !important; }
 .page-steps { counter-reset: step; list-style: none; padding-left: 0 !important; }
 .page-steps li { counter-increment: step; position: relative; padding-left: 2.6rem; margin-top: 0.8rem !important; }
@@ -185,6 +185,7 @@
 .tool-page-tool-convert .tool-placeholder { min-height: 1970px; }
 .tool-page-tool-vector .tool-placeholder { min-height: 2130px; }
 .tool-page-tool-gif .tool-placeholder { min-height: 2740px; }
+.tool-page-tool-editor .tool-placeholder { min-height: clamp(540px, calc(100dvh - 110px), 1100px); }
 @media (min-width: 900px) {
   .tool-page-tool-profile .tool-placeholder { min-height: 2320px; }
   .tool-page-tool-convert .tool-placeholder { min-height: 990px; }
