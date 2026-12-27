@@ -37,5 +37,7 @@ const assets = path.resolve(root, '..', '..', 'src', 'assets');
 for (const f of ['campaigns/campaign_04.webp', 'campaigns/campaign_05.webp', 'campaigns/campaign_06.webp', 'thomas-coffee-800.webp']) {
   await fs.copyFile(path.join(assets, f), path.join(pub, 'samples', path.basename(f)));
 }
-await fs.copyFile(path.resolve(root, '..', '..', 'public', 'fonts', 'brand', 'bebas-neue-400-latin.woff2'), path.join(pub, 'fonts', 'bebas-neue.woff2'));
+const fonts = path.resolve(root, '..', '..', 'public', 'fonts');
+await fs.copyFile(path.join(fonts, 'brand.css'), path.join(pub, 'fonts', 'brand.css'));
+await fs.cp(path.join(fonts, 'brand'), path.join(pub, 'fonts', 'brand'), { recursive: true });
 console.log('setup: ready');

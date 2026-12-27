@@ -1,5 +1,7 @@
 import { aiFill } from './aifill.js';
 import { addTo, along, closeLayer, dab, openLayer } from './brush.js';
+import { HANDLES, handleAt, move, resize, shaped, whole } from './crop.js';
+import { FONTS, STYLE, drawText, fontsReady } from './text.js';
 import { boxMean, dilate, threshold } from './masks.js';
 import { drawPoster } from './poster.js';
 import { createZoom } from './zoom.js';
@@ -19,7 +21,7 @@ let selected = new Set(); // layer ids
 let groups = {}; // group id: name
 let depth = 0; // picks in the current state
 let picksRunning = 0;
-let tool = 'move'; // or pick, erase, restore
+let tool = 'move'; // or pick, erase, restore, crop, text
 let onBackground = false; // the Background row is selected
 let stroke = null; // the brush stroke being made
 let cursor = null; // where the brush is, in window pixels: { clientX, clientY }
@@ -27,6 +29,11 @@ let pan = null; // dragging the photo around: { x, y }
 let spaceDown = false;
 const fingers = new Map(); // touches on the stage
 let pinch = null;
+let cropBox = null; // while cropping: the box as it is now
+let cropDrag = null;
+let textAt = null; // where the text tool was pressed
+/** Is this key meant for a field? */
+const typing = (e) => e.target.matches('textarea, select, input:not([type=range])');
 let strokesRunning = 0; // strokes on the background that the engine is working on (also in picksRunning)
 let waiting = []; // those strokes, shown until they are done: { canvas, x, y }
 let afterStroke = []; // answers from the engine that came in during a stroke
@@ -52,7 +59,7 @@ const chosen = () => layers.filter((l) => selected.has(l.id));
 const membersOf = (l) => (l.group ? layers.filter((o) => o.group === l.group) : [l]);
 
 // Everything undo has to bring back. `depth` tells how many picks the engine should have done.
-const snapshot = () => ({ layers: layers.map((l) => ({ ...l })), groups: { ...groups }, background: doc.background, cuts, depth });
+const snapshot = () => ({ layers: layers.map((l) => ({ ...l })), groups: { ...groups }, background: doc.background, crop: doc.crop, cuts, depth });
 const remember = (entry = snapshot()) => {
   history.push(entry);
   if (history.length > 60) history.shift();
@@ -90,7 +97,17 @@ function paint(c) {
   });
 }
 
-const zoom = createZoom(stage, view, () => doc, () => {
+/** The part of the photo that is shown and saved. While cropping, all of it. */
+const frame = () => (tool === 'crop' || !doc.crop ? { x: 0, y: 0, w: doc.w, h: doc.h } : doc.crop);
+/** Call when the frame may have changed. */
+function reframe() {
+  const f = frame();
+  if (view.width !== f.w || view.height !== f.h) Object.assign(view, { width: f.w, height: f.h });
+  render();
+  zoom.fit();
+}
+
+const zoom = createZoom(stage, view, () => doc && frame(), () => {
   $('zoom-now').textContent = `${Math.round(zoom.at.s * 100)}%`;
   $('zoom-fit').setAttribute('aria-pressed', zoom.isFitted());
   renderOver();
@@ -99,7 +116,9 @@ const cssScale = () => zoom.at.s;
 
 function render() {
   if (!doc) return;
-  g.clearRect(0, 0, doc.w, doc.h);
+  const f = frame();
+  g.setTransform(1, 0, 0, 1, -f.x, -f.y);
+  g.clearRect(f.x, f.y, f.w, f.h);
   paint(g);
   renderOver();
 }
@@ -113,8 +132,11 @@ function renderOver() {
   o.setTransform(1, 0, 0, 1, 0, 0);
   o.clearRect(0, 0, w, h);
   const { s, x, y } = zoom.at;
-  o.setTransform(s * sharp, 0, 0, s * sharp, x * sharp, y * sharp);
+  if (!doc) return;
+  const f = frame();
+  o.setTransform(s * sharp, 0, 0, s * sharp, (x - f.x * s) * sharp, (y - f.y * s) * sharp);
   const px = 1 / s;
+  if (tool === 'crop') { renderCrop(px); return; }
   if (marquee) {
     const m = marqueeBox();
     o.lineWidth = 2 * px;
@@ -233,9 +255,11 @@ function list() {
   $('merge').disabled = n === 1 && layers[0].id === [...selected][0];
   $('group').textContent = whole ? 'Ungroup' : 'Group';
   $('group').disabled = !whole && n < 2;
+  $('crop-panel').hidden = tool !== 'crop';
+  textPanel();
   $('brush').hidden = !brushing();
   $('brush-on').textContent = `${tool === 'erase' ? 'Erase' : 'Restore'}: ${n > 1 ? `${n} layers` : n ? chosen()[0].label : onBackground ? 'Background' : 'nothing selected yet'}`;
-  $('undo').disabled = !history.length || picksRunning > 0;
+  $('undo').disabled = tool !== 'crop' && (!history.length || picksRunning > 0);
   $('reset').disabled = $('save').disabled = !doc;
   $('ai').disabled = !summary || picksRunning > 0 || !openHoles().length;
 }
@@ -274,7 +298,8 @@ async function openPhoto(blob) {
 
 function start(bmp) {
   photo = bmp;
-  doc = { w: bmp.width, h: bmp.height, background: bmp };
+  if (tool === 'crop') { cropBox = null; tool = 'move'; setTool('move'); }
+  doc = { w: bmp.width, h: bmp.height, background: bmp, crop: null };
   layers = [];
   cuts = [];
   groups = {};
@@ -311,9 +336,10 @@ async function addImage(blob) {
   if (!doc) return openPhoto(blob);
   try {
     const bmp = await shrink(await decode(blob));
-    const scale = Math.min(1, (doc.w * 0.6) / bmp.width, (doc.h * 0.6) / bmp.height);
+    const f = frame();
+    const scale = Math.min(1, (f.w * 0.6) / bmp.width, (f.h * 0.6) / bmp.height);
     remember();
-    addLayer({ label: 'added image', bitmap: bmp, x: (doc.w - bmp.width * scale) / 2, y: (doc.h - bmp.height * scale) / 2, scale }, true);
+    addLayer({ label: 'added image', bitmap: bmp, x: f.x + (f.w - bmp.width * scale) / 2, y: f.y + (f.h - bmp.height * scale) / 2, scale }, true);
     selected = new Set([layers.at(-1).id]);
     update();
   } catch {
@@ -348,8 +374,9 @@ function splitInto({ id, piece, x, y, patch, rest }) {
   if (!l) return;
   remember();
   const at = (p) => ({ x: p.x + x * p.scale, y: p.y + y * p.scale, scale: p.scale });
-  const part = { ...l, ...at(l), id: nextId++, bitmap: piece, home: at(l.home), src: { ...l.src, x: l.src.x + x, y: l.src.y + y }, auto: false, base: `part of ${l.label}`, label: `part of ${l.label}`, merged: null, patch: null };
+  const part = { ...l, ...at(l), id: nextId++, bitmap: piece, home: at(l.home), src: { ...l.src, x: l.src.x + x, y: l.src.y + y }, text: null, auto: false, base: `part of ${l.label}`, label: `part of ${l.label}`, merged: null, patch: null };
   l.bitmap = rest;
+  l.text = null;
   if (l.patch) {
     const ox = l.home.x + patch.x;
     const oy = l.home.y + patch.y;
@@ -456,7 +483,7 @@ worker.onmessage = ({ data }) => {
     picksRunning = Math.max(0, picksRunning - 1);
     list();
   }
-  if (data.type === 'picked' && data.ok) setTool('move');
+  if (data.type === 'picked' && data.ok && tool === 'pick') setTool('move');
   if (data.type === 'picked') say(data.ok ? 'Made a layer of it. ' + (data.box ? 'Drag it to move it.' : 'Only got a part? Undo, then drag a box around all of it.') : 'Could not find a clear shape there. Try again.');
   if (data.type === 'error') say(`Something went wrong: ${data.text}`);
 };
@@ -467,6 +494,9 @@ const probe = new OffscreenCanvas(1, 1).getContext('2d', { willReadFrequently: t
 function layerAt(x, y) {
   for (const l of [...layers].reverse()) {
     if (!l.visible) continue;
+    // Between the letters counts too.
+    const b = box(l);
+    if (l.text && x > b.x0 && x < b.x1 && y > b.y0 && y < b.y1) return l;
     probe.clearRect(0, 0, 1, 1);
     probe.drawImage(l.bitmap, (l.x - x), (l.y - y), l.bitmap.width * l.scale, l.bitmap.height * l.scale);
     if (probe.getImageData(0, 0, 1, 1).data[3] > 60) return l;
@@ -475,7 +505,8 @@ function layerAt(x, y) {
 }
 const toDoc = (e) => {
   const r = view.getBoundingClientRect();
-  return { x: ((e.clientX - r.left) * doc.w) / r.width, y: ((e.clientY - r.top) * doc.h) / r.height };
+  const f = frame();
+  return { x: f.x + ((e.clientX - r.left) * f.w) / r.width, y: f.y + ((e.clientY - r.top) * f.h) / r.height };
 };
 
 function marqueeBox() {
@@ -544,6 +575,15 @@ stage.onpointerdown = (e) => {
     if (!stroke && startStroke(p)) stage.setPointerCapture(e.pointerId);
     return;
   }
+  if (tool === 'crop') {
+    startCrop(p, e);
+    return;
+  }
+  if (tool === 'text') {
+    textAt = p;
+    stage.setPointerCapture(e.pointerId);
+    return;
+  }
   if (tool === 'pick') {
     marquee = { a: p, b: p };
     stage.setPointerCapture(e.pointerId);
@@ -578,6 +618,7 @@ stage.onpointermove = (e) => {
     return;
   }
   const p = toDoc(e);
+  if (tool === 'crop') { dragCrop(p); return; }
   if (brushing()) {
     // All the points since the last frame, so fast strokes stay round.
     if (stroke) for (const q of e.getCoalescedEvents?.() ?? []) strokeTo(toDoc(q));
@@ -629,6 +670,13 @@ stage.onpointerup = stage.onpointercancel = (e) => {
     else endStroke();
     return;
   }
+  if (cropDrag) { cropDrag = null; return; }
+  if (textAt) {
+    const p = textAt;
+    textAt = null;
+    if (e.type !== 'pointercancel') placeText(p);
+    return;
+  }
   if (marquee) {
     const m = marqueeBox();
     const { a } = marquee;
@@ -644,13 +692,14 @@ stage.onpointerup = stage.onpointercancel = (e) => {
 };
 /** The mouse pointer for the tool, or for what is under it. */
 function showCursor(over = '') {
-  stage.dataset.cursor = pan ? 'grabbing' : spaceDown ? 'grab' : tool === 'pick' ? 'pick' : brushing() ? 'brush' : over;
+  stage.dataset.cursor = pan ? 'grabbing' : spaceDown ? 'grab' : tool === 'pick' ? 'pick' : brushing() ? 'brush' : tool === 'text' ? 'text' : over;
 }
 
 // Two fingers zoom and move the photo. What the first finger had started is dropped.
 function startPinch() {
   if (stroke) cancelStroke();
-  marquee = null;
+  if (cropDrag) cropBox = cropDrag.box;
+  marquee = cropDrag = textAt = null;
   if (drag) for (const { l, x, y, scale } of drag.items) Object.assign(l, { x, y, scale });
   drag = pan = cursor = null;
   update();
@@ -696,7 +745,7 @@ view.onfocus = () => view.classList.toggle('ring', tabbed);
 addEventListener('click', (e) => { if (doc && e.detail > 0 && e.target.closest('button')) toPhoto(); });
 
 // Space is for moving the photo while the mouse is over it. Elsewhere it still presses buttons.
-const holdsSpace = (e) => e.code === 'Space' && doc && stage.matches(':hover') && !e.target.matches('button:focus-visible, select:focus-visible');
+const holdsSpace = (e) => e.code === 'Space' && doc && stage.matches(':hover') && !typing(e) && !e.target.matches('button:focus-visible, select:focus-visible');
 addEventListener('keydown', (e) => {
   if (!holdsSpace(e)) return;
   e.preventDefault();
@@ -725,6 +774,8 @@ document.onfullscreenchange = () => {
 
 function endDrag() {
   if (drag?.moved) remember(drag.before);
+  // Draw resized text again at its new size, so it stays sharp.
+  if (drag?.moved && drag.resize) for (const { l } of drag.items) if (l.text) setText(l, { size: l.text.size * l.scale * l.text.k });
   else if (drag?.narrow) selected = new Set(membersOf(drag.narrow).map((l) => l.id));
   drag = null;
   update();
@@ -733,8 +784,8 @@ function endDrag() {
 // --- brush ----------------------------------------------------------------------------------------
 const brushing = () => tool === 'erase' || tool === 'restore';
 const radius = () => Number($('size').value) / 2 / cssScale();
-let frame = 0;
-const renderSoon = () => { frame ||= requestAnimationFrame(() => { frame = 0; render(); }); };
+let planned = 0;
+const renderSoon = () => { planned ||= requestAnimationFrame(() => { planned = 0; render(); }); };
 
 function renderBrush(px) {
   // Rubbed out of the background, and being filled in.
@@ -761,7 +812,8 @@ function renderBrush(px) {
     if (from && selected.size < 2) {
       o.save();
       o.beginPath();
-      o.rect(0, 0, doc.w, doc.h);
+      const f = frame();
+      o.rect(f.x, f.y, f.w, f.h);
       o.clip();
       circle();
       o.clip();
@@ -846,6 +898,10 @@ function endStroke() {
   for (const { l, moved } of done) {
     // Then there is a hole to look into, though the layer is still in its place.
     if (!restore) l.worn = true;
+    if (l.text) {
+      l.text = null;
+      say('That text is a picture now, so its words can’t be changed any more. Undo to go back.');
+    }
     // Holes in this layer, and the hole it left in another one, are measured from its corner.
     if (moved.x || moved.y) cuts = cuts.map((c) => {
       if (c.host === l.id) return { ...c, shape: { ...c.shape, x: c.shape.x - moved.x, y: c.shape.y - moved.y }, off: { x: c.off.x - moved.x, y: c.off.y - moved.y } };
@@ -967,6 +1023,194 @@ function backgroundDone(data) {
   done(data);
   update();
 }
+
+// --- crop -----------------------------------------------------------------------------------------
+// Cropping only hides what is outside: `doc.crop` is the box, or null for the whole photo.
+function renderCrop(px) {
+  const b = cropBox;
+  o.fillStyle = '#000a';
+  o.beginPath();
+  o.rect(0, 0, doc.w, doc.h);
+  o.rect(b.x, b.y, b.w, b.h);
+  o.fill('evenodd');
+  o.lineWidth = px;
+  o.strokeStyle = '#fff8';
+  o.beginPath();
+  for (const t of [1 / 3, 2 / 3]) {
+    o.moveTo(b.x + b.w * t, b.y);
+    o.lineTo(b.x + b.w * t, b.y + b.h);
+    o.moveTo(b.x, b.y + b.h * t);
+    o.lineTo(b.x + b.w, b.y + b.h * t);
+  }
+  o.stroke();
+  o.lineWidth = 2 * px;
+  o.strokeStyle = o.fillStyle = '#ff6a00';
+  o.strokeRect(b.x, b.y, b.w, b.h);
+  for (const h of HANDLES) {
+    const { x, y } = handleAt(b, h);
+    o.fillRect(x - 6 * px, y - 6 * px, 12 * px, 12 * px);
+  }
+  const { w, h } = whole(b, doc);
+  $('crop-size').textContent = `${w} × ${h} pixels`;
+}
+const ratio = () => {
+  const [w, h] = $('ratio').value.split(':').map(Number);
+  return h ? w / h : 0;
+};
+function cropGrip(p, reach) {
+  const near = reach / cssScale();
+  // Corners first: on a small box they overlap the sides.
+  const order = [...HANDLES].sort((a, b) => Math.abs(b[0] * b[1]) - Math.abs(a[0] * a[1]));
+  const at = order.find((h) => { const q = handleAt(cropBox, h); return Math.abs(q.x - p.x) < near && Math.abs(q.y - p.y) < near; });
+  if (at) return at;
+  return p.x > cropBox.x && p.y > cropBox.y && p.x < cropBox.x + cropBox.w && p.y < cropBox.y + cropBox.h ? 'inside' : null;
+}
+function startCrop(p, e) {
+  const grip = cropGrip(p, e.pointerType === 'touch' ? 24 : 14);
+  if (!grip) return;
+  const q = grip === 'inside' ? p : handleAt(cropBox, grip);
+  cropDrag = { grip, p, off: { x: q.x - p.x, y: q.y - p.y }, box: cropBox };
+  stage.setPointerCapture(e.pointerId);
+}
+function dragCrop(p) {
+  if (!cropDrag) {
+    const grip = cropGrip(p, 14);
+    showCursor(!grip ? '' : grip === 'inside' ? 'move' : !grip[0] ? 'ns' : !grip[1] ? 'ew' : grip[0] === grip[1] ? 'nwse' : 'nesw');
+    return;
+  }
+  const { grip, off, box: b } = cropDrag;
+  cropBox = grip === 'inside' ? move(b, p.x - cropDrag.p.x, p.y - cropDrag.p.y, doc) : resize(b, grip, { x: p.x + off.x, y: p.y + off.y }, ratio(), doc);
+  renderOver();
+}
+/** Leaves the crop tool, with or without using the box. */
+function endCrop(use, next = 'move') {
+  const b = whole(cropBox, doc);
+  const now = doc.crop ?? { x: 0, y: 0, w: doc.w, h: doc.h };
+  cropBox = cropDrag = null;
+  if (use && ['x', 'y', 'w', 'h'].some((k) => b[k] !== now[k])) {
+    remember();
+    doc.crop = b.w === doc.w && b.h === doc.h ? null : b;
+    say('Cropped. Nothing is thrown away: open Crop again to change it.');
+  }
+  tool = 'move';
+  reframe();
+  setTool(next);
+}
+function cropKey(e) {
+  const step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+  if (e.key === 'Enter' && !e.target.matches('button')) endCrop(true);
+  else if (e.key === 'Escape') endCrop(false);
+  else if (step && !e.target.matches('input')) {
+    cropBox = move(cropBox, step[0] * (e.shiftKey ? 10 : 1), step[1] * (e.shiftKey ? 10 : 1), doc);
+    renderOver();
+  } else return e.key === 'Delete' || e.key === 'Backspace';
+  e.preventDefault();
+  return true;
+}
+$('ratio').onchange = () => {
+  if ($('ratio').value === 'all') {
+    cropBox = { x: 0, y: 0, w: doc.w, h: doc.h };
+    $('ratio').value = 'free';
+  } else if (ratio()) cropBox = shaped(cropBox, ratio(), doc);
+  renderOver();
+};
+$('crop-ok').onclick = () => endCrop(true);
+$('crop-no').onclick = () => endCrop(false);
+
+// --- text -----------------------------------------------------------------------------------------
+let style = STYLE; // the last one used, for the next text
+let editing = null; // { key, entry }: typing in one field is one step for undo
+const oneText = () => { const [l, more] = chosen(); return l?.text && !more ? l : null; };
+const nameFor = (string) => string.trim().split('\n')[0].slice(0, 24) || 'text';
+
+/** Changes a text layer and draws it again. The point it is aligned to stays where it is. */
+function setText(l, change) {
+  const old = l.text;
+  const text = { ...old, ...change };
+  text.size = Math.min(4000, Math.max(4, text.size));
+  const { bitmap, k, ax, ay } = drawText(text);
+  // The size is in photo pixels, so the scale only makes up for a text that was too big to draw.
+  const scale = 1 / k;
+  const x = l.x + old.ax * l.scale - ax * scale;
+  const y = l.y + old.ay * l.scale - ay * scale;
+  Object.assign(l, { bitmap, x, y, scale, home: { x, y, scale }, src: { bitmap, x: 0, y: 0 }, text: { ...text, k, ax, ay } });
+  if (l.label === nameFor(old.string)) l.label = nameFor(text.string);
+}
+async function placeText(p) {
+  const hit = layerAt(p.x, p.y);
+  setTool('move');
+  if (hit?.text) selected = new Set([hit.id]);
+  else {
+    const opened = photo;
+    await fontsReady;
+    if (photo !== opened) return;
+    remember();
+    const f = frame();
+    const l = { id: nextId++, label: 'Your text', x: p.x, y: p.y, scale: 1, visible: true, group: null, auto: false, patch: null, text: { ...style, string: 'Your text', size: Math.round(Math.min(f.w, f.h) * 0.13), ax: 0, ay: 0, k: 1 } };
+    setText(l, {});
+    // Clicked is the middle of the line, not its top.
+    l.y -= (l.bitmap.height * l.scale) / 2 - l.text.ay * l.scale;
+    l.home = { ...l.home, y: l.y };
+    layers.push(l);
+    selected = new Set([l.id]);
+  }
+  update();
+  editText();
+}
+function editText() {
+  $('t-string').focus();
+  $('t-string').select();
+}
+
+const FIELDS = { string: 't-string', font: 't-font', size: 't-size', align: 't-align', colour: 't-colour', outline: 't-outline', outlineColour: 't-outline-colour', shadow: 't-shadow', shadowColour: 't-shadow-colour' };
+$('t-font').replaceChildren(...Object.entries(FONTS).map(([id, f]) => new Option(f.name, id)));
+function textPanel() {
+  const l = oneText();
+  $('text-panel').hidden = !l || brushing() || tool === 'crop';
+  if (!l) return;
+  for (const [k, id] of Object.entries(FIELDS)) {
+    const value = String(k === 'size' ? Math.round(l.text.size) : l.text[k]);
+    // Not a number that is being typed, and not the same text again: that would move the cursor.
+    if (k === 'size' && document.activeElement === $(id)) continue;
+    if ($(id).value !== value) $(id).value = value;
+  }
+}
+for (const [k, id] of Object.entries(FIELDS)) {
+  const el = $(id);
+  el.oninput = () => {
+    const l = oneText();
+    const number = ['size', 'outline', 'shadow'].includes(k);
+    if (!l || drag || (number && !(Number(el.value) >= (k === 'size' ? 4 : 0) && el.value !== ''))) return;
+    const key = `${l.id} ${k}`;
+    if (editing?.key !== key || history.at(-1) !== editing.entry) {
+      remember();
+      editing = { key, entry: history.at(-1) };
+    }
+    setText(l, { [k]: number ? Number(el.value) : el.value });
+    if (k !== 'string' && k !== 'size') style = Object.fromEntries(Object.keys(STYLE).map((s) => [s, l.text[s]]));
+    update();
+  };
+  el.addEventListener('change', () => { editing = null; });
+  el.addEventListener('blur', () => {
+    editing = null;
+    // A text without words can't be seen or clicked: take it away. Undo brings the words back.
+    const empty = layers.filter((l) => l.text && !l.text.string.trim());
+    if (!empty.length) return;
+    layers = layers.filter((l) => !empty.includes(l));
+    selected = new Set(chosen().map((l) => l.id));
+    dissolve();
+    update();
+  });
+}
+stage.addEventListener('dblclick', (e) => {
+  if (!doc || tool !== 'move' || e.target.closest('#zoom')) return;
+  const p = toDoc(e);
+  const l = layerAt(p.x, p.y);
+  if (!l?.text) return;
+  selected = new Set([l.id]);
+  update();
+  editText();
+});
 
 // --- actions --------------------------------------------------------------------------------------
 /** The group id if exactly one whole group is selected. */
@@ -1221,7 +1465,7 @@ const actions = {
     const size = (l) => l.bitmap.width * l.bitmap.height * l.scale * l.scale;
     const main = ls.reduce((a, b) => (size(b) > size(a) ? b : a));
     const whole = wholeGroup();
-    const m = { ...main, patch: null, merged: null, ...flatten(ls), id: nextId++, auto: false, visible: true, group: null, worn: ls.some((l) => l.worn), label: whole ? groups[whole] : main.label };
+    const m = { ...main, patch: null, merged: null, text: null, ...flatten(ls), id: nextId++, auto: false, visible: true, group: null, worn: ls.some((l) => l.worn), label: whole ? groups[whole] : main.label };
     m.home = { x: m.x, y: m.y, scale: 1 };
     const id = ls[0].group;
     if (id && !whole && ls.every((l) => l.group === id)) {
@@ -1255,7 +1499,7 @@ function dissolve() {
   for (const l of layers) if (l.group && membersOf(l).length < 2) l.group = null;
 }
 function act(name) {
-  if (!selected.size || drag || stroke) return;
+  if (!selected.size || drag || stroke || tool === 'crop') return;
   remember();
   actions[name]();
   dissolve();
@@ -1264,32 +1508,50 @@ function act(name) {
 $('actions').onclick = (e) => { if (e.target.dataset.do) act(e.target.dataset.do); };
 
 function undo() {
+  if (tool === 'crop') return endCrop(false);
   if (!history.length || drag || stroke || picksRunning) return;
   const s = history.pop();
   for (; depth > s.depth; depth--) worker.postMessage({ type: 'unpick' });
   ({ layers, groups, cuts } = s);
   doc.background = s.background;
   selected = new Set(chosen().map((l) => l.id));
+  const moved = doc.crop !== s.crop;
+  doc.crop = s.crop;
+  if (moved) reframe();
   update();
 }
 $('undo').onclick = undo;
 $('reset').onclick = () => { remember(); for (const l of layers) { Object.assign(l, l.home); l.visible = true; } update(); };
 function setTool(name) {
   if (stroke) return;
+  if (!doc && (name === 'crop' || name === 'text')) { say('Open a photo first.'); return; }
+  if (tool === 'crop' && name !== 'crop') return endCrop(true, name);
+  const cropping = name === 'crop' && tool !== 'crop';
+  if (cropping) {
+    cropBox = { ...frame() };
+    $('ratio').value = 'free';
+  }
   tool = name;
-  for (const t of ['move', 'pick', 'erase', 'restore']) $(t).setAttribute('aria-pressed', t === name);
+  if (cropping) reframe();
+  for (const t of ['move', 'pick', 'erase', 'restore', 'crop', 'text']) $(t).setAttribute('aria-pressed', t === name);
   showCursor();
   cursor = null;
   update();
 }
 $('erase').onclick = () => setTool('erase');
 $('restore').onclick = () => setTool('restore');
+$('crop').onclick = () => setTool('crop');
+$('text').onclick = () => setTool('text');
 $('size').oninput = () => { $('size-now').textContent = $('size').value; render(); };
 $('move').onclick = () => setTool('move');
 $('pick').onclick = () => setTool('pick');
 $('save').onclick = async () => {
-  const c = new OffscreenCanvas(doc.w, doc.h);
-  paint(c.getContext('2d'));
+  if (tool === 'crop') setTool('move');
+  const f = frame();
+  const c = new OffscreenCanvas(f.w, f.h);
+  const cg = c.getContext('2d');
+  cg.translate(-f.x, -f.y);
+  paint(cg);
   const a = document.createElement('a');
   a.href = URL.createObjectURL(await c.convertToBlob({ type: 'image/png' }));
   a.download = 'editor.png';
@@ -1319,8 +1581,13 @@ addEventListener('keydown', (e) => {
     if (e.key === 'Escape') cancelStroke();
     return;
   }
+  if (e.target.matches('textarea, input[type=number]')) {
+    // Undo and the rest belong to the field. Escape goes back to the photo.
+    if (e.key === 'Escape') toPhoto();
+    return;
+  }
   if ((e.metaKey || e.ctrlKey) && e.key === 'z') { e.preventDefault(); undo(); return; }
-  if (!e.altKey && doc && !e.target.matches('select, input:not([type=range])')) {
+  if (!e.altKey && doc && !typing(e)) {
     const look = { '+': () => zoom.step(1), '=': () => zoom.step(1), '-': () => zoom.step(-1), 0: zoom.fit, 1: () => zoom.to(1) }[e.key];
     if (look && !((e.metaKey || e.ctrlKey) && e.key === '1')) {
       e.preventDefault();
@@ -1341,14 +1608,23 @@ addEventListener('keydown', (e) => {
     render();
     return;
   }
-  if (e.altKey || e.target.matches('select, input:not([type=range])')) return;
-  const next = { v: 'move', w: 'pick', e: 'erase', r: 'restore' }[e.key.toLowerCase()];
-  if (next) setTool(next);
+  if (e.altKey || typing(e)) return;
+  if (tool === 'crop' && cropKey(e)) return;
+  const next = { v: 'move', w: 'pick', e: 'erase', r: 'restore', c: 'crop', t: 'text' }[e.key.toLowerCase()];
+  if (next) {
+    e.preventDefault(); // or the letter ends up in the text field
+    setTool(next);
+  }
   if (e.key.toLowerCase() === 'f' && !full.hidden && !e.repeat) full.click();
   if (brushing() && (e.key === '[' || e.key === ']')) {
     const now = Number($('size').value);
     $('size').value = e.key === ']' ? Math.max(now + 2, now * 1.2) : Math.min(now - 2, now / 1.2);
     $('size').oninput();
+  }
+  if (e.key === 'Enter' && document.activeElement === view && oneText()) {
+    e.preventDefault();
+    editText();
+    return;
   }
   if (!selected.size) return;
   if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); act('delete'); }
