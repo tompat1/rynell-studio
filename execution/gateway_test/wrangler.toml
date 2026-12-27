@@ -1,0 +1,21 @@
+# For run.js only. Runs on this computer: no AI, no email, and storage that is thrown away.
+name = "gateway-test"
+main = "entry.ts"
+compatibility_date = "2024-01-01"
+compatibility_flags = [ "nodejs_compat", "rpc" ]
+
+[vars]
+ADMIN_TOKEN = "only-for-the-local-test-0123456789"
+LICENSE_URL = "http://localhost:8932/"
+
+[[kv_namespaces]]
+binding = "CMS_KV"
+id = "local-test"
+
+[[durable_objects.bindings]]
+name = "USAGE"
+class_name = "UsageCounter"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = [ "UsageCounter" ]

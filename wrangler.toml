@@ -1,7 +1,7 @@
 name = "rynell-ai-gateway"
 main = "execution/cloudflare_worker.ts"
 compatibility_date = "2024-01-01"
-compatibility_flags = [ "nodejs_compat" ]
+compatibility_flags = [ "nodejs_compat", "rpc" ]
 
 [vars]
 PUBLIC_R2_URL = "https://storage.rynell.org"
@@ -15,7 +15,14 @@ binding = "CMS_KV"
 id = "241c9c85f40846cfab1d07f2da34f7e4"
 preview_id = "34ba0632631d4702a01e9b8d1cb68a95"
 
+# Daily limits on the routes that cost AI credits (execution/gateway_guard.ts).
+[[durable_objects.bindings]]
+name = "USAGE"
+class_name = "UsageCounter"
 
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = [ "UsageCounter" ]
 
 # Contact form: send messages through Cloudflare Email Routing on rynell.org.
 # The destination must be a verified Email Routing destination address.

@@ -8,8 +8,12 @@
 
 import { Buffer } from 'node:buffer';
 import { EmailMessage } from 'cloudflare:email';
+import { handleFill } from './ai_fill';
+import { isAdmin, overLimit, visitorOf, type GuardEnv } from './gateway_guard';
 
-export interface Env {
+export { UsageCounter } from './gateway_guard';
+
+export interface Env extends GuardEnv {
   R2_BUCKET?: R2Bucket;
   CMS_KV?: KVNamespace;
   RUNPOD_API_KEY?: string;
@@ -66,6 +70,10 @@ function buildContactMime(fields: { name: string; email: string; objective: stri
     encodedBody
   ].join('\r\n');
 }
+
+// AI requests to /api/process per day: for one visitor, and for everyone together.
+const PROCESS_PER_VISITOR = 30;
+const PROCESS_TOTAL = 150;
 
 const ALLOWED_ORIGINS = [
   'https://studio.rynell.org',
@@ -179,6 +187,14 @@ export default {
     // =========================================================================
     // CLOUDFLARE CMS STORAGE ENDPOINTS (KV & R2)
     // =========================================================================
+
+    // Everything under /api/cms except reading the published content and its files is for the admin only.
+    if (url.pathname.startsWith('/api/cms/')) {
+      const isPublic = request.method === 'GET' && (url.pathname === '/api/cms/content' || url.pathname.startsWith('/api/cms/assets/'));
+      if (!isPublic && !(await isAdmin(request, env))) {
+        return Response.json({ success: false, error: 'Not allowed.' }, { status: 401, headers: corsHeaders });
+      }
+    }
 
     // 1. GET /api/cms/content - Retrieve published CMS content from Cloudflare Edge
     if (url.pathname === '/api/cms/content' && request.method === 'GET') {
@@ -441,8 +457,20 @@ export default {
       }
     }
 
+    // AI fill for the Editor: needs a Pro key.
+    if (url.pathname === '/api/fill' && request.method === 'POST') {
+      return handleFill(request, env, corsHeaders);
+    }
+
     // Endpoint 1: Start Upscale / Vectorize / Qwen Edit Job
     if (url.pathname === '/api/process' && request.method === 'POST') {
+      // Each request can cost AI credits. The origin check stops other websites, the limits stop scripts.
+      if (!ALLOWED_ORIGINS.includes(request.headers.get('Origin') || '')) {
+        return Response.json({ error: 'Not allowed from here.' }, { status: 403, headers: corsHeaders });
+      }
+      const stop = await overLimit(env, 'process', visitorOf(request), PROCESS_PER_VISITOR, PROCESS_TOTAL);
+      if (stop) return Response.json({ error: stop.error }, { status: stop.status, headers: corsHeaders });
+
       try {
         const body = (await request.json().catch(() => ({}))) as {
           imageR2Key?: string;
@@ -456,8 +484,6 @@ export default {
         };
 
         const { imageR2Key, imageBase64, refImageBase64, modelType, upscaleEngine, prompt, prioritizeText, turnstileToken } = body;
-
-        // 1. Direct Edge Processing (Turnstile bypassed for zero-latency direct access)
 
         // 2. Construct public/signed R2 source image URL
         const imageUrl = `${env.PUBLIC_R2_URL || 'https://storage.rynell.org'}/${imageR2Key}`;

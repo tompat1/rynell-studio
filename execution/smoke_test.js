@@ -76,7 +76,7 @@ async function runSmokeTests() {
     process.stdout.write("4. Testing Worker Job Trigger & Polling (/api/process)... ");
     const resp = await fetch(`${WORKER_ENDPOINT}/api/process`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', Origin: 'https://studio.rynell.org' },
       body: JSON.stringify({
         imageR2Key: 'test-smoke-image.png',
         modelType: 'photo',
@@ -109,7 +109,7 @@ async function runSmokeTests() {
     const sampleBase64 = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
     const resp = await fetch(`${WORKER_ENDPOINT}/api/process`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', Origin: 'https://studio.rynell.org' },
       body: JSON.stringify({
         modelType: 'qwen_edit',
         imageBase64: sampleBase64,
@@ -140,7 +140,7 @@ async function runSmokeTests() {
     const sampleBase64 = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
     const resp = await fetch(`${WORKER_ENDPOINT}/api/process`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', Origin: 'https://studio.rynell.org' },
       body: JSON.stringify({
         modelType: 'upscale',
         imageBase64: sampleBase64,
@@ -304,7 +304,7 @@ async function runSmokeTests() {
     process.stdout.write("9. Testing AI Studio Workbench Render Pipeline (modelType: 'ai_studio')... ");
     const resp = await fetch(`${WORKER_ENDPOINT}/api/process`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', Origin: 'https://studio.rynell.org' },
       body: JSON.stringify({
         modelType: 'ai_studio',
         prompt: 'futuristic brutalist studio artwork, neon orange cyan, 8k render',
