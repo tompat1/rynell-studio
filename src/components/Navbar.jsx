@@ -12,6 +12,7 @@ const FIXED_NAV_ITEMS = [
   // drawn: the item has its own picture in NavThumbs.jsx; the others show `image`.
   { id: 'profile-pic', name: 'Profile Pic', link: '/#profile-pic', image: aboutImg, drawn: true },
   ...(ENABLE_AI_STUDIO ? [{ id: 'ai-studio', name: 'AI Studio', link: '/#ai-studio', image: boltSvg }] : []),
+  { id: 'photo-editor', name: 'Photo Editor', link: '/photo-editor', image: boltSvg, drawn: true },
   { id: 'convert', name: 'Convert', link: '/#convert', image: boltSvg, drawn: true },
   { id: 'vector', name: 'Vector', link: '/image-to-vector', image: boltSvg, drawn: true },
   { id: 'gif', name: 'GIF Maker', link: '/#gif', image: boltSvg, drawn: true },

@@ -238,7 +238,7 @@ export const TOOL_PAGES = [
       { q: 'Does it work on product photos or pets?', a: 'It’s trained to find people, so other subjects are hit and miss.' },
       { q: 'Is it free?', a: 'Yes, with no watermark and no sign-up.' }
     ],
-    related: ['/profile-picture-maker', '/profile-picture-size', '/linkedin-profile-picture-frame']
+    related: ['/photo-editor', '/profile-picture-maker', '/profile-picture-size', '/linkedin-profile-picture-frame']
   }),
 
   // ---------- Convert ----------
@@ -504,7 +504,7 @@ export const TOOL_PAGES = [
       { q: 'Why are smaller images better for websites?', a: 'They load faster, which visitors and search engines both prefer.' },
       { q: 'Is there a file-size limit?', a: 'There’s no upload, so no server limit. Convert takes images up to 200 MB each; how large an image it can handle beyond that depends on your device’s memory.' }
     ],
-    related: ['/png-to-webp', '/png-to-jpg', '/compress-pdf', '/convert']
+    related: ['/png-to-webp', '/png-to-jpg', '/compress-pdf', '/photo-editor']
   }),
   page({
     path: '/compress-pdf',
@@ -997,15 +997,13 @@ export const TOOL_PAGES = [
       { q: 'Can I make a GIF from a video?', a: 'Video to GIF is part of [Pro](/pro).' },
       { q: 'How do I make the GIF smaller?', a: 'Fewer frames, a smaller canvas, or the compression buttons under the result. [Pro](/pro) can also shrink it to fit a limit, such as Slack’s or Discord’s.' }
     ],
-    related: ['/compress-image', '/convert', '/profile-picture-maker']
+    related: ['/photo-editor', '/compress-image', '/convert', '/profile-picture-maker']
   }),
 
   // ---------- Photo Editor ----------
-  // Hidden while it is being tried out: no links to it, not in the sitemap, closed to search engines.
   page({
     path: '/photo-editor',
     tool: 'editor',
-    noindex: true,
     group: 'Photo Editor',
     title: 'Photo editor with automatic layers · Free, no sign-up',
     description:
@@ -1028,15 +1026,16 @@ export const TOOL_PAGES = [
     notes: [
       'Automatic layers work best on photos with a few clear objects. In a busy photo some things are missed, and the filled-in parts are a guess: look at them closely before you use the picture.',
       'Photos larger than 2048 pixels on the longest side are scaled down to that size.',
-      'It works best on a computer. Chrome and Edge are the fastest, because they can use the graphics chip to find objects.'
+      'It works best on a computer. Chrome and Edge are the fastest, because they can use the graphics chip to find objects.',
+      'The models are open source: RF-DETR, SlimSAM, MI-GAN and LaMa. Here are [their licences](/licenses/photo-editor.txt).'
     ],
     faq: [
       { q: 'Are my photos uploaded?', a: 'No. The models are downloaded to your browser and the work happens on your device.' },
       { q: 'Why does it download 130 MB?', a: 'Finding objects and filling in what is behind them takes AI models. They run on your device instead of on a server, so your browser needs its own copy. Text, crop and adding images work without them.' },
       { q: 'What is a project file?', a: 'A .rynell file with the photo and all its layers, texts and crop. Open it here later to carry on. The undo steps aren’t kept.' }
     ],
-    related: ['/compress-image', '/convert', '/profile-picture-maker']
+    related: ['/remove-background-profile-picture', '/compress-image', '/convert', '/gif-maker']
   })
 ];
 
-export const TOOL_GROUPS = ['Profile Pic', 'Convert', 'GIF Maker'];
+export const TOOL_GROUPS = ['Profile Pic', 'Photo Editor', 'Convert', 'GIF Maker'];

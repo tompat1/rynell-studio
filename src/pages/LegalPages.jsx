@@ -38,7 +38,7 @@ const AnalyticsSection = () => {
 
 export const TermsPage = ({ route }) => (
   <PageShell route={route} lead="Plain-language terms for the free tools and for Rynell Studio Pro.">
-    <Updated />
+    <Updated date="27 December 2026" />
     <section className="legal-section">
       <h2>Who runs this site</h2>
       <p>
@@ -50,11 +50,16 @@ export const TermsPage = ({ route }) => (
     <section className="legal-section">
       <h2>The free tools</h2>
       <ul>
-        <li>Profile Pic, Convert, Vector and GIF Maker are free to use, without an account.</li>
+        <li>Profile Pic, Photo Editor, Convert, Vector and GIF Maker are free to use, without an account.</li>
         <li>They run in your browser. The files you add stay on your device and are not uploaded to us.</li>
         <li>You keep every right to your files and to what you make with the tools.</li>
         <li>Only use files you have the right to use, for example photos of other people only with their permission.</li>
         <li>Don’t use the site to break the law or to attack or overload it.</li>
+        <li>
+          The Photo Editor uses open-source AI models, under{' '}
+          <a href="/licenses/photo-editor.txt">their own licences</a>. What it fills in behind an object is a guess, not a
+          record of what was there.
+        </li>
       </ul>
     </section>
     <section className="legal-section">
@@ -108,14 +113,19 @@ export const PrivacyPage = ({ route }) => (
     route={route}
     lead="Short version: the tools run in your browser, so your photos, images, PDFs, data and GIFs stay on your device. Here is everything that is sent, and to whom."
   >
-    <Updated date="25 December 2026" />
+    <Updated date="27 December 2026" />
     <section className="legal-section">
       <h2>Your files</h2>
       <p>
-        Profile Pic, Convert, Vector and GIF Maker process everything in your browser. Files you drop in, and everything
+        Profile Pic, Photo Editor, Convert, Vector and GIF Maker process everything in your browser. Files you drop in, and everything
         you export, are never uploaded to us or to anyone else. GIF Maker turns the images and archives you add into
         local browser links (<code>blob:</code> URLs) and builds the GIF on your device. When you close or reload the
         page, the browser forgets them.
+      </p>
+      <p>
+        The Photo Editor finds objects and fills in the background with AI models that run on your device, so your photo
+        isn’t sent anywhere for that either. A project file is saved to your own computer and holds your photo and its layers:
+        whoever you give it to can open them.
       </p>
     </section>
     <section className="legal-section">
@@ -125,6 +135,12 @@ export const PrivacyPage = ({ route }) => (
         The site is hosted on Cloudflare. Like any website, each page request reaches Cloudflare with your IP address,
         browser type and the page you asked for, so the page can be delivered and the site protected from attacks. We
         don’t keep our own logs of this. Fonts and icons are served from the same site, not from third parties.
+      </p>
+      <h3>The Photo Editor’s models</h3>
+      <p>
+        If you say yes to the download, your browser gets the models (about 130 MB) from storage.rynell.org, our own
+        storage at Cloudflare. As with any page, Cloudflare sees your IP address and which file was asked for. The request holds nothing about
+        your photo.
       </p>
       <h3>The contact form</h3>
       <p>
@@ -161,6 +177,7 @@ export const PrivacyPage = ({ route }) => (
           that the short “Made something good?” line under the download buttons has been shown, kept only until you close
           the tab (session storage);
         </li>
+        <li>the Photo Editor’s models, if you downloaded them, so you don’t have to do it again;</li>
         <li>whether the voice feature is muted;</li>
         <li>a cached copy of the site’s own text content.</li>
       </ul>

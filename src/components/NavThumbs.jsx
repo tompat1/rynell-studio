@@ -35,6 +35,25 @@ const ProfilePicThumb = () => (
   </svg>
 );
 
+// A photo with one object lifted out of it as its own layer.
+const PhotoEditorThumb = () => (
+  <svg viewBox="0 0 80 50" aria-hidden="true">
+    <rect width="80" height="50" fill={GREEN} />
+    <Halftone id="nt-ed-dots" color="#fff" opacity={0.25} />
+    <rect x="13" y="10" width="42" height="32" fill={INK} />
+    <rect x="11" y="8" width="42" height="32" fill={CYAN} stroke={INK} strokeWidth="1.4" />
+    <path d="M11.7 39.3 V31 l9 -9 l8 8 l6 -5 l17.6 14.3 z" fill={BLUE} />
+    <g transform="rotate(5 55 25)">
+      <circle cx="56" cy="26" r="11" fill={INK} />
+      <circle cx="54" cy="24" r="11" fill={ORANGE} stroke={INK} strokeWidth="1.4" />
+      <rect x="40" y="10" width="28" height="28" fill="none" stroke="#fff" strokeWidth="1.3" strokeDasharray="3 2" />
+      {[[40, 10], [68, 10], [40, 38], [68, 38]].map(([x, y]) => (
+        <rect key={`${x}-${y}`} x={x - 2} y={y - 2} width="4" height="4" fill="#fff" stroke={INK} strokeWidth="1" />
+      ))}
+    </g>
+  </svg>
+);
+
 const Tile = ({ x, y, fill, label, rotate = 0 }) => (
   <g transform={`rotate(${rotate} ${x + 11} ${y + 14})`}>
     <rect x={x + 2} y={y + 2} width="22" height="28" fill={INK} />
@@ -95,6 +114,7 @@ const GifThumb = () => (
 
 const THUMBS = {
   'profile-pic': ProfilePicThumb,
+  'photo-editor': PhotoEditorThumb,
   convert: ConvertThumb,
   vector: VectorThumb,
   gif: GifThumb

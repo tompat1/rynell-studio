@@ -17,6 +17,7 @@ const Footer = ({ onContactClick }) => {
           <nav className="footer-nav" aria-label="Footer tools navigation">
             <a href="/#profile-pic">Profile Pic</a>
             {ENABLE_AI_STUDIO && <a href="/#ai-studio">AI Studio</a>}
+            <a href="/photo-editor">Photo Editor</a>
             <a href="/#convert">Convert</a>
             <a href="/image-to-vector">Vector</a>
             <a href="/#gif">GIF Maker</a>
@@ -42,6 +43,12 @@ const Footer = ({ onContactClick }) => {
               <li><a href="/profile-picture-size">Profile picture sizes</a></li>
               <li><a href="/instagram-profile-picture-frame">Instagram frame</a></li>
               <li><a href="/remove-background-profile-picture">Remove background</a></li>
+            </ul>
+          </div>
+          <div className="footer-group">
+            <h3 className="footer-group-title">Photo Editor</h3>
+            <ul className="footer-group-list">
+              <li><a href="/photo-editor">Edit a photo in layers</a></li>
             </ul>
           </div>
           <div className="footer-group">

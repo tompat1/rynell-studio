@@ -14,7 +14,7 @@ export const HOME_ROUTE = {
   kind: 'home',
   title: 'Rynell Studio · Free profile picture, image and GIF tools',
   description:
-    'Free browser tools by Thomas Rynell: profile picture frames for 10 apps, image and PDF converters, a vector tracer and a GIF maker. No uploads, no sign-up.',
+    'Free browser tools by Thomas Rynell: profile picture frames, a photo editor, image and PDF converters, a vector tracer and a GIF maker. No uploads, no sign-up.',
   priority: 1.0
 };
 
@@ -23,7 +23,7 @@ export const CONTENT_PAGES = [
     path: '/pro',
     kind: 'page',
     page: 'pro',
-    title: 'Rynell Studio Pro · Extra features in every tool',
+    title: 'Rynell Studio Pro · Extra features for the free tools',
     // Made from proFeatures.js and the price, so it stays true as extras are added.
     description: `${PRO_FEATURES.length} extras for ${listNames(proToolNames)}, for a one-time ${proPriceLabel()}. No subscription, no account, and your files stay on your device.`,
     h1: 'Rynell Studio Pro',

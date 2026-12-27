@@ -21,7 +21,7 @@ const website = () => ({
   '@id': WEBSITE_ID,
   url: abs('/'),
   name: 'Rynell Studio',
-  description: 'Free browser tools for profile pictures, image conversion, vector tracing, PDF compression and GIFs.',
+  description: 'Free browser tools for profile pictures, photo editing, image conversion, vector tracing, PDF compression and GIFs.',
   inLanguage: 'en',
   publisher: { '@id': PERSON_ID }
   // No SearchAction: the site search is an overlay without a query URL.

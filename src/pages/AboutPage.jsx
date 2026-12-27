@@ -26,8 +26,8 @@ const AboutPage = ({ route, onContactClick }) => (
     </figure>
 
     <p>
-      It started as a brand experiment and kept growing into the tools on this site: profile picture frames, converters,
-      a vector tracer and a GIF maker.
+      It started as a brand experiment and kept growing into the tools on this site: profile picture frames, a photo
+      editor, converters, a vector tracer and a GIF maker.
     </p>
 
     <section aria-labelledby="rules-heading">

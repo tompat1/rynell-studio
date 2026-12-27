@@ -8,8 +8,8 @@ const HomeWhyLocal = () => (
         <p>
           Many free online tools upload your files to a server. These don’t. The work happens on your own device, in the
           browser tab, and closing the tab clears it. That makes them quick, with no upload to wait for, and keeps private
-          photos and documents private. Everything the tools need loads from this site: the tool itself and, for background
-          removal, a small AI model the first time you use it.
+          photos and documents private. Everything the tools need comes from us: the tool itself and, for some jobs, an AI model
+          that then runs on your device. The Photo Editor’s models are big, so it asks before it downloads them.
         </p>
       </div>
     </div>

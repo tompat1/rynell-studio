@@ -1,0 +1,14 @@
+import { chromium } from 'playwright';
+const S=process.argv[2];
+const c = await chromium.launchPersistentContext(S+'/live1/.profile',{ channel:'chrome', headless:true, viewport:{width:1400,height:900}, deviceScaleFactor:2, args:['--enable-unsafe-webgpu']}); const p = await c.newPage();
+await p.route('**/api/send', r=>r.abort());
+await p.goto('https://studio.rynell.org/photo-editor'); await p.waitForFunction(()=>window.editor?.state().ready);
+await p.click('#samples button:nth-child(1)');
+await p.waitForFunction(()=>/layers? in/.test(document.getElementById('status').textContent),null,{timeout:50000}); await p.waitForTimeout(1500);
+const b=await p.locator('#view').boundingBox(); const k=b.width/1122; const at=(x,y)=>[b.x+x*k,b.y+y*k];
+const st=()=>p.evaluate(()=>{const s=editor.state();return JSON.stringify([s.selected,s.layers.map(l=>[l.x,l.y,l.scale]),document.elementFromPoint(560,540)?.id])});
+await p.mouse.click(...at(560,750)); await p.waitForTimeout(300); console.log(await st());
+await p.mouse.move(...at(32,438)); await p.mouse.down(); await p.mouse.move(...at(330,596),{steps:8}); await p.mouse.up(); await p.waitForTimeout(400); console.log(b,await st());
+await p.mouse.move(...at(560,1300));
+const [x,y]=at(0,210); await p.screenshot({path:S+'/card.png',clip:{x,y,width:b.width,height:860*k}});
+await c.close();
