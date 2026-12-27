@@ -10,7 +10,9 @@ export const canonicalUrl = (route) => (route.path === '/' ? `${SITE_URL}/` : `$
 export const ogImageUrl = (route) =>
   `${SITE_URL}/og/${route.path === '/' || route.kind === 'not-found' ? 'home' : route.path.slice(1)}.png`;
 
-function analyticsTag() {
+// `isolated`: the editor's page only takes scripts from other sites that are asked for with CORS (public/_headers).
+function analyticsTag(isolated) {
+  const cors = isolated ? ' crossorigin="anonymous"' : '';
   const provider = ANALYTICS_PROVIDER;
   const id = SITE_CONFIG.ANALYTICS_ID;
   const src = SITE_CONFIG.ANALYTICS_SCRIPT_URL;
@@ -23,7 +25,7 @@ function analyticsTag() {
     ];
   }
   if (provider === 'umami') {
-    return [`<script defer src="${esc(src || 'https://cloud.umami.is/script.js')}" data-website-id="${esc(id)}"></script>`];
+    return [`<script defer${cors} src="${esc(src || 'https://cloud.umami.is/script.js')}" data-website-id="${esc(id)}"></script>`];
   }
   if (provider === 'cloudflare') {
     return [`<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon="${esc(JSON.stringify({ token: id }))}"></script>`];
@@ -69,7 +71,7 @@ export function buildHead(route, extra = []) {
     `<meta name="twitter:description" content="${esc(route.description)}" />`,
     `<meta name="twitter:image" content="${esc(image)}" />`,
     ...jsonLdTags(route),
-    ...analyticsTag(),
+    ...analyticsTag(route.tool === 'editor'),
     ...extra
   );
   return tags.join('\n    ');

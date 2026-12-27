@@ -627,7 +627,10 @@ export function mountEditor(root, { ai = false } = {}) {
     }
     if (data.type === 'picked' && data.ok && tool === 'pick') setTool('move');
     if (data.type === 'picked') say(data.ok ? 'Made a layer of it. ' + (data.box ? 'Drag it to move it.' : 'Only got a part? Undo, then drag a box around all of it.') : 'Could not find a clear shape there. Try again.');
-    if (data.type === 'error') say(`Something went wrong: ${data.text}`);
+    if (data.type === 'error') {
+      if (data.of === 'open') { summary = { plain: true }; update(); } // everything but the layers still works
+      say(`Something went wrong: ${data.text}`);
+    }
   };
   worker.onerror = (e) => { foundOut(); say(`The layer engine could not start: ${e.message || 'this browser may be too old'}`); };
 

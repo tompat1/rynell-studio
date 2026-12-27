@@ -1028,7 +1028,7 @@ export const TOOL_PAGES = [
     notes: [
       'Automatic layers work best on photos with a few clear objects. In a busy photo some things are missed, and the filled-in parts are a guess: look at them closely before you use the picture.',
       'Photos larger than 2048 pixels on the longest side are scaled down to that size.',
-      'It works best on a computer with an up-to-date browser. Finding objects uses the graphics chip, and is much slower without it.'
+      'It works best on a computer. Chrome and Edge are the fastest, because they can use the graphics chip to find objects.'
     ],
     faq: [
       { q: 'Are my photos uploaded?', a: 'No. The models are downloaded to your browser and the work happens on your device.' },

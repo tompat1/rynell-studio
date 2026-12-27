@@ -33,7 +33,11 @@ const post = (type, data = {}, transfer = []) => self.postMessage({ type, ...dat
 // --- models ---------------------------------------------------------------------------------
 const sessions = {};
 let setup = Promise.resolve(); // the runtime can only set up one WebGPU model at a time
-let provider = 'webgpu' in ort.env && self.navigator.gpu ? 'webgpu' : 'wasm';
+// Safari (and every browser on an iPhone) shuts down the graphics connection under SlimSAM's encoder.
+// Seen in Safari 27.2. Several processor cores are as fast there, and never failed.
+const { userAgent } = self.navigator;
+const SAFARI = /AppleWebKit/.test(userAgent) && !/Chrome|Chromium|Edg/.test(userAgent);
+let provider = 'webgpu' in ort.env && self.navigator.gpu && !SAFARI ? 'webgpu' : 'wasm';
 
 let runtime = null;
 const getRuntime = () => (runtime ??= load(RUNTIME).then((bytes) => { ort.env.wasm.wasmBinary = bytes; }).catch((err) => { runtime = null; throw err; }));
@@ -63,6 +67,21 @@ function session(name) {
     return mine;
   })().catch((err) => { delete sessions[name]; throw err; }); // so it can be tried again
   return sessions[name];
+}
+
+/** Runs a model. If the graphics chip gives up, the processor takes over, for good. */
+async function run(name, feeds) {
+  const m = await session(name);
+  try {
+    return await m.run(feeds);
+  } catch (err) {
+    if (provider === 'wasm') throw err;
+    console.warn(`${name}: the graphics chip failed, using the processor from here on`, err);
+    provider = 'wasm';
+    for (const k of Object.keys(sessions)) delete sessions[k];
+    setup = Promise.resolve();
+    return (await session(name)).run(feeds);
+  }
 }
 
 const timings = {};
@@ -104,8 +123,7 @@ async function samEncode(region, from = cur) {
   const tw = Math.max(1, Math.round(region.w * s));
   const th = Math.max(1, Math.round(region.h * s));
   const { data, px } = planar(region, tw, th, SAM, SAM, from);
-  const enc = await session('sam_encoder_fp16');
-  const out = await timed('samEncode', () => enc.run({ pixel_values: new ort.Tensor('float32', data, [1, 3, SAM, SAM]) }));
+  const out = await timed('samEncode', () => run('sam_encoder_fp16', { pixel_values: new ort.Tensor('float32', data, [1, 3, SAM, SAM]) }));
   return { out, tw, th, px, region, mw: Math.max(1, Math.round((tw * LOW) / SAM)), mh: Math.max(1, Math.round((th * LOW) / SAM)) };
 }
 
@@ -119,8 +137,7 @@ async function samDecode(e, prompts) {
   const n = prompts[0].length;
   const pts = new Float32Array(prompts.flatMap((p) => p.flatMap((q) => [q.x, q.y])));
   const lab = new BigInt64Array(prompts.flatMap((p) => p.map((q) => BigInt(q.label ?? (q.on === false ? 0 : 1)))));
-  const dec = await session('sam_box_decoder');
-  const r = await timed('samDecode', () => dec.run({
+  const r = await timed('samDecode', () => run('sam_box_decoder', {
     input_points: new ort.Tensor('float32', pts, [1, prompts.length, n, 2]),
     input_labels: new ort.Tensor('int64', lab, [1, prompts.length, n]),
     image_embeddings: e.out.image_embeddings,
@@ -146,8 +163,7 @@ const grid = () => {
 async function detect() {
   const { gw, gh } = grid();
   const { data } = planar({ x: 0, y: 0, w: W, h: H }, DET, DET);
-  const det = await session('detect_fp16');
-  const r = await timed('detect', () => det.run({ pixel_values: new ort.Tensor('float32', data, [1, 3, DET, DET]) }));
+  const r = await timed('detect', () => run('detect_fp16', { pixel_values: new ort.Tensor('float32', data, [1, 3, DET, DET]) }));
   const [, queries, classes] = r.logits.dims;
   const [, , mh, mw] = r.pred_masks.dims;
   const found = [];
@@ -329,8 +345,7 @@ const FILLERS = {
       known[i] = hole[i] > 0 ? 0 : 255;
       for (let k = 0; k < 3; k++) image[k * n + i] = px[i * 4 + k];
     }
-    const m = await session('migan');
-    const r = await m.run({ image: new ort.Tensor('uint8', image, [1, 3, FILL, FILL]), mask: new ort.Tensor('uint8', known, [1, 1, FILL, FILL]) });
+    const r = await run('migan', { image: new ort.Tensor('uint8', image, [1, 3, FILL, FILL]), mask: new ort.Tensor('uint8', known, [1, 1, FILL, FILL]) });
     return r.result.data;
   },
   // Calm and blurry. Works at half size, mirrored out to 512: big holes turn murky at full size.
@@ -347,8 +362,7 @@ const FILLERS = {
         for (let k = 0; k < 3; k++) image[k * n + y * FILL + x] += px[j * 4 + k] / 1020;
       }
     }
-    const m = await session('lama');
-    const r = await m.run({ image: new ort.Tensor('float32', image, [1, 3, FILL, FILL]), mask: new ort.Tensor('float32', mask, [1, 1, FILL, FILL]) });
+    const r = await run('lama', { image: new ort.Tensor('float32', image, [1, 3, FILL, FILL]), mask: new ort.Tensor('float32', mask, [1, 1, FILL, FILL]) });
     const out = new Float32Array(3 * n);
     for (let k = 0; k < 3; k++) out.set(resample(r.output.data.subarray(k * n, (k + 1) * n), FILL, FILL, 0, 0, half, half, FILL, FILL), k * n);
     return out;
@@ -773,6 +787,8 @@ self.onmessage = ({ data }) => {
     })
     .catch((err) => {
       console.error(err);
-      if (mine === job) post('error', { of: data.type, token: data.token, text: err.message || String(err) });
+      // The runtime's own messages mean nothing to people.
+      const text = err.message && !/ort|wasm|gpu|memory|\.cc|undefined|null/i.test(err.message) ? err.message : 'this device could not do that step. Try again, or reload the page.';
+      if (mine === job) post('error', { of: data.type, token: data.token, text });
     });
 };

@@ -6,7 +6,20 @@ import path from 'node:path';
 
 const dir = path.resolve(import.meta.dirname, '..', 'prototypes', 'editor', 'files');
 
+/** The same as public/_headers on the live site: the editor's page may use several processor cores. */
+function isolate(req, res, next) {
+  const p = new URL(req.url, 'http://x').pathname;
+  const html = (req.headers.accept || '').includes('text/html');
+  if (html ? /^\/(photo-editor)?$/.test(p) && (p !== '/' || workbench) : true) {
+    res.setHeader('Cross-Origin-Embedder-Policy', 'require-corp');
+    if (html) res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
+  }
+  next();
+}
+let workbench = false;
+
 function serve({ middlewares }) {
+  middlewares.use(isolate);
   middlewares.use('/editor-files/', (req, res) => {
     const name = path.basename(new URL(req.url, 'http://x').pathname);
     const file = path.join(dir, name);
@@ -21,4 +34,7 @@ function serve({ middlewares }) {
   });
 }
 
-export const editorFiles = () => ({ name: 'editor-files', configureServer: serve, configurePreviewServer: serve });
+export const editorFiles = (options = {}) => {
+  workbench = Boolean(options.workbench); // there, the editor is at /
+  return { name: 'editor-files', configureServer: serve, configurePreviewServer: serve };
+};
