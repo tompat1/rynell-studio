@@ -25,7 +25,8 @@ await page.goto(process.env.EDITOR_URL || 'http://localhost:5199/');
 await page.waitForFunction(() => window.editor?.state().ready, null, { timeout: 30000 });
 assert.equal(await page.isVisible('#zoom'), false);
 await page.click('#samples button:nth-child(1)');
-await page.waitForFunction(() => window.editor.state().summary, null, { timeout: 40000 });
+await page.waitForTimeout(300); await page.click('#get-yes'); // the page has scrolled to the editor by then
+await page.waitForFunction(() => window.editor.state().summary?.total, null, { timeout: 40000 });
 const start = await state();
 const stage = await boxOf('#stage');
 const v = await boxOf('#view');

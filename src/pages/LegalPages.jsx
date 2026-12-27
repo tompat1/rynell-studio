@@ -138,7 +138,7 @@ export const PrivacyPage = ({ route }) => (
       </p>
       <h3>The Photo Editor’s models</h3>
       <p>
-        If you say yes to the download, your browser gets the models (about 130 MB) from storage.rynell.org, our own
+        If you say yes to the download, your browser gets the models (up to about 130 MB) from storage.rynell.org, our own
         storage at Cloudflare. As with any page, Cloudflare sees your IP address and which file was asked for. The request holds nothing about
         your photo.
       </p>

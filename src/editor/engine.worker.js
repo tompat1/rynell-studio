@@ -659,9 +659,13 @@ async function splitLayer(id, b, bitmap, mine) {
 }
 
 /** AI fill made better pixels for a hole: put them in the photo. Undone like a pick. */
-async function paintIn({ bitmap, x, y, token }, mine) {
+async function paintIn({ bitmap, x, y, token, flat }, mine) {
   const r = clampRegion(x, y, bitmap.width, bitmap.height);
   undoPicks.push([{ x: r.x, y: r.y, photo: ctx.getImageData(r.x, r.y, r.w, r.h), peeled: peeled.getContext('2d').getImageData(r.x, r.y, r.w, r.h) }]);
+  if (flat) { // everything merged: nothing is missing from this picture
+    ctx.clearRect(0, 0, W, H);
+    peeled.getContext('2d').clearRect(0, 0, W, H);
+  }
   ctx.drawImage(bitmap, x, y);
   const background = await createImageBitmap(cur);
   if (mine === job) post('painted', { background, token }, [background]);
@@ -723,20 +727,20 @@ function unpick() {
 }
 
 // If the models are already on this device, get them ready before a photo is opened.
-const ALL = ['detect_fp16', 'sam_encoder_fp16', 'sam_box_decoder', 'migan'];
+const whatIsHere = async () => ({ all: await haveAll(NEEDED.all), pick: await haveAll(NEEDED.pick) });
 async function warmUp() {
-  const [have, adapter] = await Promise.all([haveAll(NEEDED), self.navigator.gpu?.requestAdapter().catch(() => null)]);
+  const [have, adapter] = await Promise.all([whatIsHere(), self.navigator.gpu?.requestAdapter().catch(() => null)]);
   if (!adapter) provider = 'wasm';
   post('have', { have, slow: provider === 'wasm' });
-  if (!have) return;
-  await Promise.all(ALL.map(session));
+  if (!have.pick) return;
+  await Promise.all(['sam_encoder_fp16', 'sam_box_decoder', 'migan', ...(have.all ? ['detect_fp16'] : [])].map(session));
   if (job) return; // a photo is already waiting
   // One run on an empty picture compiles the graphics programs.
   W = H = 64;
   cur = canvasOf(W, H);
   peeled = canvasOf(W, H);
   ctxOf(cur).fillRect(0, 0, W, H);
-  await detect();
+  if (have.all) await detect();
   const e = await samEncode({ x: 0, y: 0, w: W, h: H });
   for (const n of [1, 3, 8]) await samDecode(e, [Array.from({ length: n }, () => ({ x: 9, y: 9 }))]);
   await samDecode(e, [[{ x: 9, y: 9, label: 2 }, { x: 900, y: 900, label: 3 }]]);
@@ -745,18 +749,18 @@ async function warmUp() {
 
 // Someone said yes to the download. It doesn't wait for other work, and can be stopped.
 let getting = null;
-async function get() {
+async function get(which) {
   if (getting) return;
   getting = new AbortController();
-  const total = sizeOf(NEEDED);
+  const total = sizeOf(NEEDED[which]);
   let last = 0;
   try {
-    await getAll(NEEDED, { signal: getting.signal, onProgress: (n) => {
+    await getAll(NEEDED[which], { signal: getting.signal, onProgress: (n) => {
       if (n < total && performance.now() - last < 100) return;
       last = performance.now();
       post('getting', { part: n / total });
     } });
-    post('have', { have: true, slow: provider === 'wasm', fresh: true });
+    post('have', { have: await whatIsHere(), slow: provider === 'wasm', fresh: true });
   } catch (err) {
     const stopped = getting.signal.aborted;
     getting.abort(); // the other files too
@@ -768,8 +772,9 @@ async function get() {
 
 let queue = warmUp().catch((err) => console.warn('warm-up', err)).then(() => post('ready'));
 self.onmessage = ({ data }) => {
-  if (data.type === 'get') { get(); return; }
+  if (data.type === 'get') { get(data.which); return; }
   if (data.type === 'stop') { getting?.abort(); return; }
+  if (data.type === 'close') { job++; return; }
   if (data.type === 'open' || data.type === 'reopen') job++;
   if (data.filler) filler = data.filler;
   const mine = job;

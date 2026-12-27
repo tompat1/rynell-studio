@@ -9,6 +9,7 @@ import ToolPage from './pages/ToolPage'
 import { requestConvertMode } from './utils/convertModeBus'
 import { mountAllTools } from './utils/toolMount'
 import { trackLinks } from './utils/linkTracking'
+import HomeEditorStrip from './components/HomeEditorStrip'
 import HomeProStrip from './components/HomeProStrip'
 import MadeByStrip from './components/MadeByStrip'
 import HomeWhyLocal from './components/HomeWhyLocal'
@@ -243,6 +244,7 @@ function App({ path = '/' }) {
             { href: '/remove-background-profile-picture', label: 'Remove background' }
           ]}
         />
+        <HomeEditorStrip />
         {ENABLE_AI_STUDIO && (
           <ToolSlot id="ai-studio" name="AI Studio">
             <StudioLab />

@@ -276,6 +276,8 @@ export function mountEditor(root, { ai = false } = {}) {
     const whole = wholeGroup();
     $('hint').hidden = layers.length < 2 || n > 1;
     $('actions').hidden = !n;
+    $('all-actions').hidden = !layers.length;
+    $('merge-all').disabled = $('delete-all').disabled = !allReady();
     $('merge').textContent = n > 1 ? `Merge ${n} layers` : 'Merge down';
     $('merge').disabled = n === 1 && layers[0].id === [...selected][0];
     $('group').textContent = whole ? 'Ungroup' : 'Group';
@@ -286,6 +288,7 @@ export function mountEditor(root, { ai = false } = {}) {
     $('brush-on').textContent = `${tool === 'erase' ? 'Erase' : 'Restore'}: ${n > 1 ? `${n} layers` : n ? chosen()[0].label : onBackground ? 'Background' : 'nothing selected yet'}`;
     $('undo').disabled = tool !== 'crop' && (!history.length || picksRunning > 0);
     $('reset').disabled = $('save').disabled = !doc;
+    askPanel();
     $('ai').disabled = !summary || picksRunning > 0 || !openHoles().length;
   }
   const update = () => { render(); list(); };
@@ -314,8 +317,10 @@ export function mountEditor(root, { ai = false } = {}) {
   }
 
   const unsaved = () => Boolean(doc) && history.at(-1) !== savedAt;
-  const mayDrop = () => !unsaved() || confirm('Your changes haven’t been saved. Open something else anyway?');
+  const mayDrop = (question = 'Open something else anyway?') => !unsaved() || confirm(`Your changes haven’t been saved. ${question}`);
   const baseName = (file) => file.name?.replace(/\.[^.]*$/, '') || 'picture';
+  /** A typed name without its ending, and without what Windows or macOS doesn't allow. */
+  const cleanName = (text) => text.replace(/\.(png|jpe?g|webp|rynell)$/i, '').replace(/[\\/:*?"<>|\p{Cc}]+/gu, '-').replace(/^[.\s]+|[.\s]+$/g, '') || 'picture';
 
   /** Opens a photo or a project file. */
   async function openPhoto(blob) {
@@ -323,7 +328,7 @@ export function mountEditor(root, { ai = false } = {}) {
       if (await isProject(blob)) return await openProject(blob);
       const bmp = await shrink(await decode(blob));
       if (!mayDrop()) return;
-      fileName = baseName(blob);
+      fileName = `${baseName(blob)}-edited`; // so it isn't mixed up with the original
       start(bmp);
     } catch {
       say('That file could not be read as an image.');
@@ -342,7 +347,6 @@ export function mountEditor(root, { ai = false } = {}) {
     if (!mayDrop()) return;
     fileName = baseName(blob);
     clear(p.photo);
-    if (!getting) $('get').hidden = true;
     reopened = true;
     Object.assign(doc, { background: p.background, crop: p.crop ?? null });
     layers = p.layers.map((l) => (l.text && !FONTS[l.text.font] ? { ...l, text: { ...l.text, font: STYLE.font } } : l));
@@ -355,15 +359,17 @@ export function mountEditor(root, { ai = false } = {}) {
     say('Project opened. You can carry on where you left off.');
   }
 
-  /** An empty stage with this photo on it. */
-  function clear(bmp) {
-    photo = bmp;
-    askToGet();
+  /** Forgets the photo and everything done to it. */
+  function forgetAll() {
+    photo = doc = null;
+    asking = true;
+    need = looking = false;
+    pending = null;
     savedAt = undefined;
     reopened = false;
     projectFile = null;
-    if (tool === 'crop') { cropBox = null; tool = 'move'; setTool('move'); }
-    doc = { w: bmp.width, h: bmp.height, background: bmp, crop: null };
+    cropBox = cropDrag = null;
+    if (tool === 'crop') tool = 'move';
     layers = [];
     cuts = [];
     groups = {};
@@ -375,73 +381,132 @@ export function mountEditor(root, { ai = false } = {}) {
     stroke = null;
     onBackground = false;
     history = [];
-    drag = null;
+    drag = marquee = pan = textAt = null;
     selected = new Set();
     summary = null;
+  }
+
+  /** An empty stage with this photo on it. */
+  function clear(bmp) {
+    forgetAll();
+    photo = bmp;
+    doc = { w: bmp.width, h: bmp.height, background: bmp, crop: null };
     view.width = doc.w;
     view.height = doc.h;
     $('empty').hidden = true;
-    view.hidden = $('zoom').hidden = false;
-    render();
+    view.hidden = $('zoom').hidden = $('close').hidden = false;
+    setTool(tool);
     zoom.fit();
     root.scrollIntoView(); // all of it, on a page with more on it
     toPhoto();
-    list();
   }
 
-  async function start(bmp) {
+  /** Back to the opening page. */
+  function closePhoto() {
+    if (!doc || stroke || drag || !mayDrop('Close the photo anyway?')) return;
+    worker.postMessage({ type: 'close' }); // stops what it is doing for this photo
+    forgetAll();
+    view.hidden = $('zoom').hidden = $('close').hidden = true;
+    $('empty').hidden = false;
+    setTool('move');
+    renderOver();
+    clearTimeout(hideTimer);
+    $('status').classList.add('gone');
+    $('open').focus({ preventScroll: true });
+  }
+  $('close').onclick = closePhoto;
+
+  function start(bmp) {
     clear(bmp);
-    say('Starting…', true);
-    await looked;
-    if (photo !== bmp) return;
-    if (have) findObjects();
-    else {
-      // The photo is one background until someone says yes to the download.
-      summary = { plain: true };
-      worker.postMessage({ type: 'reopen', background: bmp });
-      askToGet();
-      update();
-      say('Photo opened. You can add text and images, crop and save.');
-    }
+    // The photo is one background until someone asks for layers.
+    summary = { plain: true };
+    worker.postMessage({ type: 'reopen', background: bmp });
+    update();
+    say('Photo opened. Find all objects, or pick only the ones you want.');
   }
   /** Splits the opened photo into layers. Text and images that were added stay on top. */
   function findObjects() {
     summary = null;
+    looking = true;
+    pending = null;
     say('Starting…', true);
     worker.postMessage({ type: 'open', bitmap: photo, filler: $('filler').value });
     list();
   }
-
-  // --- the download -----------------------------------------------------------------------------------
-  let have = false; // the models are on this device
-  let getting = false;
-  let foundOut;
-  const looked = new Promise((done) => { foundOut = done; });
-  function askToGet(open = true) {
-    $('get').hidden = have || !doc;
-    $('get-ask').hidden = !open || getting;
-    $('get-no').hidden = !open;
-    $('get-buttons').hidden = getting;
-    $('get-busy').hidden = !getting;
+  /** Nothing has been cut out or filled in yet, so finding all objects can't clash with it. */
+  const pristine = () => depth === 0 && !picksRunning && doc.background === photo;
+  function findAll() {
+    if (!have.all) {
+      wantAll = photo;
+      startGetting('all');
+      return;
+    }
+    if (!pristine()) {
+      if (!confirm('Finding all objects starts again from the original photo. Your changes so far will be lost.')) return;
+      clear(photo);
+    }
+    findObjects();
   }
-  /** True if the tool can be used. Otherwise it asks about the download. */
-  function canCut() {
-    if (have) return true;
-    askToGet();
-    say(getting ? 'That works as soon as the download is done.' : 'That needs a download first. See the Layers panel.');
+
+  // --- making layers, and the download for it -------------------------------------------------------
+  let have = null; // what is on this device: { all, pick }. Picking needs only half of the files.
+  let getting = null; // 'all' or 'pick' while it is being downloaded
+  let asking = true; // the question about layers is open; otherwise it is one button
+  let need = false; // a tool was used that needs the download
+  let looking = false; // finding all objects now
+  let wantAll = null; // the photo to find all objects in after the download
+  let pending = null; // the pick to do after the download
+  function askPanel() {
+    const offer = Boolean(doc && have) && !reopened && !looking && !summary?.total;
+    const free = !getting && !need;
+    $('get').hidden = !getting && !need && !offer;
+    $('get-ask').hidden = !(free && offer && asking);
+    $('get-all').hidden = !(free && offer && !asking);
+    $('get-need').hidden = Boolean(getting) || !need;
+    $('get-busy').hidden = !getting;
+    $('get').classList.toggle('small', free && !asking);
+    $('get-size').hidden = Boolean(have?.all);
+    $('get-size').textContent = have?.pick
+      ? 'Finding all needs one more download of about 63 MB. Your photo stays on this device.'
+      : 'This needs a download, once: about 130 MB to find all, or 65 MB to pick. Your photo stays on this device.';
+  }
+  /** True if things can be cut out. Otherwise it asks about the download, and does `then` after it. */
+  function canCut(then = null) {
+    if (have?.pick) return true;
+    if (getting === 'all') { say('That works as soon as the download is done.'); return false; }
+    pending = then;
+    if (have && !getting) need = true;
+    askPanel();
+    say(!have ? 'Getting ready…' : !getting ? 'That needs a download first. See the question next to the photo.' : then ? 'It will be cut out as soon as the download is done.' : 'That works as soon as the download is done.', !have);
     return false;
   }
-  function stopGetting() {
-    getting = false;
-    askToGet();
-  }
-  $('get-yes').onclick = () => {
-    getting = true;
+  function startGetting(which) {
+    getting = which;
+    need = false;
     progress(0);
-    askToGet();
-    worker.postMessage({ type: 'get' });
+    askPanel();
+    worker.postMessage({ type: 'get', which });
+  }
+  function stopGetting() {
+    getting = wantAll = pending = null;
+    askPanel();
+  }
+  $('get-yes').onclick = findAll;
+  $('get-all').onclick = () => {
+    if (have.all) { findAll(); return; }
+    asking = true; // it says how big the download is
+    askPanel();
   };
-  $('get-no').onclick = () => askToGet(false);
+  $('get-pick').onclick = () => {
+    setTool('pick');
+    if (have.pick) say('Click the object you want, or drag a box around it.');
+    else {
+      startGetting('pick');
+      say('You can already click the object you want, or drag a box around it.');
+    }
+  };
+  $('get-some').onclick = () => startGetting('pick');
+  $('get-no').onclick = () => { need = false; pending = null; askPanel(); };
   $('get-stop').onclick = () => {
     worker.postMessage({ type: 'stop' });
     stopGetting();
@@ -451,23 +516,30 @@ export function mountEditor(root, { ai = false } = {}) {
     $('get-bar').value = part;
     $('get-text').textContent = `Downloading, ${Math.floor(part * 100)}%. You can keep working.`;
   }
-  function nowHave({ have: yes, slow, fresh }) {
-    have = yes;
-    getting = false;
+  function nowHave({ have: now, slow, fresh }) {
+    have = now;
     $('get-slow').hidden = !slow;
-    askToGet();
-    foundOut();
-    if (!fresh || !doc) return;
-    if (!summary?.plain) say('Ready. You can use Pick object and Erase now.');
-    // A finished step on the background can't be combined with new layers under it.
-    else if (depth === 0 && !picksRunning && doc.background === photo) findObjects();
-    else say('Ready. Use Pick object to make layers.');
+    if (fresh) { getting = null; need = false; }
+    const all = wantAll && wantAll === photo;
+    const then = pending;
+    wantAll = null;
+    if (have.pick) pending = null;
+    else if (then) need = true;
+    askPanel();
+    if (then && !have.pick) say('That needs a download first. See the question next to the photo.');
+    if (!doc || !have.pick) return;
+    if (all && pristine()) findObjects();
+    else if (then) then();
+    else if (all) say('Ready. Press Find all objects when you want them.');
+    else if (fresh) say(tool === 'pick' ? 'Ready. Click the object you want, or drag a box around it.' : 'Ready. You can use Pick object and Erase now.');
   }
 
   // Another fill means the holes must be made again, so ask before throwing edits away.
   $('filler').onchange = () => {
-    if (!photo || !have) return;
-    if ((!history.length && !reopened) || confirm('Run the photo again with this fill? Your edits will be lost.')) start(photo);
+    if (!photo || !have?.all || summary?.plain) return; // without automatic layers, it is for the next pick
+    if ((history.length || reopened) && !confirm('Run the photo again with this fill? Your edits will be lost.')) return;
+    clear(photo);
+    findObjects();
   };
 
   async function addImage(blob) {
@@ -616,6 +688,7 @@ export function mountEditor(root, { ai = false } = {}) {
     }
     if (data.type === 'done') {
       summary = data;
+      looking = false;
       list();
       const n = layers.filter((l) => l.auto).length;
       say(`${n} ${n === 1 ? 'layer' : 'layers'} in ${((data.total - data.load) / 1000).toFixed(1)} s (${data.provider === 'webgpu' ? 'graphics chip' : 'processor'}), plus ${(data.load / 1000).toFixed(1)} s loading models. Drag things around, or use Pick object for anything it missed.`);
@@ -628,11 +701,11 @@ export function mountEditor(root, { ai = false } = {}) {
     if (data.type === 'picked' && data.ok && tool === 'pick') setTool('move');
     if (data.type === 'picked') say(data.ok ? 'Made a layer of it. ' + (data.box ? 'Drag it to move it.' : 'Only got a part? Undo, then drag a box around all of it.') : 'Could not find a clear shape there. Try again.');
     if (data.type === 'error') {
-      if (data.of === 'open') { summary = { plain: true }; update(); } // everything but the layers still works
+      if (data.of === 'open') { looking = false; summary = { plain: true }; update(); } // everything but the layers still works
       say(`Something went wrong: ${data.text}`);
     }
   };
-  worker.onerror = (e) => { foundOut(); say(`The layer engine could not start: ${e.message || 'this browser may be too old'}`); };
+  worker.onerror = (e) => { say(`The layer engine could not start: ${e.message || 'this browser may be too old'}`); };
 
   // --- pointer --------------------------------------------------------------------------------------
   const probe = new OffscreenCanvas(1, 1).getContext('2d', { willReadFrequently: true });
@@ -662,16 +735,18 @@ export function mountEditor(root, { ai = false } = {}) {
     return { x, y, w: fit(Math.max(a.x, b.x), doc.w) - x, h: fit(Math.max(a.y, b.y), doc.h) - y };
   }
   function pickWith(message) {
-    if (!canCut()) return;
+    if (!ready) say('Getting ready…', true);
     picksRunning++;
     worker.postMessage({ ...message, filler: $('filler').value });
     list();
   }
   function pickAt(p) {
+    if (!canCut(() => pickAt(p))) return;
     if (layerAt(p.x, p.y)) say('That is already part of a layer. To cut it out again with more around it, drag a box around that part.');
     else pickWith({ type: 'pick', x: p.x, y: p.y });
   }
   function pickIn(m) {
+    if (!canCut(() => pickIn(m))) return;
     // Layers that lie in the box, more or less: they may be parts of the same thing.
     const shown = layers.filter((l) => l.visible);
     const inside = shown.filter((l) => {
@@ -1655,6 +1730,36 @@ export function mountEditor(root, { ai = false } = {}) {
     dissolve();
     update();
   }
+  /** Every layer at once: not while one is still being made. */
+  const allReady = () => layers.length > 0 && Boolean(summary) && !picksRunning && !drag && !stroke && tool !== 'crop';
+  function mergeAll() {
+    if (!allReady()) return;
+    // The flat picture becomes the background, also for the engine, so things can be picked from it again.
+    const flat = context(doc.w, doc.h);
+    paint(flat);
+    const token = nextId++;
+    picksRunning++;
+    strokesRunning++;
+    backJobs[token] = { done: () => {
+      layers = [];
+      cuts = [];
+      groups = {};
+      selected = new Set();
+      say('Everything is one picture now. Undo to get the layers back.');
+    } };
+    worker.postMessage({ type: 'paint', bitmap: snap(flat), x: 0, y: 0, token, flat: true });
+    list();
+  }
+  function deleteAll() {
+    if (!allReady()) return;
+    remember();
+    layers = [];
+    selected = new Set();
+    update();
+    say('All layers are removed. Undo to get them back.');
+  }
+  $('merge-all').onclick = mergeAll;
+  $('delete-all').onclick = deleteAll;
   $('actions').onclick = (e) => { if (e.target.dataset.do) act(e.target.dataset.do); };
 
   function undo() {
@@ -1682,6 +1787,7 @@ export function mountEditor(root, { ai = false } = {}) {
       $('ratio').value = 'free';
     }
     tool = name;
+    if (name !== 'move') asking = false; // busy with something else: make room
     if (cropping) reframe();
     for (const t of ['move', 'pick', 'erase', 'restore', 'crop', 'text']) $(t).setAttribute('aria-pressed', t === name);
     showCursor();
@@ -1695,6 +1801,18 @@ export function mountEditor(root, { ai = false } = {}) {
   $('size').oninput = () => { $('size-now').textContent = $('size').value; render(); };
   $('move').onclick = () => setTool('move');
   $('pick').onclick = () => setTool('pick');
+
+  /** Without the panel, the settings of a tool float over the photo. */
+  const mid = $('side').parentElement;
+  function fold(on) {
+    mid.classList.toggle('folded', on);
+    const text = on ? 'Show the layers panel. Shortcut: L' : 'Hide this panel to see more of the photo. Shortcut: L';
+    $('fold').setAttribute('aria-expanded', !on);
+    $('fold').setAttribute('aria-description', text);
+    $('fold').dataset.tip = text;
+  }
+  $('fold').onclick = () => fold(!mid.classList.contains('folded'));
+
   // --- saving ---------------------------------------------------------------------------------------
   const TYPES = { png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp' };
   const inMB = (n) => (n < 1e6 ? `${Math.max(1, Math.round(n / 1000))} kB` : `${(n / 1e6).toFixed(1)} MB`);
@@ -1748,15 +1866,30 @@ export function mountEditor(root, { ai = false } = {}) {
   $('save').onclick = () => {
     if (tool === 'crop') setTool('move');
     $('project-save').disabled = !summary || picksRunning > 0;
+    $('save-name').value = fileName;
     $('save-box').showModal();
     makePicture();
+  };
+  $('save-name').onfocus = () => $('save-name').select();
+  $('save-name').onchange = () => {
+    const name = cleanName($('save-name').value);
+    $('save-name').value = name;
+    if (name === fileName) return;
+    fileName = name;
+    projectFile = null; // another name is another file
+  };
+  $('save-name').onkeydown = (e) => {
+    if (e.key !== 'Enter' || e.isComposing) return;
+    e.preventDefault();
+    $('save-name').onchange();
+    $('pic-save').click();
   };
   $('save-close').onclick = () => $('save-box').close();
   $('save-box').onclick = (e) => { if (e.target === $('save-box')) $('save-box').close(); }; // outside it
   $('save-box').onclose = toPhoto;
   $('pic-save').onclick = () => {
     if (!picture) return;
-    download(picture.blob, `${fileName}-edited.${picture.end}`);
+    download(picture.blob, `${fileName}.${picture.end}`);
     savedAt = history.at(-1);
     $('save-box').close();
     say('Picture saved. To change the layers another day, save a project too.');
@@ -1853,6 +1986,7 @@ export function mountEditor(root, { ai = false } = {}) {
     }
     if (e.metaKey || e.ctrlKey) {
       const key = e.key.toLowerCase();
+      if (key === 'e' && e.shiftKey && layers.length) { e.preventDefault(); mergeAll(); return; }
       if (!selected.size || !['g', 'e'].includes(key)) return;
       e.preventDefault();
       if (key === 'e') act('merge');
@@ -1871,6 +2005,7 @@ export function mountEditor(root, { ai = false } = {}) {
       e.preventDefault(); // or the letter ends up in the text field
       setTool(next);
     }
+    if (e.key.toLowerCase() === 'l' && doc && !e.repeat) $('fold').click();
     if (e.key.toLowerCase() === 'f' && !full.hidden && !e.repeat) full.click();
     if (brushing() && (e.key === '[' || e.key === ']')) {
       const now = Number($('size').value);

@@ -32,7 +32,8 @@ await page.goto(process.env.EDITOR_URL || 'http://localhost:5199/');
 await page.waitForFunction(() => window.editor?.state().ready, null, { timeout: 30000 });
 await page.keyboard.press('t'); assert.equal(await page.getAttribute('#move', 'aria-pressed'), 'true'); ok('no text or crop without a photo');
 await page.click('#samples button:nth-child(1)');
-await page.waitForFunction(() => window.editor.state().summary, null, { timeout: 40000 });
+await page.waitForTimeout(300); await page.click('#get-yes'); // the page has scrolled to the editor by then
+await page.waitForFunction(() => window.editor.state().summary?.total, null, { timeout: 40000 });
 const start = await state();
 const { w: W, h: H } = start;
 

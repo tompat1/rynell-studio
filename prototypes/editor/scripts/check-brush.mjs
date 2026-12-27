@@ -58,7 +58,8 @@ const row = (key) => page.locator(`[data-key="${key}-row"]`).click();
 await page.goto(process.env.EDITOR_URL || 'http://localhost:5199/');
 await page.waitForFunction(() => window.editor?.state().ready, null, { timeout: 30000 });
 await page.click('#samples button:nth-child(1)');
-await page.waitForFunction(() => window.editor.state().summary, null, { timeout: 40000 });
+await page.waitForTimeout(300); await page.click('#get-yes'); // the page has scrolled to the editor by then
+await page.waitForFunction(() => window.editor.state().summary?.total, null, { timeout: 40000 });
 S = await state();
 const van = S.layers.reduce((a, b) => (b.w * b.h > a.w * a.h ? b : a));
 console.log('layers:', S.layers.map((l) => `${l.label} ${l.w}x${l.h}`).join(', '));

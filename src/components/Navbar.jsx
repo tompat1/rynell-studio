@@ -797,7 +797,7 @@ const Navbar = ({ cartCount, onCartClick, onSearchClick, onAccountClick, onConta
         .navbar-actions {
           flex-shrink: 0;
         }
-        @media (max-width: 1200px) {
+        @media (max-width: 1340px) {
           .navbar-links-desktop {
             gap: 1.4rem;
           }
@@ -809,6 +809,14 @@ const Navbar = ({ cartCount, onCartClick, onSearchClick, onAccountClick, onConta
             padding: 0.5rem 1.1rem 0.45rem;
             font-size: 1.3rem;
           }
+        }
+
+        /* Small laptops and tablets on their side: six items beside the logo and the Pro button. */
+        @media (max-width: 1150px) {
+          .navbar-links-desktop { gap: 0.95rem; }
+          .nav-link { font-size: 1.18rem; letter-spacing: 0.6px; }
+          .navbar-actions { gap: 1.2rem; }
+          .nav-icons { gap: 1.4rem; }
         }
 
         @media (max-width: 1023px) {

@@ -41,16 +41,15 @@ try {
     const [nav, ed] = await page.evaluate(() => ['nav', '.editor'].map((q) => { const r = document.querySelector(q).getBoundingClientRect(); return [r.top, r.bottom]; }));
     assert.ok(ed[0] >= nav[1] && ed[1] <= 900, `${nav} ${ed}`); ok('the whole editor is in view under the menu');
   }
-  await page.click('#get-no');
-  assert.equal(await page.isVisible('#get-ask'), false); assert.ok(await page.isVisible('#get-yes')); ok('not now');
   const mid = async (x, y) => { const b = await page.locator('#view').boundingBox(); return [b.x + b.width * x, b.y + b.height * y]; };
   await page.keyboard.press('w');
   await page.mouse.click(...await mid(0.6, 0.75));
-  assert.match(await status(), /download first/); assert.ok(await page.isVisible('#get-ask')); ok('Pick object asks');
+  assert.match(await status(), /download first/); assert.ok(await page.isVisible('#get-need')); ok('Pick object asks');
   await page.click('#get-no');
+  assert.equal(await page.isVisible('#get-need'), false); assert.ok(await page.isVisible('#get-all')); ok('not now');
   await page.keyboard.press('e');
   await page.mouse.click(...await mid(0.3, 0.3));
-  assert.ok(await page.isVisible('#get-ask')); assert.equal((await state()).steps, 0); ok('Erase on the background asks');
+  assert.ok(await page.isVisible('#get-need')); assert.equal((await state()).steps, 0); ok('Erase on the background asks');
 
   await page.keyboard.press('t');
   await page.mouse.click(...await mid(0.3, 0.2));
@@ -59,6 +58,8 @@ try {
   await page.keyboard.press('v');
   assert.equal((await state()).layers.filter((l) => l.text).length, 1); ok('text works without the download');
 
+  await page.click('#get-no'); await page.click('#get-all');
+  assert.match(await page.textContent('#get-size'), /130 MB/); ok('the size is told before the download');
   // Slow it down, to stop it halfway.
   const cdp = await ctx.newCDPSession(page);
   if (!fetched.length) {
@@ -86,6 +87,7 @@ try {
   await page.reload();
   await page.waitForFunction(() => window.editor?.state().ready, null, { timeout: 40000 });
   await page.click('#samples button:nth-child(1)');
+  await page.click('#get-yes');
   await page.waitForFunction(() => window.editor.state().summary?.total, null, { timeout: 40000 });
   assert.equal(fetched.length, before); ok('the next visit downloads nothing');
 

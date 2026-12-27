@@ -19,6 +19,7 @@ const ok = (t) => console.log('ok', t);
 await page.goto(process.env.EDITOR_URL || 'http://localhost:5199/');
 await page.waitForFunction(() => window.editor?.state().ready, null, { timeout: 30000 });
 await page.setInputFiles('#file', photo);
+await page.waitForTimeout(300); await page.click('#get-yes'); // the page has scrolled to the editor by then
 await done('layers? in');
 const start = await state();
 const top = start.layers.at(-1);

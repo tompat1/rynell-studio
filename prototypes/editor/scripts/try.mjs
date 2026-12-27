@@ -24,8 +24,9 @@ for (const p of photos) {
   await page.evaluate(() => { window.before = window.editor.state().summary; });
   await page.selectOption('#filler', process.env.FILL || 'migan');
   await page.setInputFiles('#file', p);
+  await page.waitForTimeout(300); await page.click('#get-yes'); // the page has scrolled to the editor by then
   try {
-    await page.waitForFunction(() => (window.editor.state().summary && window.editor.state().summary !== window.before) || /went wrong|could not/i.test(document.getElementById('status').textContent), null, { timeout: Math.max(1000, end - Date.now()) });
+    await page.waitForFunction(() => (window.editor.state().summary?.total && window.editor.state().summary !== window.before) || /went wrong|could not/i.test(document.getElementById('status').textContent), null, { timeout: Math.max(1000, end - Date.now()) });
   } catch { console.log('  timed out'); }
   const r = await page.evaluate(async () => {
     const { photo, doc, layers, summary } = window.editor.state();

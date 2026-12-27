@@ -1014,8 +1014,8 @@ export const TOOL_PAGES = [
     lead: 'Open a photo and move the things in it. The editor finds the objects, turns them into layers and fills in what was behind them. It’s free, and your photo stays on your device.',
     steps: [
       'Open a photo, or drop one on the poster. You can add text and other images, crop and save right away.',
-      'Press Find objects. The first time, this downloads about 130 MB. After that, your browser keeps it.',
-      'Drag, resize, hide or delete the layers. Use Pick object for anything that was missed.',
+      'Choose Find all objects, or Pick one myself for just the thing you want. The first time, this downloads about 130 MB, or 65 MB for picking. After that, your browser keeps it.',
+      'Drag, resize, hide or delete the layers. Use Pick object for more, or for anything that was missed.',
       'Save a PNG, JPG or WebP, or save a project to carry on another day.'
     ],
     sections: [
@@ -1031,7 +1031,7 @@ export const TOOL_PAGES = [
     ],
     faq: [
       { q: 'Are my photos uploaded?', a: 'No. The models are downloaded to your browser and the work happens on your device.' },
-      { q: 'Why does it download 130 MB?', a: 'Finding objects and filling in what is behind them takes AI models. They run on your device instead of on a server, so your browser needs its own copy. Text, crop and adding images work without them.' },
+      { q: 'Why does it download up to 130 MB?', a: 'Finding objects and filling in what is behind them takes AI models. They run on your device instead of on a server, so your browser needs its own copy. Text, crop and adding images work without them.' },
       { q: 'What is a project file?', a: 'A .rynell file with the photo and all its layers, texts and crop. Open it here later to carry on. The undo steps aren’t kept.' }
     ],
     related: ['/remove-background-profile-picture', '/compress-image', '/convert', '/gif-maker']

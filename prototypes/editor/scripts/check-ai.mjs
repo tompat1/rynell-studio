@@ -25,7 +25,8 @@ const print = () => page.evaluate(async () => {
 const open = async (file) => {
   await page.evaluate(() => { window.before = window.editor.state().summary; });
   await page.setInputFiles('#file', `${A}/${file}`);
-  await page.waitForFunction(() => window.editor.state().summary && window.editor.state().summary !== window.before, null, { timeout: 30000 });
+  await page.waitForTimeout(300); await page.click('#get-yes'); // the page has scrolled to the editor by then
+  await page.waitForFunction(() => window.editor.state().summary?.total && window.editor.state().summary !== window.before, null, { timeout: 30000 });
 };
 const box = async (b) => {
   const v = await page.locator('#view').boundingBox();

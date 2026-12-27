@@ -12,7 +12,7 @@ let answer = true;
 async function editor() {
   const page = await ctx.newPage();
   page.on('pageerror', (e) => problems.push(e.message));
-  page.on('console', (m) => { if (m.type() === 'error') problems.push(m.text()); });
+  page.on('console', (m) => { if (m.type() === 'error') problems.push(`${m.text()} ${m.location().url}`); });
   page.on('dialog', (d) => { asked.push(d.type()); return answer ? d.accept() : d.dismiss(); });
   // The browser's own "save as" window can't be clicked here: without it, projects are downloaded.
   await page.addInitScript(() => { delete window.showSaveFilePicker; });
@@ -45,7 +45,8 @@ const get = async (click, name) => {
 };
 
 await page.click('#samples button:nth-child(1)');
-await page.waitForFunction(() => window.editor.state().summary, null, { timeout: 40000 });
+await page.waitForTimeout(300); await page.click('#get-yes'); // the page has scrolled to the editor by then
+await page.waitForFunction(() => window.editor.state().summary?.total, null, { timeout: 40000 });
 
 // A bit of everything: a part cut out of the van, a moved van, a rubbed out lamp, text in a group, a crop.
 await page.keyboard.press('w'); await drag([590, 480], [1060, 885]); await page.waitForFunction(() => window.editor.state().layers.length === 2, null, { timeout: 20000 }); await idle();
@@ -75,6 +76,15 @@ console.log(sizes); assert.ok(sizes.jpg < sizes.png / 2 && sizes.webp < sizes.jp
 await page.click('#save'); await page.selectOption('#pic-type', 'jpg'); await page.waitForFunction(() => !document.getElementById('pic-save').disabled);
 await page.locator('#pic-quality').fill('50'); await page.waitForTimeout(250); await page.waitForFunction(() => !document.getElementById('pic-save').disabled);
 assert.ok((await get(() => page.click('#pic-save'), 'small.jpg')).bytes.length < sizes.jpg); ok('lower quality, smaller file');
+
+// The name.
+const saveAs = async (name, how) => { await page.click('#save'); await page.waitForFunction(() => !document.getElementById('pic-save').disabled); await page.fill('#save-name', name); return (await get(how, 'named')).name; };
+const press = () => page.keyboard.press('Enter');
+assert.equal(await saveAs('Summer van', () => page.click('#pic-save')), 'Summer van.jpg');
+assert.equal(await saveAs('Åre: vinter/2026.png', press), 'Åre- vinter-2026.jpg');
+assert.equal(await saveAs('  ', press), 'picture.jpg');
+assert.equal(await saveAs('My van', () => page.click('#project-save')), 'My van.rynell');
+await page.click('#save'); assert.equal(await page.inputValue('#save-name'), 'My van'); await page.screenshot({ path: path.join(out, 'save-name.png') }); await page.keyboard.press('Escape'); ok('a name of your own, for the picture and the project');
 
 // A project, opened in a new tab.
 let t = Date.now();

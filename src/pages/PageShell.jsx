@@ -8,8 +8,8 @@ export const DRAFT_LABEL = 'DRAFT — Thomas to review before going live';
 const PageShell = ({ route, lead, children, wide = false, tool = null }) => {
   const trail = breadcrumbTrail(route, (p) => Boolean(routeByPath(p)));
   return (
-  <main id="main" className={`page-main ${wide ? 'wide' : ''}`}>
-    <div className="container page-container">
+  <main id="main" className={`page-main ${wide ? 'wide' : ''} ${route.tool === 'editor' ? 'page-main-editor' : ''}`}>
+    <div className="container page-container page-head">
       {trail.length > 0 && (
         <nav className="page-breadcrumbs" aria-label="Breadcrumb">
           <ol>

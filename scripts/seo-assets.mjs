@@ -76,7 +76,7 @@ export async function writeOgImages(routes, dist) {
 
 // Which source files a page's content comes from, for <lastmod>.
 const SOURCES = {
-  home: ['src/components/Hero.jsx', 'src/site/routes.js', 'src/App.jsx'],
+  home: ['src/components/Hero.jsx', 'src/components/HomeEditorStrip.jsx', 'src/site/routes.js', 'src/App.jsx'],
   profile: ['src/site/toolPages.js', 'src/components/LinkedInProfileMaker.jsx'],
   convert: ['src/site/toolPages.js', 'src/components/ConvertAnything.jsx'],
   vector: ['src/site/toolPages.js', 'src/components/VectorTool.jsx'],

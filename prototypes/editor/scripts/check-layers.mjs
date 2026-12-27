@@ -36,7 +36,8 @@ const rowOf = (id) => page.locator(`[data-key="l${id}-row"]`);
 await page.goto(process.env.EDITOR_URL || 'http://localhost:5199/');
 await page.waitForFunction(() => window.editor?.state().ready, null, { timeout: 30000 });
 await page.click('#samples button:nth-child(3)');
-await page.waitForFunction(() => window.editor.state().summary, null, { timeout: 40000 });
+await page.waitForTimeout(300); await page.click('#get-yes'); // the page has scrolled to the editor by then
+await page.waitForFunction(() => window.editor.state().summary?.total, null, { timeout: 40000 });
 const start = await state();
 assert.equal(await changed(), 0);
 
@@ -90,5 +91,26 @@ assert.deepEqual((await state()).layers, start.layers); assert.equal(await chang
 await rowOf(start.layers[0].id).click();
 await rowOf(start.layers[3].id).click({ modifiers: ['Shift'] });
 assert.equal((await state()).selected.length, 4); ok('Shift-click in the list takes a range');
+
+// All layers at once.
+const free = (n) => page.waitForFunction((k) => window.editor.state().layers.length === k && !document.getElementById('undo').disabled, n, { timeout: 15000 });
+const look = () => page.evaluate(async () => { const { doc } = window.editor.state(); const c = new OffscreenCanvas(doc.w, doc.h).getContext('2d'); window.editor.paint(c); return [...new Uint8Array(await crypto.subtle.digest('SHA-1', c.getImageData(0, 0, doc.w, doc.h).data))].join('.'); });
+const total = start.layers.length;
+await page.mouse.click(m.x - 20, m.y + 40); // nothing selected
+assert.equal(await page.isVisible('#actions'), false); assert.ok(await page.isEnabled('#merge-all')); ok('no selection needed');
+await page.locator(`[data-key="l${start.layers[1].id}-eye"]`).click();
+await rowOf(start.layers.at(-1).id).click(); await page.keyboard.press('Shift+ArrowRight'); await page.keyboard.press('Shift+ArrowRight');
+const mixed = await look(), then = await state();
+await page.screenshot({ path: path.join(out, 'all-actions.png') });
+await page.click('#merge-all'); await free(0);
+assert.equal(await look(), mixed); assert.equal(await page.isVisible('#all-actions'), false); assert.deepEqual(await page.evaluate(() => window.editor.state().holes), []); ok('merge all: one picture that looks the same');
+await pick(0.53, 0.29); assert.equal(await look(), mixed); ok('and things can be picked from it again');
+await page.click('#undo'); await free(0); assert.equal(await look(), mixed);
+await page.click('#undo'); await free(total); assert.deepEqual((await state()).layers, then.layers); assert.equal(await look(), mixed); ok('undo brings the layers back');
+await page.keyboard.press('Meta+Shift+e'); await free(0); assert.equal(await look(), mixed); await page.click('#undo'); await free(total); ok('with the keyboard too');
+await page.click('#delete-all'); assert.equal((await state()).layers.length, 0); assert.notEqual(await look(), mixed); await page.screenshot({ path: path.join(out, 'all-deleted.png') });
+await page.click('#undo'); assert.deepEqual((await state()).layers, then.layers); ok('delete all, and undo');
+while (!await page.isDisabled('#undo')) await page.click('#undo');
+assert.equal(await changed(), 0); await pick(0.53, 0.29); assert.equal(await changed(), 0); ok('the engine is back where it was as well');
 assert.deepEqual(problems, []); ok('no errors on the page');
 await ctx.close();
