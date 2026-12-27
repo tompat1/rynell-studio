@@ -13,7 +13,7 @@
 <header>
   <h1>Editor <span>prototype</span></h1>
   <div class="bar">
-    <button id="open" class="main" data-tip="Open a photo and split its objects into layers. You can also drop or paste one." aria-description="Open a photo and split its objects into layers. You can also drop or paste one."><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19V5h6l2 3h10v11z"/></svg>Open photo</button>
+    <button id="open" class="main" data-tip="Open a photo and split its objects into layers, or open a saved project. You can also drop or paste a photo." aria-description="Open a photo and split its objects into layers, or open a saved project. You can also drop or paste a photo."><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19V5h6l2 3h10v11z"/></svg>Open</button>
     <button id="add" data-tip="Put another image on top of this one, as its own layer." aria-description="Put another image on top of this one, as its own layer."><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h12v12H4z"/><path d="M20 9v11H9"/><path d="M10 7v6"/><path d="M7 10h6"/></svg>Add image</button>
     <div class="tools" role="group" aria-label="Tools">
       <button id="move" aria-pressed="true" data-tip="Drag an object to move it, or its orange corner to resize it. Shortcut: V" aria-description="Drag an object to move it, or its orange corner to resize it. Shortcut: V"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3l14 9-6.5 1.5L9 20z"/></svg>Move</button>
@@ -26,7 +26,7 @@
     <label data-tip="How the space behind an object is filled. Crisp is quick but can invent details. Calm is slower and blurrier.">Fill <select id="filler" aria-description="How the space behind an object is filled."><option value="migan">Crisp (quick)</option><option value="lama">Calm (slower)</option></select></label>
     <button id="ai" disabled data-tip="Redraw the space behind things you moved, hid or deleted, with AI. Sends that part of the photo to Cloudflare, which does not keep it." aria-description="Redraw the space behind things you moved, hid or deleted, with AI. Sends that part of the photo to Cloudflare, which does not keep it."><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/><path d="M19 16v5"/><path d="M16.5 18.5h5"/></svg>AI fill</button>
     <button id="undo" disabled data-tip="Take back the last change. Shortcut: Cmd+Z or Ctrl+Z" aria-description="Take back the last change. Shortcut: Cmd+Z or Ctrl+Z"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5L3 10l5 5"/><path d="M3 10h11a6 6 0 0 1 0 12h-3"/></svg>Undo</button>
-    <button id="save" disabled data-tip="Download the picture as it looks now, as a PNG." aria-description="Download the picture as it looks now, as a PNG."><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 20h16"/></svg>Save PNG</button>
+    <button id="save" disabled data-tip="Save the finished picture, or a project you can open again. Shortcut for the project: Cmd+S or Ctrl+S" aria-description="Save the finished picture, or a project you can open again. Shortcut for the project: Cmd+S or Ctrl+S"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 20h16"/></svg>Save</button>
   </div>
 </header>
 <main>
@@ -95,7 +95,26 @@
   </aside>
 </main>
 <footer id="status" class="gone" role="status"></footer>
-<input id="file" type="file" accept="image/*" hidden>
+<dialog id="save-box" aria-labelledby="save-title">
+  <div class="panel-head"><h2 id="save-title">Save</h2><button id="save-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14"/><path d="M19 5L5 19"/></svg></button></div>
+  <section class="panel">
+    <h3>Picture</h3>
+    <label>Format <select id="pic-type">
+      <option value="png">PNG: exact, bigger file</option>
+      <option value="jpg">JPG: small, works everywhere</option>
+      <option value="webp">WebP: smallest, for websites</option>
+    </select></label>
+    <label id="pic-quality-row" hidden>Quality <input id="pic-quality" type="range" min="40" max="100" value="88"> <output id="pic-quality-now" for="pic-quality">88</output></label>
+    <p id="pic-info" role="status"></p>
+    <button id="pic-save" class="main">Save picture</button>
+  </section>
+  <section class="panel">
+    <h3>Project</h3>
+    <p class="quiet">Keeps every layer, text and crop, so you can carry on later. The undo steps are not kept.</p>
+    <button id="project-save">Save project</button>
+  </section>
+</dialog>
+<input id="file" type="file" accept="image/*,.rynell" hidden>
 <input id="file-add" type="file" accept="image/*" hidden>
 <script type="module" src="/src/main.js"></script>
 </body>

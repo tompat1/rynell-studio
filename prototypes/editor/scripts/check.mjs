@@ -68,7 +68,7 @@ for (const sel of ['#open', '#add', '#move', '#pick', 'label:has(#filler)', '#un
 }
 ok('every tool has a tooltip');
 
-const [file] = await Promise.all([page.waitForEvent('download'), page.click('#save')]);
+const [file] = await Promise.all([page.waitForEvent('download'), page.click('#save').then(() => page.click('#pic-save'))]);
 const png = await fs.readFile(await file.path());
 assert.equal(png.readUInt32BE(16), start.w); assert.equal(png.readUInt32BE(20), start.h); ok('saved PNG has the photo\'s size');
 

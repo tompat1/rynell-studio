@@ -89,3 +89,9 @@ canvas#view:not(.ring) { outline: none; }
 .pair { display: flex; gap: 8px; align-items: center; } .pair > button { flex: 1; }
 .strong { font-weight: 600; font-variant-numeric: tabular-nums; }
 .bar { row-gap: 6px; } .bar button { padding-inline: 10px; }
+#save-box { margin: auto; width: min(400px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); padding: 0; color: var(--text); background: var(--raised); border: 1px solid var(--line); border-radius: 6px; box-shadow: 8px 8px 0 var(--orange); }
+#save-box::backdrop { background: #000a; }
+#save-box .panel { padding: 14px 16px 18px; }
+#save-box h3 { font-size: 15px; } .quiet { color: var(--muted); font-size: 14px; }
+#save-box .panel-head { padding: 10px 16px; } #save-close { padding: 7px; }
+#pic-info, #pic-quality-now { font-variant-numeric: tabular-nums; }

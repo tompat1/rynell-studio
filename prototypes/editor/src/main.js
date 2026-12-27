@@ -3,6 +3,7 @@ import { addTo, along, closeLayer, dab, openLayer } from './brush.js';
 import { HANDLES, handleAt, move, resize, shaped, whole } from './crop.js';
 import { FONTS, STYLE, drawText, fontsReady } from './text.js';
 import { boxMean, dilate, threshold } from './masks.js';
+import { isProject, pack, unpack } from './project.js';
 import { drawPoster } from './poster.js';
 import { createZoom } from './zoom.js';
 
@@ -39,6 +40,10 @@ let waiting = []; // those strokes, shown until they are done: { canvas, x, y }
 let afterStroke = []; // answers from the engine that came in during a stroke
 let backJobs = {}; // what to do when the engine has changed the background, by token
 let history = [];
+let savedAt; // the latest step when the work was last saved
+let reopened = false; // this came from a project file
+let fileName = 'picture'; // without the ending
+let projectFile = null; // where the project was saved, if the browser lets us write to it again
 let nextId = 1;
 let drag = null;
 let marquee = null; // the box being drawn with Pick object: { a, b } in photo pixels
@@ -288,16 +293,53 @@ async function shrink(bmp) {
   return s === 1 ? bmp : createImageBitmap(bmp, { resizeWidth: Math.round(bmp.width * s), resizeHeight: Math.round(bmp.height * s), resizeQuality: 'high' });
 }
 
+const unsaved = () => Boolean(doc) && history.at(-1) !== savedAt;
+const mayDrop = () => !unsaved() || confirm('Your changes haven’t been saved. Open something else anyway?');
+const baseName = (file) => file.name?.replace(/\.[^.]*$/, '') || 'picture';
+
+/** Opens a photo or a project file. */
 async function openPhoto(blob) {
   try {
-    start(await shrink(await decode(blob)));
+    if (await isProject(blob)) return await openProject(blob);
+    const bmp = await shrink(await decode(blob));
+    if (!mayDrop()) return;
+    fileName = baseName(blob);
+    start(bmp);
   } catch {
     say('That file could not be read as an image.');
   }
 }
+async function openProject(blob) {
+  let p;
+  try {
+    p = await unpack(blob);
+    if (!p.photo || !p.background || !p.removed || !Array.isArray(p.layers) || !Array.isArray(p.cuts)) throw new Error('something is missing');
+  } catch (err) {
+    console.warn(err);
+    say('That project file is damaged and could not be opened.');
+    return;
+  }
+  if (!mayDrop()) return;
+  fileName = baseName(blob);
+  clear(p.photo);
+  reopened = true;
+  Object.assign(doc, { background: p.background, crop: p.crop ?? null });
+  layers = p.layers.map((l) => (l.text && !FONTS[l.text.font] ? { ...l, text: { ...l.text, font: STYLE.font } } : l));
+  ({ cuts, groups } = p);
+  nextId = Math.max(nextId, p.nextId);
+  summary = { reopened: true };
+  worker.postMessage({ type: 'reopen', background: p.background, removed: p.removed });
+  reframe();
+  update();
+  say('Project opened. You can carry on where you left off.');
+}
 
-function start(bmp) {
+/** An empty stage with this photo on it. */
+function clear(bmp) {
   photo = bmp;
+  savedAt = undefined;
+  reopened = false;
+  projectFile = null;
   if (tool === 'crop') { cropBox = null; tool = 'move'; setTool('move'); }
   doc = { w: bmp.width, h: bmp.height, background: bmp, crop: null };
   layers = [];
@@ -322,6 +364,10 @@ function start(bmp) {
   zoom.fit();
   toPhoto();
   list();
+}
+
+function start(bmp) {
+  clear(bmp);
   say('Starting…', true);
   worker.postMessage({ type: 'open', bitmap: bmp, filler: $('filler').value });
 }
@@ -329,11 +375,11 @@ function start(bmp) {
 // Another fill means the holes must be made again, so ask before throwing edits away.
 $('filler').onchange = () => {
   if (!photo) return;
-  if (!history.length || confirm('Run the photo again with this fill? Your edits will be lost.')) start(photo);
+  if ((!history.length && !reopened) || confirm('Run the photo again with this fill? Your edits will be lost.')) start(photo);
 };
 
 async function addImage(blob) {
-  if (!doc) return openPhoto(blob);
+  if (!doc || await isProject(blob)) return openPhoto(blob);
   try {
     const bmp = await shrink(await decode(blob));
     const f = frame();
@@ -466,6 +512,7 @@ worker.onmessage = ({ data }) => {
     addLayer({ label: data.label, bitmap: data.bitmap, x: data.x, y: data.y, patch: data.patch, picked: data.picked, absorbed: data.absorbed, info: data.info }, false, data.background);
     update();
   }
+  if (data.type === 'removed') { answers[data.token]?.(data.bitmap); delete answers[data.token]; }
   if (data.type === 'split') splitInto(data);
   if (data.type === 'painted') {
     const finish = () => (backJobs[data.token] ? backgroundDone(data) : painted(data));
@@ -1545,19 +1592,118 @@ $('text').onclick = () => setTool('text');
 $('size').oninput = () => { $('size-now').textContent = $('size').value; render(); };
 $('move').onclick = () => setTool('move');
 $('pick').onclick = () => setTool('pick');
-$('save').onclick = async () => {
-  if (tool === 'crop') setTool('move');
-  const f = frame();
-  const c = new OffscreenCanvas(f.w, f.h);
-  const cg = c.getContext('2d');
-  cg.translate(-f.x, -f.y);
-  paint(cg);
+// --- saving ---------------------------------------------------------------------------------------
+const TYPES = { png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp' };
+const inMB = (n) => (n < 1e6 ? `${Math.max(1, Math.round(n / 1000))} kB` : `${(n / 1e6).toFixed(1)} MB`);
+let picture = null; // the latest one made for the save window: { blob, end }
+let making = 0;
+
+function download(blob, name) {
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(await c.convertToBlob({ type: 'image/png' }));
-  a.download = 'editor.png';
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+}
+
+/** Makes the picture as chosen in the save window, so its size can be shown before saving. */
+async function makePicture() {
+  const mine = ++making;
+  picture = null;
+  $('pic-save').disabled = true;
+  const end = $('pic-type').value;
+  $('pic-quality-row').hidden = end === 'png';
+  $('pic-quality-now').textContent = $('pic-quality').value;
+  const f = frame();
+  $('pic-info').textContent = `${f.w} × ${f.h} pixels`;
+  const c = new OffscreenCanvas(f.w, f.h);
+  const cg = c.getContext('2d');
+  if (end === 'jpg') { // has no see-through parts
+    cg.fillStyle = '#fff';
+    cg.fillRect(0, 0, f.w, f.h);
+  }
+  cg.translate(-f.x, -f.y);
+  paint(cg);
+  const blob = await c.convertToBlob({ type: TYPES[end], quality: Number($('pic-quality').value) / 100 });
+  if (mine !== making) return;
+  if (blob.type !== TYPES[end]) {
+    $('pic-info').textContent = 'This browser can’t make WebP. Choose JPG or PNG.';
+    return;
+  }
+  picture = { blob, end };
+  $('pic-info').textContent = `${f.w} × ${f.h} pixels, ${inMB(blob.size)}`;
+  $('pic-save').disabled = false;
+}
+let later = 0;
+$('pic-type').onchange = makePicture;
+$('pic-quality').oninput = () => {
+  $('pic-quality-now').textContent = $('pic-quality').value;
+  $('pic-save').disabled = true;
+  clearTimeout(later);
+  later = setTimeout(makePicture, 150);
 };
+$('save').onclick = () => {
+  if (tool === 'crop') setTool('move');
+  $('project-save').disabled = !summary || picksRunning > 0;
+  $('save-box').showModal();
+  makePicture();
+};
+$('save-close').onclick = () => $('save-box').close();
+$('save-box').onclick = (e) => { if (e.target === $('save-box')) $('save-box').close(); }; // outside it
+$('save-box').onclose = toPhoto;
+$('pic-save').onclick = () => {
+  if (!picture) return;
+  download(picture.blob, `${fileName}-edited.${picture.end}`);
+  savedAt = history.at(-1);
+  $('save-box').close();
+  say('Picture saved. To change the layers another day, save a project too.');
+};
+
+const answers = {};
+let saving = false;
+async function saveProject() {
+  if (tool === 'crop') setTool('move');
+  if (saving) return;
+  if (!summary || picksRunning || stroke) { say('Wait until the current step is done, then save.'); return; }
+  saving = true;
+  try {
+    // Ask where first: browsers only allow it right after a click. Later saves go to the same file.
+    const opened = photo;
+    let file = projectFile;
+    if (!file && window.showSaveFilePicker) {
+      file = await window.showSaveFilePicker({ suggestedName: `${fileName}.rynell`, types: [{ description: 'Rynell Studio project', accept: { 'application/octet-stream': ['.rynell'] } }] });
+    }
+    say('Saving the project…', true);
+    const at = history.at(-1);
+    const { layers: ls, cuts: cs, groups: gs, background, crop } = snapshot();
+    const token = nextId++;
+    const removed = await new Promise((done) => {
+      answers[token] = done;
+      worker.postMessage({ type: 'removed', token });
+    });
+    const blob = await pack({ photo: opened, background, removed, crop, groups: gs, cuts: cs, layers: ls, nextId });
+    if (file) {
+      const to = await file.createWritable();
+      await to.write(blob);
+      await to.close();
+    } else download(blob, `${fileName}.rynell`);
+    if (photo === opened) {
+      projectFile = file;
+      savedAt = at;
+    }
+    say(`Project saved, ${inMB(blob.size)}. Use Open to carry on with it later.`);
+  } catch (err) {
+    if (err.name === 'AbortError') say('Not saved.');
+    else say(`The project could not be saved: ${err.message}`);
+  } finally {
+    saving = false;
+  }
+}
+$('project-save').onclick = () => {
+  $('save-box').close();
+  saveProject();
+};
+addEventListener('beforeunload', (e) => { if (unsaved()) e.preventDefault(); });
 
 for (const [button, input, load] of [['open', 'file', openPhoto], ['add', 'file-add', addImage]]) {
   $(button).onclick = () => $(input).click();
@@ -1576,9 +1722,15 @@ addEventListener('paste', (e) => {
   if (f) (doc ? addImage : openPhoto)(f);
 });
 addEventListener('keydown', (e) => {
+  if ($('save-box').open) return;
   if (stroke) {
     e.preventDefault();
     if (e.key === 'Escape') cancelStroke();
+    return;
+  }
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') {
+    e.preventDefault();
+    if (doc && !drag && !marquee) saveProject();
     return;
   }
   if (e.target.matches('textarea, input[type=number]')) {

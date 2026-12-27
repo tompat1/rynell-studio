@@ -659,6 +659,18 @@ async function paintIn({ bitmap, x, y, token }, mine) {
   if (mine === job) post('painted', { background, token }, [background]);
 }
 
+/** A saved project: carry on with its photo as it was left. */
+function reopen({ background, removed }) {
+  W = background.width;
+  H = background.height;
+  cur = canvasOf(W, H);
+  ctx = ctxOf(cur);
+  ctx.drawImage(background, 0, 0);
+  peeled = canvasOf(W, H);
+  peeled.getContext('2d').drawImage(removed, 0, 0);
+  undoPicks = [];
+}
+
 /** Something was rubbed out of the background: fill the spots in, one by one. Undone like a pick. */
 async function heal({ parts, token }, mine) {
   const patches = [];
@@ -723,13 +735,15 @@ async function warmUp() {
 }
 let queue = warmUp().catch((err) => console.warn('warm-up', err)).then(() => post('ready'));
 self.onmessage = ({ data }) => {
-  if (data.type === 'open') job++;
+  if (data.type === 'open' || data.type === 'reopen') job++;
   if (data.filler) filler = data.filler;
   const mine = job;
   queue = queue
     .then(() => {
       if (mine !== job) return;
       if (data.type === 'open') return open(data.bitmap, mine);
+      if (data.type === 'reopen') return reopen(data);
+      if (data.type === 'removed') return createImageBitmap(peeled).then((bitmap) => post('removed', { bitmap, token: data.token }, [bitmap]));
       if (data.type === 'pickBox') return pickBox(data.box, data.layers, mine);
       if (data.type === 'paint') return paintIn(data, mine);
       if (data.type === 'heal') return heal(data, mine);

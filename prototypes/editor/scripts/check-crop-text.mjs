@@ -21,7 +21,7 @@ const undo = () => page.keyboard.press('Meta+z');
 const near = (a, b, slack) => a.forEach((v, i) => assert.ok(Math.abs(v - b[i]) <= slack, `${a} is not near ${b}`));
 const text = async () => (await state()).layers.findLast((l) => l.text);
 const save = async () => {
-  const [d] = await Promise.all([page.waitForEvent('download'), page.click('#save')]);
+  const [d] = await Promise.all([page.waitForEvent('download'), page.click('#save').then(() => page.click('#pic-save'))]);
   const file = path.join(out, 'post.png');
   await d.saveAs(file);
   const b = await (await import('node:fs/promises')).readFile(file);
