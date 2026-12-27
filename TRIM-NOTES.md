@@ -443,6 +443,7 @@ Home: LCP 6.4 s → 3.8 s, TBT 2,860 ms → 0 ms, CLS 0.63 → 0. All targets (p
   - `Export clicked` (tool + format: Profile Pic PNG, ZIP, GIF, video and batch; Convert image, PDF, PDF ZIP and CSV; Vector SVG and PNG; GIF Maker);
   - `Get Pro clicked` (with where it was clicked);
   - `License activated`.
+  - Photo Editor: `tool_start` (first photo or project of a visit), `editor_layers` (`how`: all | pick, once each per photo) and `tool_export` (png | jpg | webp | project).
   Every event is also pushed to `window.__rsEvents`, so you can check them in the console before a provider is set.
 - **Search Console / Bing:** `GOOGLE_SITE_VERIFICATION` and `BING_SITE_VERIFICATION` add the `google-site-verification` and `msvalidate.01` meta tags to every page. DNS verification also works and needs no code: add the TXT record each tool gives in Cloudflare DNS.
 - **IndexNow:** with `INDEXNOW_KEY` set at build time, the build writes `/<key>.txt`. After a deploy, `npm run indexnow` submits the URLs changed by the latest commit (the newest `lastmod` in the sitemap) to `api.indexnow.org`; add `-- --all` to submit everything. Cloudflare Pages has no post-deploy hook for Git deploys, so it's a command to run (or a later GitHub Action), not automatic.

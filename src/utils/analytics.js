@@ -7,8 +7,8 @@
 import { PRO_FEATURES } from '../pro/proFeatures';
 import { GUIDES } from '../site/guides';
 
-const TOOLS = ['profile-pic', 'convert', 'vector', 'gif', 'remove-bg', 'compress-pdf', 'json-csv'];
-const FORMATS = ['png', 'jpg', 'webp', 'avif', 'svg', 'ico', 'gif', 'pdf', 'csv', 'zip'];
+const TOOLS = ['profile-pic', 'convert', 'vector', 'gif', 'remove-bg', 'compress-pdf', 'json-csv', 'editor'];
+const FORMATS = ['png', 'jpg', 'webp', 'avif', 'svg', 'ico', 'gif', 'pdf', 'csv', 'zip', 'project'];
 
 export const guideSlug = (path) => path.replace(/^\/guides\//, '');
 
@@ -16,6 +16,8 @@ const ALLOWED = {
   tool_start: { tool: TOOLS },
   // A format that isn't on the list (MP4, WebM, JXL…) is left out; the export still counts.
   tool_export: { tool: TOOLS, format: FORMATS },
+  // Photo Editor: layers were made, by finding all objects or by picking one.
+  editor_layers: { how: ['all', 'pick'] },
   pro_hint_click: { tool: TOOLS, feature: PRO_FEATURES.map((f) => f.id) },
   pro_cta_click: { location: ['nav', 'home', 'tool', 'footer', 'about', 'guide'] },
   pro_checkout_start: {},

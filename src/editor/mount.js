@@ -19,8 +19,10 @@ const SAMPLES = [[van, 'a van'], [hoodie, 'a hoodie'], [billboard, 'a billboard'
 /**
  * Puts the editor in `root` and returns a function that takes it away again.
  * `ai`: show AI fill, which sends part of the photo to a server. Off on the site for now.
+ * `onUse(what, detail)`: told when someone opens something ('open'), makes layers ('layers', 'all' or
+ * 'pick', once each for a photo) or saves ('save', the format). For counting; never gets anything of the photo.
  */
-export function mountEditor(root, { ai = false } = {}) {
+export function mountEditor(root, { ai = false, onUse = () => {} } = {}) {
   root.innerHTML = markup;
   const gone = new AbortController();
   const { signal } = gone;
@@ -348,6 +350,8 @@ export function mountEditor(root, { ai = false } = {}) {
     fileName = baseName(blob);
     clear(p.photo);
     reopened = true;
+    counted = new Set();
+    onUse('open');
     Object.assign(doc, { background: p.background, crop: p.crop ?? null });
     layers = p.layers.map((l) => (l.text && !FONTS[l.text.font] ? { ...l, text: { ...l.text, font: STYLE.font } } : l));
     ({ cuts, groups } = p);
@@ -359,6 +363,12 @@ export function mountEditor(root, { ai = false } = {}) {
     say('Project opened. You can carry on where you left off.');
   }
 
+  let counted = new Set(); // how layers were made from this photo, for onUse
+  function countLayers(how) {
+    if (counted.has(how)) return;
+    counted.add(how);
+    onUse('layers', how);
+  }
   /** Forgets the photo and everything done to it. */
   function forgetAll() {
     photo = doc = null;
@@ -418,6 +428,8 @@ export function mountEditor(root, { ai = false } = {}) {
 
   function start(bmp) {
     clear(bmp);
+    counted = new Set();
+    onUse('open');
     // The photo is one background until someone asks for layers.
     summary = { plain: true };
     worker.postMessage({ type: 'reopen', background: bmp });
@@ -691,6 +703,7 @@ export function mountEditor(root, { ai = false } = {}) {
       looking = false;
       list();
       const n = layers.filter((l) => l.auto).length;
+      if (n) countLayers('all');
       say(`${n} ${n === 1 ? 'layer' : 'layers'} in ${((data.total - data.load) / 1000).toFixed(1)} s (${data.provider === 'webgpu' ? 'graphics chip' : 'processor'}), plus ${(data.load / 1000).toFixed(1)} s loading models. Drag things around, or use Pick object for anything it missed.`);
     }
     if (data.type === 'picked' || (data.type === 'error' && ['pick', 'paint', 'heal'].some((t) => data.of.startsWith(t)))) {
@@ -698,6 +711,7 @@ export function mountEditor(root, { ai = false } = {}) {
       picksRunning = Math.max(0, picksRunning - 1);
       list();
     }
+    if (data.type === 'picked' && data.ok) countLayers('pick');
     if (data.type === 'picked' && data.ok && tool === 'pick') setTool('move');
     if (data.type === 'picked') say(data.ok ? 'Made a layer of it. ' + (data.box ? 'Drag it to move it.' : 'Only got a part? Undo, then drag a box around all of it.') : 'Could not find a clear shape there. Try again.');
     if (data.type === 'error') {
@@ -1891,6 +1905,7 @@ export function mountEditor(root, { ai = false } = {}) {
     if (!picture) return;
     download(picture.blob, `${fileName}.${picture.end}`);
     savedAt = history.at(-1);
+    onUse('save', picture.end);
     $('save-box').close();
     say('Picture saved. To change the layers another day, save a project too.');
   };
@@ -1927,6 +1942,7 @@ export function mountEditor(root, { ai = false } = {}) {
         projectFile = file;
         savedAt = at;
       }
+      onUse('save', 'project');
       say(`Project saved, ${inMB(blob.size)}. Use Open to carry on with it later.`);
     } catch (err) {
       if (err.name === 'AbortError') say('Not saved.');
