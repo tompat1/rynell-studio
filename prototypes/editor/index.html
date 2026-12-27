@@ -37,6 +37,14 @@
       </div>
     </div>
     <canvas id="view" hidden tabindex="0" aria-label="Photo. Drag an object to move it."></canvas>
+    <canvas id="over" aria-hidden="true"></canvas>
+    <div id="zoom" role="group" aria-label="Zoom" hidden>
+      <button id="zoom-out" class="tip-up left" aria-label="Zoom out" data-tip="Zoom out. Shortcut: -" aria-description="Zoom out. Shortcut: -"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+      <button id="zoom-now" class="tip-up left" data-tip="Zoom to 100%, one photo pixel for one screen pixel. Shortcut: 1" aria-description="Zoom to 100%, one photo pixel for one screen pixel. Shortcut: 1">100%</button>
+      <button id="zoom-in" class="tip-up left" aria-label="Zoom in" data-tip="Zoom in. You can also pinch, or hold Cmd or Ctrl and scroll. Hold Space and drag to move around. Shortcut: +" aria-description="Zoom in. You can also pinch, or hold Cmd or Ctrl and scroll. Hold Space and drag to move around. Shortcut: +"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg></button>
+      <button id="zoom-fit" class="tip-up left" aria-pressed="true" data-tip="Show the whole photo. Shortcut: 0" aria-description="Show the whole photo. Shortcut: 0">Fit</button>
+      <button id="full" class="tip-up left" aria-label="Full screen" aria-pressed="false" data-tip="Fill the whole screen with the editor. Press again, or Esc, to go back. Shortcut: F" aria-description="Fill the whole screen with the editor. Press again, or Esc, to go back. Shortcut: F"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5"/><path d="M15 4h5v5"/><path d="M20 15v5h-5"/><path d="M9 20H4v-5"/></svg></button>
+    </div>
   </section>
   <aside>
     <div class="panel-head">

@@ -2,11 +2,14 @@ import { aiFill } from './aifill.js';
 import { addTo, along, closeLayer, dab, openLayer } from './brush.js';
 import { boxMean, dilate, threshold } from './masks.js';
 import { drawPoster } from './poster.js';
+import { createZoom } from './zoom.js';
 
 const MAX_SIDE = 2048; // prototype limit: bigger photos are scaled down
 const $ = (id) => document.getElementById(id);
 const view = $('view');
 const g = view.getContext('2d');
+const stage = $('stage');
+const o = $('over').getContext('2d'); // outlines and the brush, sharp at any zoom
 
 let photo = null; // the opened bitmap, for running it again
 let doc = null; // { w, h, background, original }
@@ -19,7 +22,11 @@ let picksRunning = 0;
 let tool = 'move'; // or pick, erase, restore
 let onBackground = false; // the Background row is selected
 let stroke = null; // the brush stroke being made
-let cursor = null; // where the brush is, in photo pixels
+let cursor = null; // where the brush is, in window pixels: { clientX, clientY }
+let pan = null; // dragging the photo around: { x, y }
+let spaceDown = false;
+const fingers = new Map(); // touches on the stage
+let pinch = null;
 let strokesRunning = 0; // strokes on the background that the engine is working on (also in picksRunning)
 let waiting = []; // those strokes, shown until they are done: { canvas, x, y }
 let afterStroke = []; // answers from the engine that came in during a stroke
@@ -83,43 +90,52 @@ function paint(c) {
   });
 }
 
-const cssScale = () => view.getBoundingClientRect().width / doc.w || 1;
+const zoom = createZoom(stage, view, () => doc, () => {
+  $('zoom-now').textContent = `${Math.round(zoom.at.s * 100)}%`;
+  $('zoom-fit').setAttribute('aria-pressed', zoom.isFitted());
+  renderOver();
+});
+const cssScale = () => zoom.at.s;
 
 function render() {
   if (!doc) return;
   g.clearRect(0, 0, doc.w, doc.h);
   paint(g);
-  const px = 1 / cssScale();
+  renderOver();
+}
+
+/** Everything that isn't part of the picture. In photo pixels, on a canvas that covers the stage. */
+function renderOver() {
+  const sharp = devicePixelRatio || 1;
+  const w = Math.round(stage.clientWidth * sharp);
+  const h = Math.round(stage.clientHeight * sharp);
+  if (o.canvas.width !== w || o.canvas.height !== h) Object.assign(o.canvas, { width: w, height: h });
+  o.setTransform(1, 0, 0, 1, 0, 0);
+  o.clearRect(0, 0, w, h);
+  const { s, x, y } = zoom.at;
+  o.setTransform(s * sharp, 0, 0, s * sharp, x * sharp, y * sharp);
+  const px = 1 / s;
   if (marquee) {
     const m = marqueeBox();
-    g.lineWidth = 2 * px;
-    g.strokeStyle = '#ff6a00';
-    g.setLineDash([8 * px, 5 * px]);
-    g.strokeRect(m.x, m.y, m.w, m.h);
-    g.setLineDash([]);
+    o.lineWidth = 2 * px;
+    o.strokeStyle = '#ff6a00';
+    o.setLineDash([8 * px, 5 * px]);
+    o.strokeRect(m.x, m.y, m.w, m.h);
+    o.setLineDash([]);
   }
   if (brushing()) { renderBrush(px); return; }
   const shown = chosen().filter((l) => l.visible);
   if (!shown.length) return;
-  g.strokeStyle = '#00e5ff';
+  o.strokeStyle = '#00e5ff';
   if (shown.length > 1) {
-    g.lineWidth = px;
-    for (const l of shown) g.strokeRect(l.x, l.y, l.bitmap.width * l.scale, l.bitmap.height * l.scale);
+    o.lineWidth = px;
+    for (const l of shown) o.strokeRect(l.x, l.y, l.bitmap.width * l.scale, l.bitmap.height * l.scale);
   }
   const b = around(shown);
-  g.lineWidth = 2 * px;
-  g.strokeRect(b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0);
-  g.fillStyle = '#ff6a00';
-  g.fillRect(b.x1 - 7 * px, b.y1 - 7 * px, 14 * px, 14 * px);
-}
-
-function fit() {
-  if (!doc) return;
-  const box = $('stage');
-  const s = Math.min((box.clientWidth - 32) / doc.w, (box.clientHeight - 32) / doc.h);
-  view.style.width = `${doc.w * s}px`;
-  view.style.height = `${doc.h * s}px`;
-  render();
+  o.lineWidth = 2 * px;
+  o.strokeRect(b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0);
+  o.fillStyle = '#ff6a00';
+  o.fillRect(b.x1 - 7 * px, b.y1 - 7 * px, 14 * px, 14 * px);
 }
 
 /** A click in the list or photo. Shift or Cmd/Ctrl adds or removes; in the list, Shift takes a range. */
@@ -276,8 +292,10 @@ function start(bmp) {
   view.width = doc.w;
   view.height = doc.h;
   $('empty').hidden = true;
-  view.hidden = false;
-  fit();
+  view.hidden = $('zoom').hidden = false;
+  render();
+  zoom.fit();
+  toPhoto();
   list();
   say('Starting…', true);
   worker.postMessage({ type: 'open', bitmap: bmp, filler: $('filler').value });
@@ -407,6 +425,11 @@ function addLayer(l, top, background) {
   doc.background = background;
 }
 
+// A tooltip that would run off the right side of the window opens to the left instead.
+for (const b of document.querySelectorAll('header [data-tip]')) {
+  b.onpointerenter = b.onfocus = () => b.classList.toggle('left', b.getBoundingClientRect().left + 240 > innerWidth);
+}
+
 let ready = false;
 worker.onmessage = ({ data }) => {
   if (data.type === 'ready') ready = true;
@@ -500,15 +523,30 @@ function pickIn(m) {
   });
 }
 
-view.onpointerdown = (e) => {
+stage.onpointerdown = (e) => {
+  if (!doc || e.target.closest('#zoom')) return;
+  if (e.pointerType === 'touch') {
+    fingers.set(e.pointerId, e);
+    if (fingers.size === 2) return startPinch();
+    if (fingers.size > 2 || pinch) return;
+  }
+  // Space and drag, or the middle button, moves the photo with any tool.
+  if (!stroke && !drag && !marquee && (e.button === 1 || (e.button === 0 && spaceDown))) {
+    e.preventDefault();
+    pan = { x: e.clientX, y: e.clientY };
+    stage.setPointerCapture(e.pointerId);
+    showCursor();
+    return;
+  }
+  if (e.button !== 0 || pan) return;
   const p = toDoc(e);
   if (brushing()) {
-    if (e.button === 0 && !stroke && startStroke(p)) view.setPointerCapture(e.pointerId);
+    if (!stroke && startStroke(p)) stage.setPointerCapture(e.pointerId);
     return;
   }
   if (tool === 'pick') {
     marquee = { a: p, b: p };
-    view.setPointerCapture(e.pointerId);
+    stage.setPointerCapture(e.pointerId);
     return;
   }
   const near = 14 / cssScale();
@@ -526,18 +564,27 @@ view.onpointerdown = (e) => {
   if (resize || (hit && selected.has(hit.id))) {
     const items = chosen().map((l) => ({ l, x: l.x, y: l.y, scale: l.scale }));
     drag = { items, box: b ?? around(chosen()), p, resize, narrow, before: snapshot(), moved: false };
-    view.setPointerCapture(e.pointerId);
+    stage.setPointerCapture(e.pointerId);
   }
   update();
 };
-view.onpointermove = (e) => {
+stage.onpointermove = (e) => {
+  if (!doc) return;
+  if (fingers.has(e.pointerId)) fingers.set(e.pointerId, e);
+  if (pinch) return movePinch();
+  if (pan) {
+    zoom.by(e.clientX - pan.x, e.clientY - pan.y);
+    pan = { x: e.clientX, y: e.clientY };
+    return;
+  }
   const p = toDoc(e);
   if (brushing()) {
     // All the points since the last frame, so fast strokes stay round.
     if (stroke) for (const q of e.getCoalescedEvents?.() ?? []) strokeTo(toDoc(q));
     if (stroke) strokeTo(p);
-    cursor = p;
-    renderSoon();
+    cursor = e.target.closest('#zoom') ? null : { clientX: e.clientX, clientY: e.clientY };
+    if (stroke) renderSoon();
+    else renderOver();
     return;
   }
   if (marquee) {
@@ -546,7 +593,7 @@ view.onpointermove = (e) => {
     return;
   }
   if (!drag) {
-    if (tool === 'move') view.classList.toggle('over', Boolean(layerAt(p.x, p.y)));
+    if (tool === 'move') showCursor(layerAt(p.x, p.y) ? 'move' : '');
     return;
   }
   const dx = p.x - drag.p.x;
@@ -564,8 +611,19 @@ view.onpointermove = (e) => {
   }
   render();
 };
-view.onpointerleave = () => { if (cursor && !stroke) { cursor = null; render(); } };
-view.onpointerup = view.onpointercancel = (e) => {
+stage.onpointerleave = () => { if (cursor && !stroke) { cursor = null; renderOver(); } };
+stage.onpointerup = stage.onpointercancel = (e) => {
+  if (!doc) return;
+  fingers.delete(e.pointerId);
+  if (pinch) {
+    if (!fingers.size) pinch = null;
+    return;
+  }
+  if (pan) {
+    pan = null;
+    showCursor();
+    return;
+  }
   if (stroke) {
     if (e.type === 'pointercancel') cancelStroke();
     else endStroke();
@@ -584,6 +642,87 @@ view.onpointerup = view.onpointercancel = (e) => {
   }
   endDrag();
 };
+/** The mouse pointer for the tool, or for what is under it. */
+function showCursor(over = '') {
+  stage.dataset.cursor = pan ? 'grabbing' : spaceDown ? 'grab' : tool === 'pick' ? 'pick' : brushing() ? 'brush' : over;
+}
+
+// Two fingers zoom and move the photo. What the first finger had started is dropped.
+function startPinch() {
+  if (stroke) cancelStroke();
+  marquee = null;
+  if (drag) for (const { l, x, y, scale } of drag.items) Object.assign(l, { x, y, scale });
+  drag = pan = cursor = null;
+  update();
+  pinch = grip();
+}
+function grip() {
+  const [a, b] = [...fingers.values()];
+  return { x: (a.clientX + b.clientX) / 2, y: (a.clientY + b.clientY) / 2, d: Math.max(20, Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY)) };
+}
+function movePinch() {
+  if (fingers.size !== 2) return;
+  const now = grip();
+  zoom.by(now.x - pinch.x, now.y - pinch.y);
+  zoom.to((zoom.at.s * now.d) / pinch.d, now.x, now.y);
+  pinch = now;
+}
+
+// Two fingers on a trackpad or the mouse wheel move the photo; pinching, or Cmd/Ctrl/Alt with the wheel, zooms.
+stage.addEventListener('wheel', (e) => {
+  if (!doc) return;
+  e.preventDefault();
+  if (pinch || pan) return;
+  const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? stage.clientHeight : 1;
+  if (e.ctrlKey || e.metaKey || e.altKey) {
+    const d = Math.max(-60, Math.min(60, (e.deltaY || e.deltaX) * unit));
+    zoom.to(zoom.at.s * Math.exp(-d * 0.01), e.clientX, e.clientY);
+  } else if (e.shiftKey && !e.deltaX) zoom.by(-e.deltaY * unit, 0);
+  else zoom.by(-e.deltaX * unit, -e.deltaY * unit);
+}, { passive: false });
+
+$('zoom-in').onclick = () => zoom.step(1);
+$('zoom-out').onclick = () => zoom.step(-1);
+$('zoom-now').onclick = () => zoom.to(1);
+$('zoom-fit').onclick = () => zoom.fit();
+
+// After a mouse click on a button, the keyboard goes back to the photo: for Space and the arrow keys.
+// The photo only shows a focus ring when it was reached with Tab.
+let tabbed = false;
+addEventListener('keydown', (e) => { tabbed = e.key === 'Tab'; }, true);
+addEventListener('pointerdown', () => { tabbed = false; }, true);
+const toPhoto = () => view.focus({ preventScroll: true });
+view.onfocus = () => view.classList.toggle('ring', tabbed);
+addEventListener('click', (e) => { if (doc && e.detail > 0 && e.target.closest('button')) toPhoto(); });
+
+// Space is for moving the photo while the mouse is over it. Elsewhere it still presses buttons.
+const holdsSpace = (e) => e.code === 'Space' && doc && stage.matches(':hover') && !e.target.matches('button:focus-visible, select:focus-visible');
+addEventListener('keydown', (e) => {
+  if (!holdsSpace(e)) return;
+  e.preventDefault();
+  if (spaceDown || stroke || drag || marquee) return;
+  spaceDown = true;
+  cursor = null;
+  showCursor();
+  renderOver();
+});
+const spaceUp = () => { spaceDown = false; showCursor(); };
+addEventListener('keyup', (e) => {
+  if (e.code !== 'Space' || !spaceDown) return;
+  e.preventDefault(); // or a focused button would be pressed
+  spaceUp();
+});
+addEventListener('blur', spaceUp);
+
+const full = $('full');
+full.hidden = !document.fullscreenEnabled;
+full.onclick = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => say('The browser did not allow full screen.'));
+document.onfullscreenchange = () => {
+  const on = Boolean(document.fullscreenElement);
+  full.setAttribute('aria-pressed', on);
+  full.setAttribute('aria-label', on ? 'Leave full screen' : 'Full screen');
+};
+
 function endDrag() {
   if (drag?.moved) remember(drag.before);
   else if (drag?.narrow) selected = new Set(membersOf(drag.narrow).map((l) => l.id));
@@ -606,32 +745,36 @@ function renderBrush(px) {
     c.globalCompositeOperation = 'source-in';
     c.fillStyle = '#ff6a00';
     c.fillRect(0, 0, m.canvas.width, m.canvas.height);
-    g.globalAlpha = 0.55;
-    g.drawImage(c.canvas, m.x, m.y);
-    g.globalAlpha = 1;
+    o.globalAlpha = 0.55;
+    o.drawImage(c.canvas, m.x, m.y);
+    o.globalAlpha = 1;
   }
-  if (!cursor) return;
+  if (!cursor || spaceDown) return;
   const r = radius();
-  const circle = () => { g.beginPath(); g.arc(cursor.x, cursor.y, r, 0, 7); };
+  const mid = toDoc(cursor);
+  const circle = () => { o.beginPath(); o.arc(mid.x, mid.y, r, 0, 7); };
   if (tool === 'restore' && !stroke) {
     // A look at what would come back.
     const [l] = chosen();
     const from = l ? l.src : onBackground ? { bitmap: photo, x: 0, y: 0 } : null;
     const at = l ?? { x: 0, y: 0, scale: 1 };
     if (from && selected.size < 2) {
-      g.save();
+      o.save();
+      o.beginPath();
+      o.rect(0, 0, doc.w, doc.h);
+      o.clip();
       circle();
-      g.clip();
-      g.globalAlpha = 0.6;
-      g.drawImage(from.bitmap, at.x - from.x * at.scale, at.y - from.y * at.scale, from.bitmap.width * at.scale, from.bitmap.height * at.scale);
-      g.restore();
+      o.clip();
+      o.globalAlpha = 0.6;
+      o.drawImage(from.bitmap, at.x - from.x * at.scale, at.y - from.y * at.scale, from.bitmap.width * at.scale, from.bitmap.height * at.scale);
+      o.restore();
     }
   }
   for (const [colour, width] of [['#000', 4], ['#fff', 2]]) {
     circle();
-    g.strokeStyle = colour;
-    g.lineWidth = width * px;
-    g.stroke();
+    o.strokeStyle = colour;
+    o.lineWidth = width * px;
+    o.stroke();
   }
 }
 
@@ -1135,8 +1278,7 @@ function setTool(name) {
   if (stroke) return;
   tool = name;
   for (const t of ['move', 'pick', 'erase', 'restore']) $(t).setAttribute('aria-pressed', t === name);
-  view.classList.toggle('pick', name === 'pick');
-  view.classList.toggle('brush', brushing());
+  showCursor();
   cursor = null;
   update();
 }
@@ -1178,6 +1320,14 @@ addEventListener('keydown', (e) => {
     return;
   }
   if ((e.metaKey || e.ctrlKey) && e.key === 'z') { e.preventDefault(); undo(); return; }
+  if (!e.altKey && doc && !e.target.matches('select, input:not([type=range])')) {
+    const look = { '+': () => zoom.step(1), '=': () => zoom.step(1), '-': () => zoom.step(-1), 0: zoom.fit, 1: () => zoom.to(1) }[e.key];
+    if (look && !((e.metaKey || e.ctrlKey) && e.key === '1')) {
+      e.preventDefault();
+      look();
+      return;
+    }
+  }
   if (e.metaKey || e.ctrlKey) {
     const key = e.key.toLowerCase();
     if (!selected.size || !['g', 'e'].includes(key)) return;
@@ -1194,6 +1344,7 @@ addEventListener('keydown', (e) => {
   if (e.altKey || e.target.matches('select, input:not([type=range])')) return;
   const next = { v: 'move', w: 'pick', e: 'erase', r: 'restore' }[e.key.toLowerCase()];
   if (next) setTool(next);
+  if (e.key.toLowerCase() === 'f' && !full.hidden && !e.repeat) full.click();
   if (brushing() && (e.key === '[' || e.key === ']')) {
     const now = Number($('size').value);
     $('size').value = e.key === ']' ? Math.max(now + 2, now * 1.2) : Math.min(now - 2, now / 1.2);
@@ -1213,7 +1364,6 @@ addEventListener('keydown', (e) => {
     update();
   }
 });
-addEventListener('resize', fit);
 
 for (const name of ['campaign_06', 'campaign_04', 'campaign_05', 'thomas-coffee-800']) {
   const b = document.createElement('button');
@@ -1226,7 +1376,7 @@ for (const name of ['campaign_06', 'campaign_04', 'campaign_05', 'thomas-coffee-
 }
 
 // For the test script.
-window.editor = { state: () => ({ photo, doc, layers, groups, cuts, holes: openHoles().map((c) => c.id), selected: [...selected], summary, history, ready }), paint, update, setSelected: (ids) => { selected = new Set(ids); update(); } };
+window.editor = { state: () => ({ zoom: { ...zoom.at }, photo, doc, layers, groups, cuts, holes: openHoles().map((c) => c.id), selected: [...selected], summary, history, ready }), paint, update, setSelected: (ids) => { selected = new Set(ids); update(); } };
 
 // The poster behind the opening page: redrawn when the window or the text (font, samples) changes size.
 const poster = new ResizeObserver(() => {
