@@ -1,0 +1,9 @@
+# Local only: `npm run dev` runs this on your Mac. It isn't deployed. Before going live, this
+# belongs in rynell-ai-gateway, with a Pro key check and a limit per key.
+name = "editor-prototype-fill"
+main = "index.js"
+compatibility_date = "2026-01-15"
+
+[ai]
+binding = "AI"
+remote = true

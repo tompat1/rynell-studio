@@ -1,0 +1,41 @@
+// Fetches the models (pinned revisions, about 160 MB in all) and copies the ONNX runtime and a
+// few sample photos into public/. All of it is generated and git-ignored. Skips what's there.
+import fs from 'node:fs/promises';
+import path from 'node:path';
+
+const root = path.resolve(import.meta.dirname, '..');
+const pub = path.join(root, 'public');
+const HF = 'https://huggingface.co';
+const models = {
+  // Apache 2.0, except MI-GAN: MIT.
+  'detect_fp16.onnx': `${HF}/Younicorn/rf-detr-seg-small-ONNX/resolve/6d296b3922367529922291eb5497791f6e1ee40a/onnx/model_fp16.onnx`,
+  'sam_encoder_fp16.onnx': `${HF}/Xenova/slimsam-77-uniform/resolve/5850ab45f587c112167512ffef949107115e26a0/onnx/vision_encoder_fp16.onnx`,
+  'sam_box_decoder.onnx': `${HF}/ArAnirudh/slimsam-77-uniform-boxes/resolve/6a74f508b2cb129eda9f9519d67574f1ec27429f/onnx/prompt_encoder_mask_decoder.onnx`,
+  'migan.onnx': `${HF}/andraniksargsyan/migan/resolve/406830d0fa60666da0071c342ad2fbc8f30c5c64/migan.onnx`,
+  'lama.onnx': `${HF}/othytenk/lama-int4-int8/resolve/b52ebb642126086fe3da1524a3b1d7629ae4c6a9/lama_int4_int8_r4.onnx`
+};
+const exists = (p) => fs.access(p).then(() => true, () => false);
+
+for (const d of ['models', 'ort', 'samples', 'fonts']) await fs.mkdir(path.join(pub, d), { recursive: true });
+
+for (const [name, url] of Object.entries(models)) {
+  const file = path.join(pub, 'models', name);
+  if (await exists(file)) continue;
+  console.log(`setup: downloading ${name}…`);
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`${name}: HTTP ${res.status}`);
+  await fs.writeFile(`${file}.part`, Buffer.from(await res.arrayBuffer()));
+  await fs.rename(`${file}.part`, file);
+}
+
+const ort = path.join(root, 'node_modules', 'onnxruntime-web', 'dist');
+for (const f of await fs.readdir(ort)) {
+  if (/^ort-wasm-simd-threaded\..*(mjs|wasm)$/.test(f)) await fs.copyFile(path.join(ort, f), path.join(pub, 'ort', f));
+}
+
+const assets = path.resolve(root, '..', '..', 'src', 'assets');
+for (const f of ['campaigns/campaign_04.webp', 'campaigns/campaign_05.webp', 'campaigns/campaign_06.webp', 'thomas-coffee-800.webp']) {
+  await fs.copyFile(path.join(assets, f), path.join(pub, 'samples', path.basename(f)));
+}
+await fs.copyFile(path.resolve(root, '..', '..', 'public', 'fonts', 'brand', 'bebas-neue-400-latin.woff2'), path.join(pub, 'fonts', 'bebas-neue.woff2'));
+console.log('setup: ready');
