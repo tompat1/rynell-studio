@@ -23,6 +23,7 @@ import { isProject, pack, unpack } from './project.js';
 import { drawPoster } from './poster.js';
 import { Sheet, asSheet, draw, drawSized } from './sheet.js';
 import { SHAPES, canSlide, cutFor, drawShape, suggest } from './shapes.js';
+import { createBigger } from './bigger.js';
 import { STYLES, canStyle, renamed, stylize } from './styles.js';
 import { createZoom } from './zoom.js';
 import { steadyWorker } from '../utils/steady.js';
@@ -43,7 +44,8 @@ const AI_EXAMPLES = { game, manga, anime, cyber, eighties, sixties, soul, comic 
  * `ai`: { url, styleUrl, who } where AI fill sends part of the photo and AI styles the picture, and a
  * function with the fields that say who asks (the Pro key). Without it there is neither.
  * `onUse(what, detail)`: told when someone opens something ('open'), makes layers ('layers', 'all' or
- * 'pick', once each for a photo), uses AI fill ('fill') or saves ('save', the format). For counting; never gets anything of the photo.
+ * 'pick', once each for a photo), uses AI fill ('fill'), makes a picture
+ * bigger ('bigger', how much) or saves ('save', the format). For counting; never gets anything of the photo.
  */
 export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => true, askPro = () => {} } = {}) {
   root.innerHTML = markup;
@@ -1782,8 +1784,9 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
     fill('s-look', [new Option('None', ''), ...Object.entries(LOOKS).map(([id, name]) => new Option(mark(name), id))]);
     fill('s-fx', [new Option('None', ''), ...Object.entries(EFFECTS).map(([id, e]) => new Option(mark(e.name), id))]);
     if (doc) list();
+    bigger.refresh();
   }
-  refresh();
+
 
   stage.addEventListener('dblclick', (e) => {
     if (!doc || tool !== 'move' || e.target.closest('#zoom')) return;
@@ -2339,6 +2342,36 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
     say('Picture saved. To change the layers another day, save a project too.');
   };
 
+  // --- bigger and sharper -----------------------------------------------------------------------------
+  const bigger = createBigger({
+    $,
+    little: LITTLE,
+    isPro,
+    askPro,
+    back: toPhoto,
+    step: () => history.at(-1) ?? photo,
+    draw: () => {
+      const f = frame();
+      const c = new OffscreenCanvas(f.w, f.h);
+      const cg = c.getContext('2d');
+      cg.translate(-f.x, -f.y);
+      paint(cg);
+      return c;
+    },
+    saved: (blob, end, size) => {
+      download(blob, `${fileName}-${size === 1 ? 'sharper' : `${size}x`}.${end}`);
+      savedAt = history.at(-1);
+      onUse('save', end);
+      onUse('bigger', `${size}x`);
+      say('Picture saved.');
+    }
+  });
+  $('bigger-open').onclick = () => {
+    $('save-name').onchange();
+    $('save-box').close();
+    bigger.open();
+  };
+
   // --- every post shape -------------------------------------------------------------------------------
   let design = null; // the picture the shapes are made from, while the window is open
   function openShapes() {
@@ -2613,6 +2646,8 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
     $('samples').append(b);
   }
 
+  refresh();
+
   // For the test script.
   window.editor = { state: () => ({ future: future.length, zoom: { ...zoom.at }, photo, doc, layers, groups, cuts, holes: openHoles().map((c) => c.id), selected: [...selected], summary, history, ready }), paint, update, setSelected: (ids) => { selected = new Set(ids); update(); } };
 
@@ -2628,6 +2663,7 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
 
   const stop = () => {
     gone.abort();
+    bigger.stop();
     worker.terminate();
     poster.disconnect();
     clearTimeout(hideTimer);

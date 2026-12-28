@@ -3,7 +3,7 @@ Open-source parts of the Photo Editor on studio.rynell.org
 
 The Photo Editor runs these on your own device. The model files are copies in the ONNX format that
 others converted from the original models; most were also made smaller by storing the numbers with
-less precision. We have not changed them further.
+less precision. We have not changed them further, except where it says so.
 
 RF-DETR (finds objects)
   Copyright 2025 Roboflow, Inc. Apache License 2.0
@@ -32,6 +32,12 @@ ORMBG (cuts out products in Product Photos), based on IS-Net by Xuebin Qin and o
   https://huggingface.co/schirrmacher/ormbg
   https://github.com/xuebinqin/DIS
   File used: https://huggingface.co/onnx-community/ormbg-ONNX
+
+Real-ESRGAN (makes pictures bigger and sharper)
+  Copyright (c) 2021, Xintao Wang. BSD 3-Clause License
+  https://github.com/xinntao/Real-ESRGAN
+  Files used: realesr-general-x4v3.pth and realesr-general-wdn-x4v3.pth, half and half, which we
+  converted to the ONNX format
 
 ONNX Runtime Web (runs the models)
   Copyright (c) Microsoft Corporation. MIT License
@@ -295,3 +301,37 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+==============================================================================
+BSD 3-Clause License: Real-ESRGAN
+==============================================================================
+
+BSD 3-Clause License
+
+Copyright (c) 2021, Xintao Wang
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this
+   list of conditions and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright notice,
+   this list of conditions and the following disclaimer in the documentation
+   and/or other materials provided with the distribution.
+
+3. Neither the name of the copyright holder nor the names of its
+   contributors may be used to endorse or promote products derived from
+   this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.

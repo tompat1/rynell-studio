@@ -1029,13 +1029,14 @@ export const TOOL_PAGES = [
       'On a computer, photos keep their full size up to about 24 megapixels, such as 6000 × 4000. Bigger ones are scaled down to that. On phones, tablets and computers with little memory, the longest side becomes 2048 pixels.',
       'In a big photo, the filled-in parts are softer than the rest when you look at them at 100%, also with AI fill.',
       'It works best on a computer. Chrome and Edge are the fastest, because they can use the graphics chip to find objects.',
-      'The models are open source: RF-DETR, SlimSAM, MI-GAN and LaMa. Here are [their licences](/licenses/photo-editor.txt). AI fill and AI styles use FLUX.2 klein, which runs at Cloudflare.',
+      'The models are open source: RF-DETR, SlimSAM, MI-GAN, LaMa and Real-ESRGAN. Here are [their licences](/licenses/photo-editor.txt). AI fill and AI styles use FLUX.2 klein, which runs at Cloudflare.',
+      'Bigger and sharper guesses the detail that isn’t there. Blurry faces and tiny text can come out wrong, so compare before you save.',
       'AI styles draw a new picture, 1024 pixels on its longest side. Faces come out alike but not identical, and small details, logos and text can change or disappear.'
     ],
     faq: [
       { q: 'Are my photos uploaded?', a: 'Not by anything that is free: the models are downloaded to your browser and the work happens on your device. Only two [Pro](/pro) extras send something. AI fill sends the part of the photo around the spot you are filling, which can be all of it for a big spot. AI styles send the whole picture, made smaller. It goes to Cloudflare, which runs the AI and doesn’t keep the picture. The editor asks before the first time you use each.' },
       { q: 'Why does it download up to 130 MB?', a: 'Finding objects and filling in what is behind them takes AI models. They run on your device instead of on a server, so your browser needs its own copy. Text, crop and adding images work without them.' },
-      { q: 'What does Pro add here?', a: '20 AI styles a month, which redraw the whole picture with a new background, effects around a layer, such as a sticker edge, shadow or glow, looks for one layer or only the background, four display fonts, one design in every post shape as a ZIP, and 10 AI fills a month, which redraw the space behind something with a bigger AI model. They are in [Pro](/pro). Everything else in the editor is free.' },
+      { q: 'What does Pro add here?', a: '20 AI styles a month, which redraw the whole picture with a new background, bigger and sharper pictures (the first one is free), effects around a layer, such as a sticker edge, shadow or glow, looks for one layer or only the background, four display fonts, one design in every post shape as a ZIP, and 10 AI fills a month, which redraw the space behind something with a bigger AI model. They are in [Pro](/pro). Everything else in the editor is free.' },
       { q: 'What is a project file?', a: 'A .rynell file with the photo and all its layers, texts and crop. Open it here later to carry on. The undo steps aren’t kept.' }
     ],
     related: ['/product-photos', '/remove-background-profile-picture', '/compress-image', '/convert', '/gif-maker']

@@ -197,6 +197,7 @@ export const PrivacyPage = ({ route }) => (
           the tab (session storage);
         </li>
         <li>the Photo Editor’s models, if you downloaded them, so you don’t have to do it again;</li>
+        <li>that you saved your free bigger or sharper picture in the Photo Editor, if you did;</li>
         <li>that you agreed to AI fill or AI styles sending a photo, if you did;</li>
         <li>whether the voice feature is muted;</li>
         <li>a cached copy of the site’s own text content.</li>

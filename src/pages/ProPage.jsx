@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import './pro-page.css';
 import PageShell from './PageShell';
 import Faq from './Faq';
@@ -6,41 +7,39 @@ import { GetProButton } from '../pro/ProDialog';
 import { usePro } from '../pro/ProContext';
 import { PRO_FAQ, PRO_FEATURES, PRO_FEATURE_GROUPS, PRO_FREE_PROMISE, PRO_TOOLS } from '../pro/proFeatures';
 import { proPriceLabel } from '../config/site';
-import original from '../assets/styles/original.webp';
-import game from '../assets/styles/game.webp';
-import manga from '../assets/styles/manga.webp';
-import anime from '../assets/styles/anime.webp';
-import cyber from '../assets/styles/cyber.webp';
-import eighties from '../assets/styles/eighties.webp';
-import sixties from '../assets/styles/sixties.webp';
-import soul from '../assets/styles/soul.webp';
-import comic from '../assets/styles/comic.webp';
-
-// One photo in every AI style, straight from the AI.
-const STYLE_SHOTS = [
-  [game, 'Game cover'], [manga, 'Manga'], [anime, 'Anime'], [cyber, 'Cyberpunk'],
-  [eighties, 'Retro 80s'], [sixties, '60s hippie'], [soul, '70s soul'], [comic, 'Pop comic']
-];
+import { EXAMPLES } from './proExamples';
 
 const slug = (tool) => tool.toLowerCase().replace(/[^a-z]+/g, '-');
 
 // Halftone dots that grow along a slope. Colour, angle and place come from pro-page.css.
 const Dots = ({ className = '' }) => <span className={`pro-dots ${className}`} />;
 
-const StyleWall = () => (
-  <div className="pro-styles">
-    <figure className="pro-styles-original">
-      <img src={original} width={640} height={640} alt="A portrait of a man with glasses, drinking from a mug" loading="lazy" decoding="async" />
-      <figcaption>The photo, and its AI styles</figcaption>
-    </figure>
-    {STYLE_SHOTS.map(([src, name]) => (
-      <figure key={name}>
-        <img src={src} width={400} height={400} alt={`The same portrait redrawn by AI: ${name}`} loading="lazy" decoding="async" />
-        <figcaption>{name}</figcaption>
-      </figure>
-    ))}
-  </div>
-);
+// What the extras of one tool make: one big picture, eight small ones, and sometimes a wide one.
+// Pictures that move stand still for people who asked their device for less motion.
+const Examples = ({ shots }) => {
+  const [paused, setPaused] = useState(false);
+  const moving = shots.some((s) => s.still);
+  return (
+    <div className="pro-examples">
+      <div className="pro-shots">
+        {shots.map(({ src, still, name, alt, kind = '' }, i) => (
+          <figure key={name} className={i ? kind : `big ${kind}`}>
+            <picture>
+              {still && !paused && <source media="(prefers-reduced-motion: reduce)" srcSet={still} />}
+              <img src={still && paused ? still : src} width={i ? 400 : 640} height={kind === 'strip' ? 100 : i ? 400 : 640} alt={alt} loading="lazy" decoding="async" />
+            </picture>
+            <figcaption>{name}</figcaption>
+          </figure>
+        ))}
+      </div>
+      {moving && (
+        <button type="button" className="pro-shots-pause" aria-pressed={paused} onClick={() => setPaused(!paused)}>
+          {paused ? 'Play the animations' : 'Pause the animations'}
+        </button>
+      )}
+    </div>
+  );
+};
 
 // Everything on this page comes from proFeatures.js, so a new extra shows up here by itself.
 const toolInfo = (tool) => PRO_TOOLS.find((t) => t.tool === tool) || { tool, href: '/', free: '' };
@@ -141,7 +140,7 @@ const ProPage = ({ route }) => {
               {info.free && (
                 <p className="pro-tool-free"><b>Free:</b> {info.free}</p>
               )}
-              {group.tool === 'Photo Editor' && <StyleWall />}
+              {EXAMPLES[group.tool] && <Examples shots={EXAMPLES[group.tool]} />}
               <ul className="pro-feature-list pro-tool-features">
                 {group.features.map((f) => (
                   <li key={f.id} id={f.id}>

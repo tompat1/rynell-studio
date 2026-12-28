@@ -80,11 +80,20 @@
 .pro-tool-features li:target strong { text-decoration: underline; text-decoration-thickness: 4px; text-underline-offset: 0.2em; }
 
 /* One photo in all eight styles, wider than the text where there is room. */
-.pro-styles { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.8rem; width: min(1180px, 100vw - 3rem); margin: 0 0 2.4rem 50%; transform: translateX(-50%); }
-.pro-styles figure { position: relative; margin: 0; border: 3px solid #000; background: #000; overflow: hidden; }
-.pro-styles-original { grid-area: span 2 / span 2; }
-.pro-styles img { display: block; width: 100%; height: 100%; aspect-ratio: 1; object-fit: cover; }
-.pro-styles figcaption { position: absolute; left: 0; bottom: 0; padding: 0.3rem 0.55rem 0.2rem; background: var(--yellow); color: #000; font: 400 1.1rem/1.1 var(--font-heading); letter-spacing: 0.6px; }
+.pro-examples { width: min(1180px, 100vw - 3rem); margin: 0 0 2.4rem 50%; transform: translateX(-50%); }
+.pro-shots { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.8rem; }
+.pro-shots figure { position: relative; margin: 0; border: 3px solid #000; background: #000; overflow: hidden; }
+.pro-shots .big { grid-area: span 2 / span 2; }
+.pro-shots .strip { grid-column: 1 / -1; }
+.pro-shots picture { display: contents; }
+.pro-shots img { display: block; width: 100%; height: 100%; aspect-ratio: 1; object-fit: cover; }
+.pro-shots .whole img { object-fit: contain; padding: 0 0 1.6rem; }
+.pro-shots .half img { padding: 22% 22% calc(22% + 1.6rem); }
+.pro-shots .strip img { aspect-ratio: 4; }
+.pro-shots .clear { background: none; border-style: dashed; }
+.pro-shots figcaption { position: absolute; left: 0; bottom: 0; padding: 0.3rem 0.55rem 0.2rem; background: var(--yellow); color: #000; font: 400 1.1rem/1.1 var(--font-heading); letter-spacing: 0.6px; }
+.pro-shots .top figcaption { top: 0; bottom: auto; }
+.pro-shots-pause { margin-top: 0.7rem; padding: 0.5rem 0; border: 0; background: none; color: inherit; font: 700 1rem var(--font-body); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.25em; cursor: pointer; }
 
 /* --- the end --- */
 .pro-page-closing { position: relative; margin-top: 4rem; padding: 1.8rem 1.6rem 1.9rem; border: 3px solid var(--primary-orange); background: var(--bg-secondary); }
@@ -97,8 +106,9 @@
   .page-main .pro-why-grid, .page-main .pro-tool-features { grid-template-columns: 1fr; }
   .page-main a.pro-tool-open { margin-left: 0; flex-basis: 100%; }
   .pro-tool { padding-bottom: calc(var(--slant) + 7rem); }
-  .pro-styles { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; }
-  .pro-styles figcaption { padding: 0.25rem 0.4rem 0.15rem; font-size: 0.95rem; }
+  .pro-shots { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; }
+  .pro-shots .whole img { padding-bottom: 1.4rem; }
+  .pro-shots figcaption { padding: 0.25rem 0.4rem 0.15rem; font-size: 0.95rem; }
   .pro-page-hero-offer { margin-top: 5.5rem; padding: 1.5rem 1.2rem; }
   .pro-page-price { padding-right: 7.5rem; }
   .pro-burst { right: -0.7rem; top: -4.4rem; width: 9.5rem; transform: rotate(-7deg); }

@@ -13,12 +13,13 @@ const COUNT = {
   fill: () => track('editor_ai_fill'),
   style: (style) => track('editor_style', { style }),
   aiStyle: (style) => track('editor_ai_style', { style }),
+  bigger: (size) => track('editor_bigger', { size }),
   // A project isn't a finished picture, so it doesn't count towards the note about Pro.
   save: (format) => (format === 'project' ? track('tool_export', { tool: 'editor', format }) : trackExport('editor', format))
 };
 const onUse = (what, detail) => COUNT[what](detail);
 // Where the note about each Pro extra goes in the editor's panel.
-const NOTES = { 'editor-looks': 'style-hint', 'editor-effects': 'style-hint', 'editor-fonts': 'font-hint', 'editor-shapes': 'shapes-hint', 'editor-ai-fill': 'ai-hint', 'editor-ai-styles': 'ai-styles-hint' };
+const NOTES = { 'editor-looks': 'style-hint', 'editor-effects': 'style-hint', 'editor-fonts': 'font-hint', 'editor-shapes': 'shapes-hint', 'editor-bigger': 'bigger-hint', 'editor-ai-fill': 'ai-hint', 'editor-ai-styles': 'ai-styles-hint' };
 // AI fill and AI styles run on the gateway, which checks the Pro key and counts them.
 const GATEWAY = import.meta.env.VITE_CLOUDFLARE_WORKER_URL || 'https://rynell-ai-gateway.thomasrynell.workers.dev';
 const ai = {

@@ -11,6 +11,7 @@ export const PRO_FEATURES = [
   { id: 'banner', tool: 'Profile Pic', title: 'Matching banner', text: 'A LinkedIn cover (1584 × 396) or X header (1500 × 500) in your frame colours and font, with your own line of text.' },
   { id: 'editor-ai-styles', tool: 'Photo Editor', title: 'AI styles', text: 'AI redraws your whole picture as a game cover, manga, anime, cyberpunk, retro 80s, a 60s hippie poster, a 70s soul sleeve or a pop comic, with a new background to match. 20 a month. It sends the picture to Cloudflare, and asks first.' },
   { id: 'editor-products', tool: 'Photo Editor', title: 'Batch product photos', text: 'Up to 50 product photos at once: each product cut out, on white, your colour or nothing, with a shadow, at the sizes Shopify, Amazon, Etsy, eBay and Instagram use, in one ZIP. It runs on your device, with no limit.' },
+  { id: 'editor-bigger', tool: 'Photo Editor', title: 'Bigger and sharper', text: 'Make a picture two or four times as big, or sharper at the same size, up to 36 megapixels. AI draws the missing detail on your device, with no limit, and you compare before and after first. Your first one is free.' },
   { id: 'editor-effects', tool: 'Photo Editor', title: 'Layer effects', text: 'A sticker edge, outline, pop shadow, soft shadow or glow around any cut-out, image or text, in your own size and colour.' },
   { id: 'editor-looks', tool: 'Photo Editor', title: 'Looks for each layer', text: 'Black & white, duotone in your colour, warm, cool or punchy, on one layer or only the background. Keep a person in colour on a black-and-white photo.' },
   { id: 'editor-fonts', tool: 'Photo Editor', title: 'Premium text fonts', text: 'Bangers, Anton, Bungee and Archivo Black in the Text tool.' },
@@ -84,7 +85,7 @@ export const PRO_FAQ = [
   },
   {
     q: 'How good are AI styles?',
-    a: 'The pictures on this page show what to expect from a clear portrait. The AI draws a new picture, so faces come out alike but not identical, and small details, logos and text can change or disappear. The result is 1024 pixels on its longest side: fine for posts and profile pictures, small for a poster.'
+    a: 'The pictures on this page show what to expect from a clear portrait. The AI draws a new picture, so faces come out alike but not identical, and small details, logos and text can change or disappear. The result is 1024 pixels on its longest side: fine for posts and profile pictures. Bigger and sharper can make it larger for print.'
   },
   {
     q: 'What if Pro isn’t for me?',
