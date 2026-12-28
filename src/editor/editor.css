@@ -102,7 +102,7 @@
   #style > :not(summary) { margin-top: 8px; } #style[open] { display: block; flex: none; }
   .ed-pro { margin-left: 4px; padding: 1px 6px; background: var(--orange); color: #000; font: 400 13px/1.3 'Bebas Neue', Impact, sans-serif; letter-spacing: 1px; }
   &.is-pro .ed-pro { display: none; }
-  #font-hint:empty, #style-hint:empty { display: none; }
+  #font-hint:empty, #style-hint:empty, #shapes-hint:empty { display: none; }
   .pro-hint { margin: 0; font-size: 14px; line-height: 1.45; }
   .pro-hint button { padding: 0; border: 0; background: none; font: inherit; font-weight: 700; text-decoration: underline; text-decoration-color: var(--orange); }
   .strong { font-weight: 600; font-variant-numeric: tabular-nums; }
@@ -110,11 +110,22 @@
   .bar { row-gap: 6px; } .bar button { padding-inline: 10px; }
   /* All tools on one row in a small laptop window. */
   @media (min-width: 1000px) and (max-width: 1120px) { .ed-top { padding-inline: 10px; } .bar { gap: 5px; } .tools { gap: 3px; padding: 0 5px; } .bar button { padding-inline: 6px; gap: 5px; } #filler { width: 116px; padding-inline: 6px; } }
-  #save-box { margin: auto; width: min(400px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); padding: 0; color: var(--text); background: var(--raised); border: 1px solid var(--line); border-radius: 6px; box-shadow: 8px 8px 0 var(--orange); }
-  #save-box::backdrop { background: #000a; }
-  #save-box .panel { padding: 14px 16px 18px; }
+  :is(#save-box, #shapes-box) { margin: auto; width: min(400px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); padding: 0; color: var(--text); background: var(--raised); border: 1px solid var(--line); border-radius: 6px; box-shadow: 8px 8px 0 var(--orange); }
+  :is(#save-box, #shapes-box)::backdrop { background: #000a; }
+  :is(#save-box, #shapes-box) .panel { padding: 14px 16px 18px; }
   #save-box h3 { font-size: 15px; } .quiet { color: var(--muted); font-size: 14px; }
-  #save-box .panel-head { padding: 10px 16px; } #save-close { padding: 7px; }
+  :is(#save-box, #shapes-box) .panel-head { padding: 10px 16px; } #save-close, #shapes-close { padding: 7px; }
+  #shapes-box { width: min(900px, calc(100vw - 32px)); }
+  #shapes { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px 14px; }
+  #shapes li { display: grid; grid-template-rows: auto 190px auto auto; gap: 8px; align-content: start; }
+  #shapes .look { display: grid; place-items: center; min-width: 0; }
+  #shapes canvas { max-width: 100%; max-height: 190px; touch-action: none; }
+  #shapes canvas.slides { cursor: grab; } #shapes canvas.slides:active { cursor: grabbing; }
+  #shapes li.off :is(.look, select, input[type=range]) { opacity: .3; }
+  #shapes label { gap: 8px; flex-wrap: wrap; } #shapes input[type=checkbox] { flex: none; width: 18px; height: 18px; accent-color: var(--orange); }
+  #shapes label span { font-variant-numeric: tabular-nums; } #shapes label .quiet { flex-basis: 100%; }
+  #shapes select { width: 100%; }
+  #shapes-type-row { justify-self: start; }
   #pic-info, #pic-quality-now { font-variant-numeric: tabular-nums; }
 
   /* With no photo yet, a finger on the poster scrolls the page. */

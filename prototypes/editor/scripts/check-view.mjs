@@ -7,6 +7,7 @@ import path from 'node:path';
 const out = process.argv[2];
 const profile = path.join(out, '.profile');
 const ctx = await chromium.launchPersistentContext(profile, { channel: 'chrome', headless: true, viewport: { width: 1400, height: 900 }, args: ['--enable-unsafe-webgpu'] });
+await ctx.route(/\/api\/send/, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{}' })); // tests aren't counted
 const page = await ctx.newPage();
 const problems = [];
 const asked = [];

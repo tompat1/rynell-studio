@@ -50,6 +50,7 @@ What's left after trim-3. Everything here needs your accounts or your decisions.
   - Layer effects: a sticker edge, outline, pop shadow, soft shadow or glow around any cut-out, image or text
   - Looks for one layer or only the background: black & white, duotone, warm, cool or punchy
   - Premium text fonts: Bangers, Anton, Bungee and Archivo Black
+  - Every post shape at once: one design as a square, portrait, story, wide and link picture, in one ZIP
 
   **GIF Maker**
   - Video export (MP4 or WebM), for places that take video but not GIFs

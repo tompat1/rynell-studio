@@ -138,10 +138,25 @@
     <button id="pic-save" class="main">Save picture</button>
   </section>
   <section class="panel">
+    <h3>Every post shape <span class="ed-pro" aria-label="Pro">PRO</span></h3>
+    <p class="quiet">Square, portrait, story, wide and link picture of this design, in one ZIP.</p>
+    <button id="shapes-open">Choose shapes</button>
+  </section>
+  <section class="panel">
     <h3>Project</h3>
     <p class="quiet">Keeps every layer, text and crop, so you can carry on later. The undo steps are not kept.</p>
     <button id="project-save">Save project</button>
   </section>
+</dialog>
+<dialog id="shapes-box" aria-labelledby="shapes-title">
+  <div class="panel-head"><h2 id="shapes-title">Every post shape</h2><button id="shapes-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12"/><path d="M18 6L6 18"/></svg></button></div>
+  <div class="panel">
+    <p class="quiet">Drag a picture to choose what is in it, or show all of it on a blurred background.</p>
+    <ul id="shapes"></ul>
+    <label id="shapes-type-row">Format <select id="shapes-type"><option value="jpg">JPG: small, works everywhere</option><option value="png">PNG: exact, bigger files</option></select></label>
+    <button id="shapes-save" class="main">Save</button>
+    <div id="shapes-hint"></div>
+  </div>
 </dialog>
 <input id="file" type="file" accept="image/*,.rynell" hidden>
 <input id="file-add" type="file" accept="image/*" hidden>

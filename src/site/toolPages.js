@@ -1032,7 +1032,7 @@ export const TOOL_PAGES = [
     faq: [
       { q: 'Are my photos uploaded?', a: 'No. The models are downloaded to your browser and the work happens on your device.' },
       { q: 'Why does it download up to 130 MB?', a: 'Finding objects and filling in what is behind them takes AI models. They run on your device instead of on a server, so your browser needs its own copy. Text, crop and adding images work without them.' },
-      { q: 'What does Pro add here?', a: 'Effects around a layer, such as a sticker edge, shadow or glow, looks for one layer or only the background, and four display fonts. They are in [Pro](/pro). Everything else in the editor is free.' },
+      { q: 'What does Pro add here?', a: 'Effects around a layer, such as a sticker edge, shadow or glow, looks for one layer or only the background, four display fonts, and one design in every post shape as a ZIP. They are in [Pro](/pro). Everything else in the editor is free.' },
       { q: 'What is a project file?', a: 'A .rynell file with the photo and all its layers, texts and crop. Open it here later to carry on. The undo steps aren’t kept.' }
     ],
     related: ['/remove-background-profile-picture', '/compress-image', '/convert', '/gif-maker']

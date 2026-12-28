@@ -1219,7 +1219,7 @@ export async function createZipArchive(files) {
     const view = new DataView(localHeader.buffer);
     view.setUint32(0, 0x04034b50, true); // Local header signature
     view.setUint16(4, 20, true);         // Version needed
-    view.setUint16(6, 0, true);          // General purpose bit flag
+    view.setUint16(6, 0x0800, true);     // General purpose bit flag: names are UTF-8
     view.setUint16(8, 0, true);          // Compression method (0 = stored)
     view.setUint16(10, 0, true);         // Mod time
     view.setUint16(12, 0, true);         // Mod date
@@ -1239,7 +1239,7 @@ export async function createZipArchive(files) {
     cdView.setUint32(0, 0x02014b50, true); // Central directory signature
     cdView.setUint16(4, 20, true);          // Version made by
     cdView.setUint16(6, 20, true);          // Version needed
-    cdView.setUint16(8, 0, true);           // Flags
+    cdView.setUint16(8, 0x0800, true);      // Flags: names are UTF-8
     cdView.setUint16(10, 0, true);          // Compression
     cdView.setUint16(12, 0, true);          // Time
     cdView.setUint16(14, 0, true);          // Date

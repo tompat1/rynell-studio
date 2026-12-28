@@ -11,6 +11,7 @@ const url = process.env.EDITOR_URL || 'http://localhost:5199/';
 const onSite = url.includes('photo-editor');
 const profile = await fs.mkdtemp(path.join(os.tmpdir(), 'editor-first-')); // nothing downloaded yet
 const ctx = await chromium.launchPersistentContext(profile, { channel: 'chrome', headless: true, viewport: { width: 1400, height: 900 }, args: ['--enable-unsafe-webgpu'] });
+await ctx.route(/\/api\/send/, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{}' })); // tests aren't counted
 const page = await ctx.newPage();
 const problems = [];
 const asked = [];

@@ -14,6 +14,7 @@ const cases = [
   ...(extra ? [['extra', extra, eb.map(Number)]] : [])
 ];
 const ctx = await chromium.launchPersistentContext(path.join(out, '.profile'), { channel: 'chrome', headless: true, viewport: { width: 1400, height: 900 }, args: ['--enable-unsafe-webgpu'] });
+await ctx.route(/\/api\/send/, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{}' })); // tests aren't counted
 const page = await ctx.newPage();
 const problems = [];
 page.on('pageerror', (e) => problems.push(e.message));

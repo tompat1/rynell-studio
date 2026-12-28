@@ -12,6 +12,7 @@ export const PRO_FEATURES = [
   { id: 'editor-effects', tool: 'Photo Editor', title: 'Layer effects', text: 'A sticker edge, outline, pop shadow, soft shadow or glow around any cut-out, image or text, in your own size and colour.' },
   { id: 'editor-looks', tool: 'Photo Editor', title: 'Looks for each layer', text: 'Black & white, duotone in your colour, warm, cool or punchy, on one layer or only the background. Keep a person in colour on a black-and-white photo.' },
   { id: 'editor-fonts', tool: 'Photo Editor', title: 'Premium text fonts', text: 'Bangers, Anton, Bungee and Archivo Black in the Text tool.' },
+  { id: 'editor-shapes', tool: 'Photo Editor', title: 'Every post shape at once', text: 'One design as a square, portrait, story, wide and link picture, in one ZIP. Each one is placed around your layers, and you can slide it or show the whole picture on a blurred background.' },
   { id: 'gif-video', tool: 'GIF Maker', title: 'Video export', text: 'Save your animation as an MP4 or WebM video (whichever your browser records), for places that take video but not GIFs.' },
   { id: 'gif-captions', tool: 'GIF Maker', title: 'Captions', text: 'Put a line of text over every frame, at the top or bottom, in one of five bold fonts.' },
   { id: 'gif-from-video', tool: 'GIF Maker', title: 'Video to GIF', text: 'Drop an MP4, WebM or MOV clip, pick the start, end, frame rate and width, and it becomes frames you can edit like any other.' },

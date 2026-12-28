@@ -6,6 +6,7 @@ const out = process.argv[2];
 const browser = await chromium.launch({ channel: 'chrome' });
 for (const [name, width, height] of [['wide', 1440, 820], ['big', 2200, 1200], ['phone', 390, 844], ['low', 1100, 560]]) {
   const page = await browser.newPage({ viewport: { width, height } });
+  await page.route(/\/api\/send/, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{}' })); // tests aren't counted
   page.on('pageerror', (e) => { console.log('error', e.message); process.exitCode = 1; });
   await page.goto(process.env.EDITOR_URL || 'http://localhost:5199/');
   await page.waitForFunction(() => document.querySelectorAll('#samples img').length === 4 && [...document.querySelectorAll('#samples img')].every((i) => i.complete));

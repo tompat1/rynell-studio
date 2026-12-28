@@ -14,7 +14,7 @@ const COUNT = {
 };
 const onUse = (what, detail) => COUNT[what](detail);
 // Where the note about each Pro extra goes in the editor's panel.
-const NOTES = { 'editor-looks': 'style-hint', 'editor-effects': 'style-hint', 'editor-fonts': 'font-hint' };
+const NOTES = { 'editor-looks': 'style-hint', 'editor-effects': 'style-hint', 'editor-fonts': 'font-hint', 'editor-shapes': 'shapes-hint' };
 
 /** The photo editor is plain JavaScript (src/editor). This gives it a place on the page, and Pro. */
 const PhotoEditor = () => {
@@ -40,9 +40,11 @@ const PhotoEditor = () => {
     pro.current = isPro;
     editor.current.refresh();
   }, [isPro]);
-  // The Pro window can't be seen over a full-screen editor.
+  // The Pro window can't be seen over a full-screen editor, or behind the editor's own windows.
   useEffect(() => {
-    if (panel && document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    if (!panel) return;
+    for (const d of ref.current.querySelectorAll('dialog[open]')) d.close();
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
   }, [panel]);
 
   return (

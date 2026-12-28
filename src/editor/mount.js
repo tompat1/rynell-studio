@@ -12,6 +12,7 @@ import { FONTS, STYLE, drawText, fontsReady, isProFont, loadFont } from './text.
 import { boxMean, dilate, threshold } from './masks.js';
 import { isProject, pack, unpack } from './project.js';
 import { drawPoster } from './poster.js';
+import { SHAPES, canSlide, cutFor, drawShape, suggest } from './shapes.js';
 import { createZoom } from './zoom.js';
 
 const MAX_SIDE = 2048; // bigger photos are scaled down
@@ -70,6 +71,7 @@ export function mountEditor(root, { ai = false, onUse = () => {}, isPro = () => 
   let fileName = 'picture'; // without the ending
   let projectFile = null; // where the project was saved, if the browser lets us write to it again
   let nextId = 1;
+  let shapeChoices = {}; // what was chosen for a post shape: id: { on, fit, at }
   let drag = null;
   let marquee = null; // the box being drawn with Pick object: { a, b } in photo pixels
   let summary = null;
@@ -398,6 +400,7 @@ export function mountEditor(root, { ai = false, onUse = () => {}, isPro = () => 
     savedAt = undefined;
     reopened = false;
     projectFile = null;
+    shapeChoices = {};
     cropBox = cropDrag = null;
     if (tool === 'crop') tool = 'move';
     layers = [];
@@ -2008,6 +2011,130 @@ export function mountEditor(root, { ai = false, onUse = () => {}, isPro = () => 
     say('Picture saved. To change the layers another day, save a project too.');
   };
 
+  // --- every post shape -------------------------------------------------------------------------------
+  let design = null; // the picture the shapes are made from, while the window is open
+  function openShapes() {
+    $('save-name').onchange();
+    $('save-box').close();
+    askPro(null);
+    const f = frame();
+    design = new OffscreenCanvas(f.w, f.h);
+    const dg = design.getContext('2d');
+    dg.translate(-f.x, -f.y);
+    paint(dg);
+    // Texts matter most, then what someone put, moved or picked here, then what was found.
+    const things = layers.filter((l) => l.visible).map((l) => {
+      const b = wideBox(l);
+      const mine = l.text ? 10 : !l.auto || !atHome(l) ? 3 : 1;
+      return { x0: b.x0 - f.x, y0: b.y0 - f.y, x1: b.x1 - f.x, y1: b.y1 - f.y, text: Boolean(l.text), weight: mine * Math.sqrt((b.x1 - b.x0) * (b.y1 - b.y0)) };
+    });
+    $('shapes').replaceChildren(...SHAPES.map((shape) => shapeCard(shape, f, { on: true, ...suggest(f, shape, things), ...shapeChoices[shape.id] })));
+    countShapes();
+    $('shapes-box').showModal();
+  }
+  const chosenShapes = () => SHAPES.map((shape) => ({ shape, card: root.querySelector(`#shapes [data-shape=${shape.id}]`) })).filter(({ card }) => card?.choice.on);
+  function countShapes() {
+    const n = chosenShapes().length;
+    $('shapes-save').textContent = n === 1 ? 'Save 1 picture' : `Save ${n} pictures as a ZIP`;
+    $('shapes-save').disabled = !n;
+  }
+  function shapeCard(shape, size, choice) {
+    const make = (tag, props) => Object.assign(document.createElement(tag), props);
+    const li = make('li', { choice });
+    li.dataset.shape = shape.id;
+    const on = make('input', { type: 'checkbox', checked: choice.on });
+    const label = make('label', {});
+    label.append(on, make('span', { textContent: shape.name, className: 'strong' }), make('span', { textContent: `${shape.w} × ${shape.h}`, className: 'quiet' }));
+    const slides = canSlide(size, shape);
+    const s = Math.min(320 / shape.w, 380 / shape.h);
+    const canvas = make('canvas', { width: Math.round(shape.w * s), height: Math.round(shape.h * s) });
+    canvas.setAttribute('role', 'img');
+    canvas.setAttribute('aria-label', `${shape.name} preview`);
+    const look = make('div', { className: 'look' });
+    look.append(canvas);
+    const how = make('select', { disabled: !slides });
+    how.setAttribute('aria-label', `${shape.name}: how to fit`);
+    how.append(new Option('Fill the shape', 'fill'), new Option('Show all of it', 'fit'));
+    const at = make('input', { type: 'range', min: 0, max: 100 });
+    at.setAttribute('aria-label', `${shape.name}: position`);
+    const show = () => {
+      li.classList.toggle('off', !choice.on);
+      how.value = choice.fit ? 'fit' : 'fill';
+      at.value = Math.round(choice.at * 100);
+      at.style.visibility = slides && !choice.fit ? '' : 'hidden';
+      canvas.classList.toggle('slides', slides && !choice.fit);
+      drawShape(canvas.getContext('2d'), design, shape, choice);
+    };
+    const choose = (change) => {
+      Object.assign(choice, change);
+      shapeChoices[shape.id] = { ...shapeChoices[shape.id], ...change };
+      show();
+      countShapes();
+    };
+    on.onchange = () => choose({ on: on.checked });
+    how.onchange = () => choose({ fit: how.value === 'fit' });
+    at.oninput = () => choose({ at: Number(at.value) / 100 });
+    let from = null;
+    canvas.onpointerdown = (e) => {
+      if (!slides || choice.fit) return;
+      from = { x: e.clientX, y: e.clientY, at: choice.at };
+      canvas.setPointerCapture(e.pointerId);
+    };
+    canvas.onpointermove = (e) => {
+      if (!from) return;
+      const cut = cutFor(size, shape, 0);
+      const k = cut.w / canvas.clientWidth; // picture pixels for one on the screen
+      const room = size.w - cut.w > 1 ? size.w - cut.w : size.h - cut.h;
+      const moved = size.w - cut.w > 1 ? e.clientX - from.x : e.clientY - from.y;
+      choose({ at: Math.min(1, Math.max(0, from.at - (moved * k) / room)) });
+    };
+    canvas.onpointerup = canvas.onpointercancel = () => { from = null; };
+    li.append(label, look, how, at);
+    show();
+    return li;
+  }
+  async function saveShapes() {
+    if (!isPro()) { askPro('editor-shapes'); return; }
+    const end = $('shapes-type').value;
+    const picked = chosenShapes();
+    const from = design; // also if the window is closed halfway
+    const at = history.at(-1);
+    const opened = photo;
+    $('shapes-save').disabled = true;
+    $('shapes-save').textContent = 'Making the pictures…';
+    try {
+      const files = [];
+      for (const { shape, card } of picked) {
+        const c = new OffscreenCanvas(shape.w, shape.h);
+        drawShape(c.getContext('2d'), from, shape, card.choice);
+        files.push({ name: `${fileName}-${shape.id}-${shape.w}x${shape.h}.${end}`, blob: await c.convertToBlob({ type: TYPES[end], quality: 0.92 }) });
+      }
+      if (files.length === 1) download(files[0].blob, files[0].name);
+      else {
+        const { createZipArchive } = await import('../utils/imageCompressor');
+        download(await createZipArchive(files), `${fileName}-posts.zip`);
+      }
+      if (photo === opened) savedAt = at;
+      onUse('save', files.length === 1 ? end : 'zip');
+      $('shapes-box').close();
+      say(files.length === 1 ? 'Picture saved.' : `${files.length} pictures saved in one ZIP.`);
+    } catch (err) {
+      console.error(err);
+      $('shapes-box').close();
+      say('The pictures could not be made. Try again, or choose fewer shapes.');
+    }
+  }
+  $('shapes-open').onclick = openShapes;
+  $('shapes-save').onclick = saveShapes;
+  $('shapes-close').onclick = () => $('shapes-box').close();
+  $('shapes-box').onclick = (e) => { if (e.target === $('shapes-box')) $('shapes-box').close(); }; // outside it
+  $('shapes-box').onclose = () => {
+    if ($('shapes-box').open) return; // the event comes a little later: it is open again
+    design = null;
+    askPro(null);
+    if (!document.activeElement?.matches('input, textarea, select')) toPhoto();
+  };
+
   const answers = {};
   let saving = false;
   async function saveProject() {
@@ -2073,7 +2200,7 @@ export function mountEditor(root, { ai = false, onUse = () => {}, isPro = () => 
     if (f) (doc ? addImage : openPhoto)(f);
   });
   listen('keydown', (e) => {
-    if ($('save-box').open || !mine(e)) return;
+    if ($('save-box').open || $('shapes-box').open || !mine(e)) return;
     if (stroke) {
       e.preventDefault();
       if (e.key === 'Escape') cancelStroke();
