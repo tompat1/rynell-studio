@@ -9,8 +9,8 @@ What's left after trim-3. Everything here needs your accounts or your decisions.
   - Create the product "Rynell Studio Pro": one-time payment (no subscription).
   - Add a **License Keys** benefit to it, with an **activation limit** of about 3 devices. The limit is required: without one, Polar refuses activations and the site shows "Pro activation isn't set up correctly".
   - Create a checkout link for the product.
-- [x] **2. Price** (€7 set 2026-12-18) (suggested €5–9):
-  - The price now lives in one place in the code: `PRO_PRICE_AMOUNT` (and `PRO_PRICE_CURRENCY`) in `src/config/publicConfig.js`. The label ("€7") is made from it, everywhere on the site and in the structured data. Change it there, and in Polar.
+- [x] **2. Price** (€7 set 2026-12-18; €9 since 2026-12-28, €19 later) (suggested €5–9):
+  - The price now lives in one place in the code: `PRO_PRICE_AMOUNT` (and `PRO_PRICE_CURRENCY`) in `src/config/publicConfig.js`. The label ("€9") is made from it, everywhere on the site and in the structured data. Change it there, and in Polar.
   - [ ] Delete `PRO_PRICE_DISPLAY` and `PRO_PRICE_AMOUNT` from the Cloudflare Pages variables: a value there wins over the code, so leaving them means the price is set in two places.
 - [x] **3. Polar settings in Cloudflare** (sandbox values set on Production 2026-12-18; swap in the live checkout link, IDs and remove `POLAR_API_BASE` when going live):
   - build-time: `PRO_CHECKOUT_URL` = the checkout link (sandbox first);
@@ -29,12 +29,14 @@ What's left after trim-3. Everything here needs your accounts or your decisions.
   3. Redeploy (or wait for the next push), then paste the key into "I have a key" on any browser.
   4. To revoke it, change or delete the variable: devices drop Pro at their next daily check.
   5. Once, also buy Pro for €0 with a one-use 100% discount code in Polar, to see what a buyer sees.
-- [ ] **5a. Update the Pro description in Polar** (added 2026-12-20; done 2026-12-25; **again needed 2026-12-28: Photo Editor added, paste it when AI fill is live, because it is in the text**). Pro now has extras in all five tools, so the live product "Rynell Studio Pro" should list them. Paste this into the product's description (Polar takes Markdown). It matches the feature list in `src/pro/proFeatures.js`, so if Pro changes, update both. Check that "up to 3 browsers" still matches the License Keys activation limit.
+- [x] **5a. Update the Pro description in Polar** (added 2026-12-20; done 2026-12-25; done again 2026-12-28 with the Photo Editor and the €9 price). Pro now has extras in all five tools, so the live product "Rynell Studio Pro" should list them. Paste this into the product's description (Polar takes Markdown). It matches the feature list in `src/pro/proFeatures.js`, so if Pro changes, update both. Check that "up to 3 browsers" still matches the License Keys activation limit.
 
   Short version, where Polar asks for one: "One-time unlock: extra features in Profile Pic, Photo Editor, GIF Maker, Convert and Vector. No subscription, no account."
 
   ```markdown
   A one-time unlock for extra features in every Rynell Studio tool. No subscription, no account. Everything that is free today stays free, at the same quality, with no watermark.
+
+  **€9 now, paid once.** The price will go up to €19 later. Buy now and you keep Pro, with nothing more to pay.
 
   **Profile Pic**
   - Premium frame styles: halftone burst, comic panel, neon outline and split two-tone
@@ -52,7 +54,7 @@ What's left after trim-3. Everything here needs your accounts or your decisions.
   - Looks for one layer or only the background: black & white, duotone, warm, cool or punchy
   - Premium text fonts: Bangers, Anton, Bungee and Archivo Black
   - Every post shape at once: one design as a square, portrait, story, wide and link picture, in one ZIP
-  - AI fill: redraw the space behind something you moved or removed with a bigger AI model, 10 fills a month
+  - AI fill: redraw the space behind something you moved or removed with a bigger AI model. Up to 10 fills a month, with a daily maximum shared by all customers
 
   **GIF Maker**
   - Video export (MP4 or WebM), for places that take video but not GIFs

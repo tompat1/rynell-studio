@@ -28,7 +28,7 @@ export const PUBLIC_CONFIG_DEFAULTS = {
   PAYMENT_PROVIDER: 'polar',
   // The Pro price: change it here and every label (Pro panel, its button, /pro) and the
   // structured data follow. Keep it in step with the product price in Polar.
-  PRO_PRICE_AMOUNT: '7', // number only, e.g. 7 or 7.50
+  PRO_PRICE_AMOUNT: '9', // number only, e.g. 7 or 7.50
   PRO_PRICE_CURRENCY: 'EUR', // ISO 4217
   PRO_PRICE_DISPLAY: '', // optional override for the label; empty = made from the amount, e.g. "€7"
   PRO_CHECKOUT_URL: '', // hosted checkout link from the provider (test mode first)
