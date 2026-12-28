@@ -23,7 +23,7 @@ const editor = () => window.editor?.state().ready;
 const products = () => document.querySelector('.pp-start');
 try {
   await Promise.all([
-    visit('/photo-editor', /engine\.worker/, 2, editor, 'the editor’s engine'),
+    visit('/photo-editor', /engine\.worker/, 4, editor, 'the editor’s engine'),
     visit('/photo-editor', /assets\/PhotoEditor-.*\.js/, 1, editor, 'the editor’s code'),
     visit('/photo-editor', /assets\/PhotoEditor-.*\.css/, 1, editor, 'the editor’s styles'),
     visit('/product-photos', /assets\/ProductPhotos-.*\.js/, 3, products, 'Product Photos’ code')
@@ -34,7 +34,7 @@ try {
   page.on('load', () => { loads++; });
   await page.route(/assets\/ProductPhotos-.*\.js/, (r) => r.fulfill({ status: 404, body: '' }));
   await page.goto(`${site}/product-photos`);
-  await page.waitForSelector('.section-error-btn', { timeout: 25000 });
+  await page.waitForSelector('.section-error-btn', { timeout: 40000 });
   assert.equal(loads, 2); console.log('ok gone for good: a message after one reload');
   console.log('PASS');
 } catch (err) { console.log('FAIL', err.message); process.exitCode = 1; } finally { await browser.close(); }

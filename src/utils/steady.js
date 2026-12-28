@@ -1,4 +1,4 @@
-// Right after a new version of the site goes out, a file can be missing for a minute, and a page that
+// Right after a new version of the site goes out, a file can be missing for about a minute, and a page that
 // was open from before can ask for one that is gone. These two try again, so nobody is left waiting.
 const pause = (ms) => new Promise((done) => { setTimeout(done, ms); });
 
@@ -21,7 +21,7 @@ function reloadOnce() {
  * and one may be in use; there the tool shows its own message with a button.
  */
 export const steadyImport = (load) => async () => {
-  for (const wait of [1000, 3000, 0]) {
+  for (const wait of [1000, 3000, 8000, 0]) {
     try {
       return await load();
     } catch (err) {
@@ -39,7 +39,7 @@ export const steadyImport = (load) => async () => {
  * before it has answered for the first time waits, so nothing gets lost. The worker has to post
  * something when it starts. `onerror` is called when it keeps failing, and for errors later on.
  */
-export function steadyWorker(make, waits = [1000, 3000, 8000]) {
+export function steadyWorker(make, waits = [1000, 2000, 4000, 8000, 15000, 30000]) {
   let worker = null;
   let alive = false;
   let over = false;
