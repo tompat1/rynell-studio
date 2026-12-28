@@ -14,6 +14,11 @@ const NUDGES = {
     text: 'Pro adds premium frames and fonts, backdrops, photo looks, a matching banner and animated avatars.',
     feature: 'frames'
   },
+  editor: {
+    title: `${NUDGE_AFTER} pictures saved`,
+    text: 'Pro adds sticker edges, shadows and glows around your layers, looks for one layer or the background, and four display fonts. Layers, text and saving stay free.',
+    feature: 'editor-effects'
+  },
   convert: {
     title: `${NUDGE_AFTER} files done`,
     text: 'Pro adds batch conversion, resizing, a file-size limit, images to one PDF and PDF pages to images. Single images and PDF compression stay free.',

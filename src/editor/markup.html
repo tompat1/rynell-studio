@@ -86,6 +86,7 @@
     <div id="text-panel" class="panel" hidden>
       <label class="tall">Text <textarea id="t-string" rows="2" maxlength="500" spellcheck="false"></textarea></label>
       <label>Font <select id="t-font"></select></label>
+      <div id="font-hint"></div>
       <div class="pair">
         <label>Size <input id="t-size" type="number" min="4" max="4000"></label>
         <label>Colour <input id="t-colour" type="color"></label>
@@ -94,6 +95,15 @@
       <div class="pair"><label>Outline <input id="t-outline" type="range" min="0" max="20" step="0.5"></label><input id="t-outline-colour" type="color" aria-label="Outline colour"></div>
       <div class="pair"><label>Shadow <input id="t-shadow" type="range" min="0" max="20" step="0.5"></label><input id="t-shadow-colour" type="color" aria-label="Shadow colour"></div>
     </div>
+    <details id="style" class="panel" hidden>
+      <summary>Look and effects <span class="ed-pro" aria-label="Pro">PRO</span></summary>
+      <label>Look <select id="s-look"></select></label>
+      <label id="s-strength-row">Strength <input id="s-strength" type="range" min="10" max="100"></label>
+      <label id="s-tint-row">Colour <input id="s-tint" type="color"></label>
+      <label id="s-fx-row">Effect <select id="s-fx"></select></label>
+      <div id="s-fx-more" class="pair"><label>Size <input id="s-size" type="range" min="2" max="50"></label><input id="s-colour" type="color" aria-label="Effect colour"></div>
+      <div id="style-hint"></div>
+    </details>
     <ul id="layers"></ul>
     <p id="hint" hidden>Shift-click to select several layers, here or in the photo.</p>
     <div id="actions" hidden>

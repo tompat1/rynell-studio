@@ -1,21 +1,56 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { mountEditor } from '../editor/mount';
-import { track, trackToolStart } from '../utils/analytics';
+import ProHint, { useProHint } from '../pro/ProHint';
+import { usePro } from '../pro/ProContext';
+import { track, trackExport, trackToolStart } from '../utils/analytics';
 
 // What is counted: that a photo was opened, how layers were made, and what was saved.
 const COUNT = {
   open: () => trackToolStart('editor'),
   layers: (how) => track('editor_layers', { how }),
-  // Not trackExport: that also counts towards the note about Pro, and the editor has nothing in Pro.
-  save: (format) => track('tool_export', { tool: 'editor', format })
+  // A project isn't a finished picture, so it doesn't count towards the note about Pro.
+  save: (format) => (format === 'project' ? track('tool_export', { tool: 'editor', format }) : trackExport('editor', format))
 };
 const onUse = (what, detail) => COUNT[what](detail);
+// Where the note about each Pro extra goes in the editor's panel.
+const NOTES = { 'editor-looks': 'style-hint', 'editor-effects': 'style-hint', 'editor-fonts': 'font-hint' };
 
-/** The photo editor is plain JavaScript (src/editor). This only gives it a place on the page. */
+/** The photo editor is plain JavaScript (src/editor). This gives it a place on the page, and Pro. */
 const PhotoEditor = () => {
   const ref = useRef(null);
-  useEffect(() => mountEditor(ref.current, { onUse }), []);
-  return <section id="photo-editor" ref={ref} className="editor" aria-label="Photo editor" />;
+  const editor = useRef(null);
+  const { isPro, panel } = usePro();
+  const pro = useRef(isPro);
+  const { hint, showHint } = useProHint('editor');
+  const [spot, setSpot] = useState(null);
+
+  useEffect(() => {
+    editor.current = mountEditor(ref.current, {
+      onUse,
+      isPro: () => pro.current,
+      askPro: (feature) => {
+        setSpot(feature && ref.current.querySelector(`#${NOTES[feature]}`));
+        showHint(feature, { clicked: Boolean(feature) });
+      }
+    });
+    return () => editor.current.stop();
+  }, [showHint]);
+  useEffect(() => {
+    pro.current = isPro;
+    editor.current.refresh();
+  }, [isPro]);
+  // The Pro window can't be seen over a full-screen editor.
+  useEffect(() => {
+    if (panel && document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  }, [panel]);
+
+  return (
+    <>
+      <section id="photo-editor" ref={ref} className="editor" aria-label="Photo editor" />
+      {hint && spot && createPortal(<ProHint feature={hint} hint={hint} />, spot)}
+    </>
+  );
 };
 
 export default PhotoEditor;

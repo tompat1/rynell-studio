@@ -9,6 +9,9 @@ export const PRO_FEATURES = [
   { id: 'backdrops', tool: 'Profile Pic', title: 'Backdrops', text: 'Put a gradient, a spotlight glow, halftone dots or a blurred copy of your own background behind the cut-out.' },
   { id: 'looks', tool: 'Profile Pic', title: 'Photo looks', text: 'Black & white, duotone in your frame colour, warm, cool or punchy, with a strength slider.' },
   { id: 'banner', tool: 'Profile Pic', title: 'Matching banner', text: 'A LinkedIn cover (1584 × 396) or X header (1500 × 500) in your frame colours and font, with your own line of text.' },
+  { id: 'editor-effects', tool: 'Photo Editor', title: 'Layer effects', text: 'A sticker edge, outline, pop shadow, soft shadow or glow around any cut-out, image or text, in your own size and colour.' },
+  { id: 'editor-looks', tool: 'Photo Editor', title: 'Looks for each layer', text: 'Black & white, duotone in your colour, warm, cool or punchy, on one layer or only the background. Keep a person in colour on a black-and-white photo.' },
+  { id: 'editor-fonts', tool: 'Photo Editor', title: 'Premium text fonts', text: 'Bangers, Anton, Bungee and Archivo Black in the Text tool.' },
   { id: 'gif-video', tool: 'GIF Maker', title: 'Video export', text: 'Save your animation as an MP4 or WebM video (whichever your browser records), for places that take video but not GIFs.' },
   { id: 'gif-captions', tool: 'GIF Maker', title: 'Captions', text: 'Put a line of text over every frame, at the top or bottom, in one of five bold fonts.' },
   { id: 'gif-from-video', tool: 'GIF Maker', title: 'Video to GIF', text: 'Drop an MP4, WebM or MOV clip, pick the start, end, frame rate and width, and it becomes frames you can edit like any other.' },
@@ -33,6 +36,7 @@ export const PRO_FEATURES = [
  */
 export const PRO_TOOLS = [
   { tool: 'Profile Pic', href: '/profile-picture-maker', free: 'Four frames, your own badge text and colours, background removal, and all 10 app sizes of a photo in one ZIP.' },
+  { tool: 'Photo Editor', href: '/photo-editor', free: 'Automatic layers, picking objects, move, merge and group, the brushes, text, crop, project files, and PNG, JPG and WebP.' },
   { tool: 'GIF Maker', href: '/gif-maker', free: 'GIFs from photos, frames or a ZIP of images, with timing, size, loop and crossfades.' },
   { tool: 'Convert', href: '/convert', free: 'PNG, JPG, WebP, AVIF, SVG, ICO and more, one image at a time with compression, plus PDF compression and JSON to CSV.' },
   { tool: 'Vector', href: '/png-to-svg', free: 'Two tracing engines, editable colours, the SVG code and PNGs up to 2048 px.' }

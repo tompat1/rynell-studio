@@ -39,7 +39,7 @@ const ProPage = ({ route }) => {
   return (
     <PageShell
       route={route}
-      lead={`${PRO_FEATURES.length} extra features across Profile Pic, Convert, Vector and GIF Maker, unlocked with one payment. No subscription, no account, and your files still never leave your device.`}
+      lead={`${PRO_FEATURES.length} extra features across Profile Pic, Photo Editor, Convert, Vector and GIF Maker, unlocked with one payment. No subscription, no account, and your files still never leave your device.`}
     >
       <section className="pro-page-hero-offer" aria-label="Price">
         <p className="pro-page-price">

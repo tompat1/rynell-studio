@@ -29,9 +29,9 @@ What's left after trim-3. Everything here needs your accounts or your decisions.
   3. Redeploy (or wait for the next push), then paste the key into "I have a key" on any browser.
   4. To revoke it, change or delete the variable: devices drop Pro at their next daily check.
   5. Once, also buy Pro for €0 with a one-use 100% discount code in Polar, to see what a buyer sees.
-- [x] **5a. Update the Pro description in Polar** (added 2026-12-20; done 2026-12-25). Pro now has extras in all four tools, so the live product "Rynell Studio Pro" should list them. Paste this into the product's description (Polar takes Markdown). It matches the feature list in `src/pro/proFeatures.js`, so if Pro changes, update both. Check that "up to 3 browsers" still matches the License Keys activation limit.
+- [ ] **5a. Update the Pro description in Polar** (added 2026-12-20; done 2026-12-25; **again needed 2026-12-28: Photo Editor added, paste it when the editor's Pro extras are live**). Pro now has extras in all five tools, so the live product "Rynell Studio Pro" should list them. Paste this into the product's description (Polar takes Markdown). It matches the feature list in `src/pro/proFeatures.js`, so if Pro changes, update both. Check that "up to 3 browsers" still matches the License Keys activation limit.
 
-  Short version, where Polar asks for one: "One-time unlock: extra features in Profile Pic, GIF Maker, Convert and Vector. No subscription, no account."
+  Short version, where Polar asks for one: "One-time unlock: extra features in Profile Pic, Photo Editor, GIF Maker, Convert and Vector. No subscription, no account."
 
   ```markdown
   A one-time unlock for extra features in every Rynell Studio tool. No subscription, no account. Everything that is free today stays free, at the same quality, with no watermark.
@@ -45,6 +45,11 @@ What's left after trim-3. Everything here needs your accounts or your decisions.
   - Backdrops behind the cut-out: gradient, spotlight, halftone or your own background blurred
   - Photo looks: black & white, duotone, warm, cool or punchy
   - A matching LinkedIn cover or X header in your frame colours and font
+
+  **Photo Editor**
+  - Layer effects: a sticker edge, outline, pop shadow, soft shadow or glow around any cut-out, image or text
+  - Looks for one layer or only the background: black & white, duotone, warm, cool or punchy
+  - Premium text fonts: Bangers, Anton, Bungee and Archivo Black
 
   **GIF Maker**
   - Video export (MP4 or WebM), for places that take video but not GIFs

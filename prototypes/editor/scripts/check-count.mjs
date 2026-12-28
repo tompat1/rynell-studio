@@ -38,7 +38,7 @@ assert.deepEqual((await events()).slice(1), ['editor_layers pick', 'tool_export 
 await page.click('#close'); await open(1); await page.click('#get-yes');
 await page.waitForFunction(() => window.editor.state().summary?.total, null, { timeout: 40000 });
 assert.deepEqual((await events()).slice(5), ['editor_layers all']); ok('another photo: all objects. Opening counts once for a visit');
-assert.equal(await stored(), before); ok('nothing is stored for it');
+assert.equal((await stored()).replace(/"rs-export-nudge":"(\\.|[^"\\])*",?/, '').replace(',}', '}'), before.replace(/"rs-export-nudge":"(\\.|[^"\\])*",?/, '').replace(',}', '}')); ok('nothing is stored, except how many pictures were saved');
 await page.waitForTimeout(500);
 const named = sent.filter((p) => p?.name);
 if (/^https/.test(process.env.EDITOR_URL)) { assert.equal(named.length, 6); console.log(named.map((p) => `${p.name} ${JSON.stringify(p.data)}`).join('\n')); ok('Umami gets the same six'); }

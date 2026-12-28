@@ -39,5 +39,5 @@ await fs.copyFile(path.join(ort, 'ort-wasm-simd-threaded.asyncify.wasm'), path.j
 
 const fonts = path.resolve(root, '..', '..', 'public', 'fonts');
 await fs.copyFile(path.join(fonts, 'brand.css'), path.join(pub, 'fonts', 'brand.css'));
-await fs.cp(path.join(fonts, 'brand'), path.join(pub, 'fonts', 'brand'), { recursive: true });
+for (const d of ['brand', 'pro']) await fs.cp(path.join(fonts, d), path.join(pub, 'fonts', d), { recursive: true });
 console.log('setup: ready');

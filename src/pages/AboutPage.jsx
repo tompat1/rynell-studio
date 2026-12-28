@@ -40,7 +40,7 @@ const AboutPage = ({ route, onContactClick }) => (
     <section aria-labelledby="free-heading">
       <h2 id="free-heading">How it stays free</h2>
       <p>
-        <a href="/pro">Rynell Studio Pro</a> is a one-time {proPriceLabel()} unlock that adds extras to four tools, such as batch
+        <a href="/pro">Rynell Studio Pro</a> is a one-time {proPriceLabel()} unlock that adds extras to the tools, such as batch
         conversion, premium frames and video export. It pays for keeping the free tools free.
         {TIP_URL && <> There’s also a <a href={TIP_URL} target="_blank" rel="noopener noreferrer">tip jar</a> if you just want to say thanks.</>}
       </p>

@@ -98,6 +98,13 @@
   .panel label > input[type=color] { flex: 1; }
   .panel input[type=range] { accent-color: var(--orange); }
   .pair { display: flex; gap: 8px; align-items: center; } .pair > button { flex: 1; }
+  #style summary { cursor: pointer; font-weight: 600; } #style:not([open]) { padding-block: 8px; }
+  #style > :not(summary) { margin-top: 8px; } #style[open] { display: block; flex: none; }
+  .ed-pro { margin-left: 4px; padding: 1px 6px; background: var(--orange); color: #000; font: 400 13px/1.3 'Bebas Neue', Impact, sans-serif; letter-spacing: 1px; }
+  &.is-pro .ed-pro { display: none; }
+  #font-hint:empty, #style-hint:empty { display: none; }
+  .pro-hint { margin: 0; font-size: 14px; line-height: 1.45; }
+  .pro-hint button { padding: 0; border: 0; background: none; font: inherit; font-weight: 700; text-decoration: underline; text-decoration-color: var(--orange); }
   .strong { font-weight: 600; font-variant-numeric: tabular-nums; }
   .tools label { margin-left: 6px; }
   .bar { row-gap: 6px; } .bar button { padding-inline: 10px; }
@@ -131,6 +138,7 @@
   .folded .ed-side > .panel-head { align-self: flex-end; padding: 0; border: 0; }
   .folded :is(.panel-head h2, #reset, #add-row, #layers, #hint, #actions, #all-actions, #get.small) { display: none; }
   .folded #get.small { display: none; }
+  .folded #style:not([open]) { display: none; }
   .folded #fold span { display: inline; }
   #get-text { font-variant-numeric: tabular-nums; }
   #get-bar { width: 100%; height: 10px; accent-color: var(--orange); }

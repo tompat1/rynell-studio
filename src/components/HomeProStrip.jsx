@@ -13,7 +13,7 @@ const HomeProStrip = () => {
           <div>
             <h2 id="home-pro-heading" className="home-pro-title comic-text">GO PRO. {proPriceLabel()}, ONCE.</h2>
             <p>
-              {PRO_FEATURES.length} extras across Profile Pic, GIF Maker, Convert and Vector: premium frames, batch export,
+              {PRO_FEATURES.length} extras across Profile Pic, Photo Editor, GIF Maker, Convert and Vector: premium frames, layer effects, batch export,
               video to GIF, colour layers and more. No subscription, no account. 14-day refund.
             </p>
           </div>

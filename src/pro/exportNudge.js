@@ -4,7 +4,7 @@
 const KEY = 'rs-export-nudge';
 export const NUDGE_AFTER = 5;
 
-// Analytics tool ids grouped into the four tools. 'gif-maker' is the id already stored in browsers.
+// Analytics tool ids grouped into the tools. 'gif-maker' is the id already stored in browsers.
 const NUDGE_TOOL = { 'remove-bg': 'profile-pic', 'compress-pdf': 'convert', 'json-csv': 'convert', gif: 'gif-maker' };
 export const nudgeTool = (tool) => NUDGE_TOOL[tool] || String(tool || '');
 
