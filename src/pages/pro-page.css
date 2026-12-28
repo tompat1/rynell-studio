@@ -1,14 +1,5 @@
-/* /pro: each tool is a full-width slab of colour with halftone dots, like the 404 page and the
-   Photo Editor's opening poster. The dots are one small SVG used as a mask, so CSS gives the colour. */
+/* /pro. The slabs of colour and the picture grids are in slabs.css. */
 .page-pro { position: relative; isolation: isolate; overflow-x: clip; }
-.pro-dots {
-  position: absolute;
-  background: var(--dots);
-  clip-path: inset(3px 0 0); /* a turned mask leaves a hairline along its top edge */
-  -webkit-mask: url('../assets/halftone-fade.svg') repeat-x 50% 0 / 22px 1200px;
-  mask: url('../assets/halftone-fade.svg') repeat-x 50% 0 / 22px 1200px;
-}
-
 /* --- the top --- */
 .pro-hero-art { position: absolute; inset: 0 0 auto; z-index: -1; height: 80rem; overflow: hidden; pointer-events: none; }
 .pro-hero-art .pro-dots { --dots: #0A4FD6; width: 2400px; height: 1200px; left: calc(50% + 160px); top: 60px; transform-origin: 0 0; transform: rotate(-62deg); }
@@ -48,53 +39,6 @@
 .page-main a.pro-jump-link:hover { border-color: var(--primary-orange); background: var(--primary-orange); color: #000; }
 .pro-jump-link:hover span { color: #000; }
 
-.pro-tool { --slant: clamp(28px, 5vw, 84px); position: relative; margin-top: calc(var(--slant) * -1); padding: calc(var(--slant) + 3.4rem) 0 calc(var(--slant) + 7rem); color: var(--ink); }
-.pro-jump + .pro-tool { margin-top: 0; }
-.pro-tool:nth-of-type(5n + 1) { --panel: #FF6A00; --dots: #FFB400; --ink: #000; }
-.pro-tool:nth-of-type(5n + 2) { --panel: #0A1E3F; --dots: #0A4FD6; --ink: #fff; }
-.pro-tool:nth-of-type(5n + 3) { --panel: #F3EDE1; --dots: #FF9A4D; --ink: #000; }
-.pro-tool:nth-of-type(5n + 4) { --panel: #0A4FD6; --dots: #0A1E3F; --ink: #fff; }
-.pro-tool:nth-of-type(5n) { --panel: #FFB400; --dots: #FF7A1A; --ink: #000; }
-.pro-tool-bg { position: absolute; inset: 0 calc(50% - 50vw); z-index: -1; overflow: hidden; background: var(--panel); clip-path: polygon(0 0, 100% var(--slant), 100% calc(100% - var(--slant)), 0 100%); }
-.pro-tool:nth-of-type(even) .pro-tool-bg { clip-path: polygon(0 calc(var(--slant) - 1px), 100% -1px, 100% 100%, 0 calc(100% - var(--slant))); }
-/* Dots rise from one bottom corner and, on wide screens, come in from the opposite side. */
-.pro-tool-bg .pro-dots { width: 3000px; height: 1200px; left: 50%; margin-left: -1500px; top: calc(100% - var(--slant) - 110px); transform-origin: 50% 0; transform: rotate(-5deg); }
-.pro-tool:nth-of-type(even) .pro-dots { transform: rotate(5deg); }
-.pro-tool-bg .pro-dots.second { display: none; }
-@media (min-width: 1200px) {
-  .pro-tool .pro-dots.second { display: block; left: calc(50% + 400px); margin-left: 0; top: 70%; width: 2400px; transform-origin: 0 0; transform: rotate(-72deg); }
-  .pro-tool:nth-of-type(even) .pro-dots.second { left: calc(50% - 400px); top: -30%; transform: rotate(108deg); }
-}
-
-.pro-tool-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.3rem 1rem; }
-.page-main .pro-tool-head h3 { margin: 0; scroll-margin-top: 7.5rem; font: 400 clamp(3.2rem, 8vw, 5rem)/0.9 var(--font-heading); letter-spacing: 1px; color: inherit; }
-.pro-tool-count { font: 400 1.5rem/1 var(--font-heading); letter-spacing: 1px; }
-.page-main a.pro-tool-open { margin-left: auto; padding: 0.6rem 0; color: inherit; font: 700 1rem var(--font-body); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.25em; }
-.page-main a.pro-tool-open:hover { text-decoration-thickness: 4px; }
-.page-main .pro-tool-free { max-width: 65ch; margin: 0.7rem 0 2rem; font-size: 1rem; }
-.page-main .pro-tool-features { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.6rem 2.6rem; }
-.page-main .pro-tool-features li { align-content: start; gap: 0.3rem; padding: 0; border: 0; scroll-margin-top: 7.5rem; }
-.pro-tool-features strong { font: 400 1.55rem/1.1 var(--font-heading); letter-spacing: 0.8px; }
-.pro-tool-features span { font-size: 1rem; line-height: 1.5; color: inherit; }
-.pro-tool :focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; }
-.pro-tool-features li:target strong { text-decoration: underline; text-decoration-thickness: 4px; text-underline-offset: 0.2em; }
-
-/* One photo in all eight styles, wider than the text where there is room. */
-.pro-examples { width: min(1180px, 100vw - 3rem); margin: 0 0 2.4rem 50%; transform: translateX(-50%); }
-.pro-shots { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.8rem; }
-.pro-shots figure { position: relative; margin: 0; border: 3px solid #000; background: #000; overflow: hidden; }
-.pro-shots .big { grid-area: span 2 / span 2; }
-.pro-shots .strip { grid-column: 1 / -1; }
-.pro-shots picture { display: contents; }
-.pro-shots img { display: block; width: 100%; height: 100%; aspect-ratio: 1; object-fit: cover; }
-.pro-shots .whole img { object-fit: contain; padding: 0 0 1.6rem; }
-.pro-shots .half img { padding: 22% 22% calc(22% + 1.6rem); }
-.pro-shots .strip img { aspect-ratio: 4; }
-.pro-shots .clear { background: none; border-style: dashed; }
-.pro-shots figcaption { position: absolute; left: 0; bottom: 0; padding: 0.3rem 0.55rem 0.2rem; background: var(--yellow); color: #000; font: 400 1.1rem/1.1 var(--font-heading); letter-spacing: 0.6px; }
-.pro-shots .top figcaption { top: 0; bottom: auto; }
-.pro-shots-pause { margin-top: 0.7rem; padding: 0.5rem 0; border: 0; background: none; color: inherit; font: 700 1rem var(--font-body); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.25em; cursor: pointer; }
-
 /* --- the end --- */
 .pro-page-closing { position: relative; margin-top: 4rem; padding: 1.8rem 1.6rem 1.9rem; border: 3px solid var(--primary-orange); background: var(--bg-secondary); }
 .page-main .pro-page-closing h2 { margin-top: 0; font-size: clamp(2.3rem, 5vw, 3.2rem); }
@@ -103,12 +47,7 @@
 .pro-page-key h2 { margin-top: 0; }
 
 @media (max-width: 760px) {
-  .page-main .pro-why-grid, .page-main .pro-tool-features { grid-template-columns: 1fr; }
-  .page-main a.pro-tool-open { margin-left: 0; flex-basis: 100%; }
-  .pro-tool { padding-bottom: calc(var(--slant) + 7rem); }
-  .pro-shots { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; }
-  .pro-shots .whole img { padding-bottom: 1.4rem; }
-  .pro-shots figcaption { padding: 0.25rem 0.4rem 0.15rem; font-size: 0.95rem; }
+  .page-main .pro-why-grid { grid-template-columns: 1fr; }
   .pro-page-hero-offer { margin-top: 5.5rem; padding: 1.5rem 1.2rem; }
   .pro-page-price { padding-right: 7.5rem; }
   .pro-burst { right: -0.7rem; top: -4.4rem; width: 9.5rem; transform: rotate(-7deg); }

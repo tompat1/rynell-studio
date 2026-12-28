@@ -1,0 +1,94 @@
+// The quick manual under the Photo Editor. The first slab, the questions, is `faq` in toolPages.js.
+// The pictures are made with the editor itself (prototypes/editor/scripts/make-manual-examples.mjs),
+// except the two AI styles, which come straight from the AI.
+const files = import.meta.glob(['../assets/manual/*.webp', '../assets/styles/{game,comic}.webp'], { eager: true, query: '?url', import: 'default' });
+const pic = (id) => files[`../assets/manual/${id}.webp`];
+const style = (id) => files[`../assets/styles/${id}.webp`];
+
+const EFFECTS = [
+  ['posterize', 'Posterize', 'in a few flat colours'],
+  ['ink', 'Ink', 'in black ink on white'],
+  ['cel', 'Cel Shade', 'with flat shadows and dark lines, like a cartoon'],
+  ['twotone', 'Duotone', 'in purple and turquoise only'],
+  ['scanline', 'Scanline', 'with the lines of an old screen'],
+  ['screen', 'Screen Print', 'in bright poster colours'],
+  ['sepia', 'Sepia', 'in warm brown, like an old print'],
+  ['halftone', 'Halftone', 'made of small printed dots']
+];
+
+/** Each slab: a heading, one line, pictures (the big one first) and what to press. */
+export const EDITOR_MANUAL = [
+  {
+    id: 'move', title: 'Move and remove things', layout: 'five',
+    intro: 'Objects become layers of their own, and the space behind it is filled in.',
+    shots: [
+      { src: pic('move-photo'), name: 'The photo', alt: 'A white van with a colourful logo, parked by a dark building' },
+      { src: pic('move-layer'), name: 'Its own layer', kind: 'clear', alt: 'The van cut out, with nothing behind it' },
+      { src: pic('move-gone'), name: 'Removed', alt: 'The same place without the van' },
+      { src: pic('move-moved'), name: 'Smaller, and moved', alt: 'The van at half its size, further to the right' },
+      { src: pic('move-added'), name: 'Image added', alt: 'The photo with a lightning bolt sticker beside the van' }
+    ],
+    items: [
+      ['Get the layers', 'Press **Find all objects**, or **Pick one myself** and click the thing you want. For something big, drag a box around it.'],
+      ['Move or resize', 'Drag the object. Drag its orange corner to change the size.'],
+      ['Remove', 'Select it and press **Delete**. The filled-in part is a guess. If it looks odd, set **Fill gaps** to Calm before you pick the object.'],
+      ['Clean up the edges', '**Erase** rubs out part of a layer. **Restore** brushes the photo back in.'],
+      ['Add another picture', '**Add image** puts it on top, as its own layer.'],
+      ['Changed your mind?', '**Undo** takes back one step at a time, and **Reset** puts the layers back where they started.']
+    ]
+  },
+  {
+    id: 'effects', title: 'Photo effects',
+    intro: 'One photo, eight effects. All free, with no limit, and made on your device.',
+    shots: [
+      { src: pic('effect-none'), name: 'The photo', alt: 'A portrait of a man with glasses, drinking from a mug' },
+      ...EFFECTS.map(([id, name, how]) => ({ src: pic(`effect-${id}`), name, alt: `The same portrait ${how}` }))
+    ],
+    items: [
+      ['Pick one', 'Open **Styles** in the panel beside the photo and press an effect. Press another to swap.'],
+      ['Turn it down', 'Use the **Strength** slider to let more of the photo through.'],
+      ['Only one thing', 'Select a layer and choose **Selected**, and the rest of the photo stays as it is.'],
+      ['Mix them', 'Give each layer an effect of its own, such as Ink on the background and Halftone on a person.']
+    ]
+  },
+  {
+    id: 'posts', title: 'Text, crop and posts', layout: 'five',
+    intro: 'Turn a photo into a post, in the shape the app wants.',
+    shots: [
+      { src: pic('post-text'), name: 'Text on a photo', kind: 'top', alt: 'A billboard against the sky, with the words Big news in white below it' },
+      { src: pic('post-square'), name: 'Square', kind: 'whole', alt: 'The picture cut to a square' },
+      { src: pic('post-portrait'), name: 'Portrait', kind: 'whole', alt: 'The picture cut to a portrait post' },
+      { src: pic('post-story'), name: 'Story', kind: 'whole', alt: 'The picture cut to a tall story' },
+      { src: pic('post-wide'), name: 'Wide', kind: 'whole', alt: 'The picture cut to a wide shape, close to the billboard' }
+    ],
+    items: [
+      ['Write', 'Press **Text** and click where you want it. Choose the font, colour, outline and shadow in the panel. Double-click a text to change it.'],
+      ['Crop', 'Press **Crop** and choose a shape: square, portrait, story, wide or link picture. You can change it later.'],
+      ['Save the picture', 'Press **Save** and choose PNG, JPG or WebP. There is no watermark.'],
+      ['Save the project', 'Not finished? **Save project** keeps every layer, text and crop, so you can carry on another day.']
+    ]
+  },
+  {
+    id: 'pro', title: 'What Pro adds here', link: { href: '/pro#pro-tool-photo-editor', text: 'See Pro →' },
+    intro: 'Everything above is free. [Pro](/pro) is one payment, with no subscription.',
+    shots: [
+      { src: pic('pro-colour'), name: 'One thing in colour', alt: 'The van in colour with a white edge, on a black-and-white photo' },
+      { src: style('game'), name: 'AI: Game cover', alt: 'The portrait redrawn by AI as a game cover' },
+      { src: style('comic'), name: 'AI: Pop comic', alt: 'The portrait redrawn by AI as a pop comic' },
+      { src: pic('pro-bigger'), name: 'Bigger and sharper', alt: 'A close-up of glasses, blurry on the left and sharp on the right' },
+      { src: pic('pro-font'), name: 'Display fonts', alt: 'The words New van in a comic font above the van' },
+      { src: pic('pro-sticker'), name: 'Sticker edge', alt: 'The van with a thick white edge' },
+      { src: pic('pro-glow'), name: 'Glow', alt: 'The van with a blue glow around it' },
+      { src: pic('pro-pop'), name: 'Pop shadow', alt: 'The van with a flat orange shadow' },
+      { src: pic('pro-look'), name: 'Coloured look', alt: 'The van in its own colours on a pink photo' }
+    ],
+    items: [
+      ['AI styles', 'The whole picture redrawn, with a new background. 20 a month. Sends the picture to Cloudflare, and asks first.'],
+      ['Bigger and sharper', 'Two or four times the size, or sharper at the same size. No limit, on your device, and the first one is free.'],
+      ['Effects and looks', 'A sticker edge, outline, shadow or glow around a layer, and colour looks for one layer or only the background.'],
+      ['Every post shape at once', 'One design as five shapes, in one ZIP.'],
+      ['AI fill', 'A bigger AI model redraws the space behind something. 10 a month. Sends that part of the photo to Cloudflare, and asks first.'],
+      ['50 product photos at once', 'Cut out, on a clean background, in the sizes shops want. [Try it with one photo](/product-photos) for free.']
+    ]
+  }
+];

@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import './pro-page.css';
 import PageShell from './PageShell';
 import Faq from './Faq';
@@ -8,38 +7,9 @@ import { usePro } from '../pro/ProContext';
 import { PRO_FAQ, PRO_FEATURES, PRO_FEATURE_GROUPS, PRO_FREE_PROMISE, PRO_TOOLS } from '../pro/proFeatures';
 import { proPriceLabel } from '../config/site';
 import { EXAMPLES } from './proExamples';
+import { Dots, Examples } from './Slabs';
 
 const slug = (tool) => tool.toLowerCase().replace(/[^a-z]+/g, '-');
-
-// Halftone dots that grow along a slope. Colour, angle and place come from pro-page.css.
-const Dots = ({ className = '' }) => <span className={`pro-dots ${className}`} />;
-
-// What the extras of one tool make: one big picture, eight small ones, and sometimes a wide one.
-// Pictures that move stand still for people who asked their device for less motion.
-const Examples = ({ shots }) => {
-  const [paused, setPaused] = useState(false);
-  const moving = shots.some((s) => s.still);
-  return (
-    <div className="pro-examples">
-      <div className="pro-shots">
-        {shots.map(({ src, still, name, alt, kind = '' }, i) => (
-          <figure key={name} className={i ? kind : `big ${kind}`}>
-            <picture>
-              {still && !paused && <source media="(prefers-reduced-motion: reduce)" srcSet={still} />}
-              <img src={still && paused ? still : src} width={i ? 400 : 640} height={kind === 'strip' ? 100 : i ? 400 : 640} alt={alt} loading="lazy" decoding="async" />
-            </picture>
-            <figcaption>{name}</figcaption>
-          </figure>
-        ))}
-      </div>
-      {moving && (
-        <button type="button" className="pro-shots-pause" aria-pressed={paused} onClick={() => setPaused(!paused)}>
-          {paused ? 'Play the animations' : 'Pause the animations'}
-        </button>
-      )}
-    </div>
-  );
-};
 
 // Everything on this page comes from proFeatures.js, so a new extra shows up here by itself.
 const toolInfo = (tool) => PRO_TOOLS.find((t) => t.tool === tool) || { tool, href: '/', free: '' };

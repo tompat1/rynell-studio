@@ -1013,17 +1013,7 @@ export const TOOL_PAGES = [
     crumb: 'Photo editor',
     appName: 'Photo Editor',
     lead: 'Open a photo and move the things in it. The editor finds the objects, turns them into layers and fills in what was behind them. It’s free, and your photo stays on your device unless you use AI fill or AI styles, two Pro extras that ask first.',
-    steps: [
-      'Open a photo, or drop one on the poster. You can add text and other images, crop and save right away.',
-      'Choose Find all objects, or Pick one myself for just the thing you want. The first time, this downloads about 130 MB, or 65 MB for picking. After that, your browser keeps it.',
-      'Drag, resize, hide or delete the layers. Use Pick object for more, or for anything that was missed.',
-      'Save a PNG, JPG or WebP, or save a project to carry on another day.'
-    ],
-    sections: [
-      { h: 'What you can do with it', blocks: [
-        { list: ['**Move or remove something** in a photo. The space behind it is filled in.', '**Combine photos**: add another image as its own layer.', '**Make a post**: crop to a square, portrait, story or wide shape and add text with an outline or shadow.', '**Give it a style**: posterize, ink, cel shade, duotone, scanline, screen print, sepia or halftone, on the whole picture or one layer. Free, on your device, with no limit.', '**Clean up edges** with the Erase and Restore brushes.'] }
-      ] }
-    ],
+    manual: true, // src/pages/manualSlabs.js, instead of steps and sections
     notes: [
       'Automatic layers work best on photos with a few clear objects. In a busy photo some things are missed, and the filled-in parts are a guess: look at them closely before you use the picture.',
       'On a computer, photos keep their full size up to about 24 megapixels, such as 6000 × 4000. Bigger ones are scaled down to that. On phones, tablets and computers with little memory, the longest side becomes 2048 pixels.',
@@ -1034,9 +1024,11 @@ export const TOOL_PAGES = [
       'AI styles draw a new picture, 1024 pixels on its longest side. Faces come out alike but not identical, and small details, logos and text can change or disappear.'
     ],
     faq: [
-      { q: 'Are my photos uploaded?', a: 'Not by anything that is free: the models are downloaded to your browser and the work happens on your device. Only two [Pro](/pro) extras send something. AI fill sends the part of the photo around the spot you are filling, which can be all of it for a big spot. AI styles send the whole picture, made smaller. It goes to Cloudflare, which runs the AI and doesn’t keep the picture. The editor asks before the first time you use each.' },
-      { q: 'Why does it download up to 130 MB?', a: 'Finding objects and filling in what is behind them takes AI models. They run on your device instead of on a server, so your browser needs its own copy. Text, crop and adding images work without them.' },
-      { q: 'What does Pro add here?', a: '20 AI styles a month, which redraw the whole picture with a new background, bigger and sharper pictures (the first one is free), effects around a layer, such as a sticker edge, shadow or glow, looks for one layer or only the background, four display fonts, one design in every post shape as a ZIP, and 10 AI fills a month, which redraw the space behind something with a bigger AI model. They are in [Pro](/pro). Everything else in the editor is free.' },
+      { q: 'What do I do first?', a: 'Open a photo, or drop one on the poster. You can add text, crop and use effects right away. To move things, press Find all objects, or Pick one myself for just one thing.' },
+      { q: 'Is it free?', a: 'Yes: layers, moving and removing, the eight photo effects, text, crop and saving, with no watermark and no sign-up. [Pro](/pro) adds extras, shown further down this page.' },
+      { q: 'Are my photos uploaded?', a: 'Not by anything that is free: the work happens on your device. Only two [Pro](/pro) extras send something to Cloudflare, which runs the AI and doesn’t keep the picture. AI fill sends the part around the spot, which can be all of the photo for a big spot. AI styles send the whole picture, made smaller. Each asks before the first time.' },
+      { q: 'Why does it download up to 130 MB?', a: 'Finding objects and filling in what is behind them takes AI models, and they run on your device instead of on a server. It’s 65 MB if you only pick objects yourself, and your browser keeps it for next time. Text, crop, effects and adding images work without it.' },
+      { q: 'Does it work on a phone?', a: 'Yes, but a computer is faster and keeps more detail. On phones and tablets, the longest side of a photo becomes 2048 pixels.' },
       { q: 'What is a project file?', a: 'A .rynell file with the photo and all its layers, texts and crop. Open it here later to carry on. The undo steps aren’t kept.' }
     ],
     related: ['/product-photos', '/remove-background-profile-picture', '/compress-image', '/convert', '/gif-maker']

@@ -1,5 +1,6 @@
 import PageShell from './PageShell';
 import Faq from './Faq';
+import EditorManual from './EditorManual';
 import { Inline, Section } from './RichText';
 import ToolSlot from '../components/ToolSlot';
 import { TOOLS } from '../site/lazyTools';
@@ -78,12 +79,14 @@ const ToolPage = ({ route }) => {
         </div>
       }
     >
-      <section aria-labelledby="how-heading">
-        <h2 id="how-heading">How it works</h2>
-        <ol className="page-steps">
-          {route.steps.map((s) => <li key={s}>{s}</li>)}
-        </ol>
-      </section>
+      {route.manual ? <EditorManual faq={route.faq} /> : (
+        <section aria-labelledby="how-heading">
+          <h2 id="how-heading">How it works</h2>
+          <ol className="page-steps">
+            {route.steps.map((s) => <li key={s}>{s}</li>)}
+          </ol>
+        </section>
+      )}
       {route.sizeTable && <SizeTable />}
       {(route.sections || []).map((s) => <Section key={s.h} heading={s.h} blocks={s.blocks} />)}
       <section aria-labelledby="notes-heading">
@@ -95,7 +98,7 @@ const ToolPage = ({ route }) => {
           </p>
         )}
       </section>
-      <Faq items={route.faq} />
+      {!route.manual && <Faq items={route.faq} />}
       <RelatedLinks paths={route.related} />
     </PageShell>
   );
