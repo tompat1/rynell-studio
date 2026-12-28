@@ -1,0 +1,59 @@
+/* The checkout window: our side is loud, the payment side is as calm as Polar's form. */
+.checkout {
+  width: min(1040px, 100vw - 2rem);
+  max-width: none;
+  height: min(860px, 100dvh - 2rem);
+  max-height: none;
+  margin: auto;
+  padding: 0;
+  border: 4px solid #000;
+  outline: 3px solid #fff;
+  background: #0A1E3F;
+  color: #fff;
+  overflow: hidden;
+}
+.checkout[open] { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 500px); }
+.checkout::backdrop { background: rgba(0, 4, 20, 0.8); }
+
+.checkout-offer { position: relative; isolation: isolate; display: flex; flex-direction: column; justify-content: safe center; padding: 2rem 2.4rem; overflow: hidden auto; }
+.checkout-offer::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(#0A4FD6 34%, transparent 37%) 0 0 / 15px 15px;
+  -webkit-mask: linear-gradient(20deg, #000, transparent 34%);
+  mask: linear-gradient(20deg, #000, transparent 34%);
+}
+.checkout-art { width: min(62%, 32vh); height: auto; margin: 0 0 1.4rem -0.4rem; }
+.checkout-offer h2 { margin: 0; font: 400 3.1rem/0.95 var(--font-heading); letter-spacing: 1px; }
+.checkout-offer h2 span { display: inline-block; padding: 0.22rem 0.7rem 0; border: 3px solid #000; background: var(--yellow); color: #000; text-transform: uppercase; transform: skewX(-10deg); }
+.checkout-price { margin: 0.9rem 0 1.1rem; font: 600 1.1rem/1.2 var(--font-body); }
+.checkout-price b { margin-right: 0.35rem; font: 400 2.6rem/1 var(--font-heading); vertical-align: -0.2rem; }
+.checkout-offer ul { display: grid; gap: 0.5rem; margin: 0; padding: 0; list-style: none; font: 500 1rem/1.4 var(--font-body); }
+.checkout-offer li { display: flex; gap: 0.7rem; }
+.checkout-offer li::before { content: ''; flex: none; width: 0.35rem; height: 0.7rem; margin: 0.2rem 0 0 0.15rem; border: solid #FF6A00; border-width: 0 3px 3px 0; transform: rotate(42deg); }
+.checkout-small { margin: 1.4rem 0 0; font: 400 0.88rem/1.5 var(--font-body); color: #C9D6EC; }
+
+.checkout-pay { position: relative; min-height: 0; background: #111; border-left: 4px solid #000; }
+.checkout-pay iframe { display: block; width: 100%; height: 100%; border: 0; color-scheme: dark; }
+.checkout-pay iframe.waiting { opacity: 0; }
+.checkout-wait, .checkout-done { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1rem; padding: 2rem; text-align: center; font: 400 1rem/1.5 var(--font-body); }
+.checkout-wait p, .checkout-done p { margin: 0; }
+.checkout-done { align-items: stretch; text-align: left; overflow: auto; --text-primary: #fff; --text-secondary: #B8C2D0; --bg-primary: #000; --bg-secondary: #111; --border-color: #444; }
+.checkout-done h3 { margin: 0; font: 400 3rem/1 var(--font-heading); letter-spacing: 1px; }
+.checkout-pay .pro-btn.ghost { border-color: #fff; background: transparent; color: #fff; }
+
+/* Phones: the offer is a strip on top and the form gets the rest. */
+@media (max-width: 860px) {
+  .checkout { width: 100vw; height: 100dvh; border: 0; outline: 0; }
+  .checkout[open] { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); }
+  .checkout-offer { display: grid; grid-template-columns: auto 1fr; column-gap: 1rem; align-items: center; padding: 0.8rem 1.2rem; overflow: hidden; }
+  .checkout-art { grid-row: span 2; width: 74px; margin: 0; }
+  .checkout-offer h2 { align-self: end; font-size: 1.7rem; }
+  .checkout-offer h2 span { padding: 0.15rem 0.4rem 0; border-width: 2px; }
+  .checkout-price { align-self: start; margin: 0.15rem 0 0; font-size: 0.95rem; }
+  .checkout-price b { font-size: 1.6rem; vertical-align: -0.1rem; }
+  .checkout-offer ul, .checkout-small { display: none; }
+  .checkout-pay { border: 0; border-top: 4px solid #000; }
+}

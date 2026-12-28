@@ -153,7 +153,7 @@ const make = {
     };
     await show('trace', svg, 640);
     // The same spot in the logo, as pixels and as a vector.
-    const spot = { x: 0.445, y: 0.6, part: 0.1 };
+    const spot = { x: 0.6, y: 0.44, part: 0.1 };
     await show('close', svg, 400, spot);
     const o = canvas(400); const og = o.getContext('2d'); og.imageSmoothingEnabled = false; const side = w * spot.part; og.drawImage(c, spot.x * w, spot.y * h, side, side, 0, 0, 400, 400); out['vector-pixels.webp'] = await webp(o, 0.88);
     await show('outline', E.outlineSvg(svg, { width: 2, colour: 'black' }), 400);

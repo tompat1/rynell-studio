@@ -22,6 +22,7 @@ import DetailView from './components/DetailView'
 import CheckoutDrawer from './components/CheckoutDrawer'
 import ContactDrawer from './components/ContactDrawer'
 import ProDialog from './pro/ProDialog'
+import CheckoutWindow from './pro/CheckoutWindow'
 import ProNudge from './pro/ProNudge'
 import { findRoute } from './site/routes'
 import ProPage from './pages/ProPage'
@@ -329,6 +330,7 @@ function App({ path = '/' }) {
         <CheckoutDrawer isOpen={isCheckoutOpen} setIsOpen={setIsCheckoutOpen} cart={cart} clearCart={clearCart} />
       )}
       <ProDialog />
+      <CheckoutWindow />
       <ProNudge />
       <DetailView 
         item={activeDetailView} 

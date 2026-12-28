@@ -6,6 +6,7 @@ import { PRO_CHECKOUT_URL, proPriceLabel } from '../config/site';
 import './pro.css';
 
 export const GetProButton = ({ className = '' }) => {
+  const { openCheckout } = usePro();
   if (!PRO_CHECKOUT_URL) {
     return (
       <button type="button" className={`pro-btn primary ${className}`} disabled title="Checkout opens soon">
@@ -13,10 +14,19 @@ export const GetProButton = ({ className = '' }) => {
       </button>
     );
   }
+  // A plain link, so it also works in a new tab, or if anything goes wrong with the window.
+  const onClick = (e) => {
+    if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    // The Photo Editor's page can't hold the payment form. The Pro page opens beside it, so no work is lost.
+    if (window.crossOriginIsolated) window.open('/pro?buy', '_blank', 'noopener');
+    else openCheckout();
+  };
   return (
     <a
       className={`pro-btn primary ${className}`}
       href={PRO_CHECKOUT_URL}
+      onClick={onClick}
       target="_blank"
       rel="noopener noreferrer"
     >

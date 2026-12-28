@@ -170,7 +170,8 @@ export const PrivacyPage = ({ route }) => (
       </p>
       <h3>Buying Pro</h3>
       <p>
-        Checkout runs on Polar (polar.sh), our merchant of record, with payments processed by Stripe. Polar collects
+        Checkout runs on Polar (polar.sh), our merchant of record, with payments processed by Stripe. The payment form is
+        Polar’s own, and loads on our page only when you press Get Pro. Polar collects
         your name, email address, billing country or address and payment details, under its own privacy policy. We receive the order details
         (name, email address, country, what you bought) to support you.
       </p>

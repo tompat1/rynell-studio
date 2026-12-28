@@ -25,7 +25,7 @@ const depth = (p, x, y) => {
 /** Halftone inside a shape, biggest along its middle. */
 const dots = (p, colour, step, reach) => {
   let out = '';
-  for (let row = 0, y = 0; y < 290; y += step / 2, row++) for (let x = (row % 2) * (step / 2); x < 290; x += step) {
+  for (let row = 0, y = 0; y < 310; y += step / 2, row++) for (let x = (row % 2) * (step / 2); x < 310; x += step) {
     const deep = depth(p, x, y); const r = Math.min(step * 0.36, (deep / reach) * step * 0.4);
     if (r > 0.7 && deep > r + 5) out += `M${n(x - r)} ${n(y)}a${n(r)} ${n(r)} 0 1 0 ${n(2 * r)} 0a${n(r)} ${n(r)} 0 1 0 ${n(-2 * r)} 0Z`;
   }
@@ -34,21 +34,30 @@ const dots = (p, colour, step, reach) => {
 /** The side of a shape pushed `h` down. */
 const side = (p, colour, h) => `<path fill="${colour}" d="${p.map(([ax, ay], i) => { const [bx, by] = p[(i + 1) % p.length]; const q = [[ax, ay], [bx, by], [bx, by + h], [ax, ay + h]]; const area = q.reduce((s, [x, y], k) => { const [u, v] = q[(k + 1) % 4]; return s + x * v - u * y; }, 0); return d(area < 0 ? q.reverse() : q); }).join('')}${d(p, 0, h)}"/>`;
 
-const symbol = (step = 13) => `${side(TOP, '#A62E00', 9)}${side(LOW, '#0A4FD6', 9)}
-  <path fill="#FE7424" d="${d(TOP)}"/>${dots(TOP, '#E8400A', step, 34)}
-  <path fill="#64D0F9" d="${d(LOW)}"/>${dots(LOW, '#1C8CEB', step, 30)}`;
-const sticker = `<g stroke-linejoin="round"><path fill="#fff" stroke="#fff" stroke-width="40" d="${d(TOP)}${d(LOW)}${d(TOP, 6, 14)}${d(LOW, 6, 14)}"/>
-  <path fill="#0A1D36" stroke="#0A1D36" stroke-width="16" d="${d(TOP)}${d(LOW)}${d(TOP, 6, 14)}${d(LOW, 6, 14)}"/></g>
-  ${symbol()}`;
+const symbol = (step = 13, top = TOP, low = LOW, thick = 9) => `${side(top, '#A62E00', thick)}${side(low, '#0A4FD6', thick)}
+  <path fill="#FE7424" d="${d(top)}"/>${dots(top, '#E8400A', step, 34)}
+  <path fill="#64D0F9" d="${d(low)}"/>${dots(low, '#1C8CEB', step, 30)}`;
+// In the sticker the edges and shadows eat into the gap, which should read as a white bolt:
+// the two parts stand further apart than in the logo, and the gap itself stays clean.
+const APART = [27, 21];
+const LOW_APART = LOW.map(([x, y]) => [x + APART[0], y + APART[1]]);
+const both = (dx, dy) => d(TOP, dx, dy) + d(LOW_APART, dx, dy);
+const toward = ([ax, ay], [bx, by], t) => [n(ax + (bx - ax) * t), n(ay + (by - ay) * t)];
+// Fills the gap, except its two ends: there the round outline does it better.
+const GAP = d([toward(TOP[1], TOP[2], 0.5), TOP[2], TOP[3], TOP[4], toward(LOW_APART[3], LOW_APART[4], 0.5), LOW_APART[4], LOW_APART[5], LOW_APART[0]]);
+const swept = [0, 2, 4, 6, 8].map((h) => both(0, h)).join('');
+const sticker = `<path fill="#fff" stroke="#fff" stroke-width="46" stroke-linejoin="round" d="${swept}"/><path fill="#fff" d="${GAP}"/>
+  <path fill="#0A1D36" stroke="#0A1D36" stroke-width="11" stroke-linejoin="round" d="${swept}"/>
+  ${symbol(13, TOP, LOW_APART, 8)}`;
 const svg = (box, body, w, h) => `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="${box}">\n${body}\n</svg>\n`;
-await fs.writeFile(path.join(brand, 'rynell-studio-sticker.svg'), svg('-24 -24 336 346', sticker, 1008, 1038));
+await fs.writeFile(path.join(brand, 'rynell-studio-sticker.svg'), svg('-24 -24 357 360', sticker, 1071, 1080));
 
 // The sample GIF: the sticker grows, and rays of ink come out.
 const RAYS = [8, 47, 83, 128, 172, 214, 259, 301, 338];
-const beat = [[0.8, 0], [0.95, 0.55], [1.06, 1], [0.88, 0.3]];
+const beat = [[0.76, 0], [0.9, 0.55], [1, 1], [0.83, 0.3]];
 for (const [i, [size, out]] of beat.entries()) {
   const rays = out ? RAYS.map((a, k) => { const from = 172 + (k % 2) * 8; const to = from + out * (k % 2 ? 40 : 58); const at = (r, s) => { const t = ((a + s) * Math.PI) / 180; return `${n(144 + r * Math.cos(t))} ${n(149 + r * Math.sin(t))}`; }; return `<path fill="${k % 2 ? '#FE7424' : '#1C8CEB'}" stroke="#0A1D36" stroke-width="4" stroke-linejoin="round" d="M${at(from, -5)}L${at(to, 0)}L${at(from, 5)}Z"/>`; }).join('') : '';
-  await fs.writeFile(path.join(brand, `pulse-${i + 1}.svg`), svg('-106 -101 500 500', `${rays}<g transform="translate(144 149) scale(${size}) translate(-144 -149)">${sticker}</g>`, 1000, 1000));
+  await fs.writeFile(path.join(brand, `pulse-${i + 1}.svg`), svg('-106 -101 500 500', `${rays}<g transform="translate(144 149) scale(${size}) translate(-154.5 -156)">${sticker}</g>`, 1000, 1000));
 }
 
 // The light picture, laid out like the dark one.

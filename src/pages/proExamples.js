@@ -53,8 +53,8 @@ export const EXAMPLES = {
     { src: pro('vector-outline'), name: 'Outline', alt: 'The logo as thin black lines' },
     { src: pro('vector-lines'), name: 'In colour', alt: 'The logo as lines in its own colours' },
     { src: pro('vector-layer1'), name: 'Layer: orange', alt: 'Only the orange shapes of the logo' },
-    { src: pro('vector-layer2'), name: 'Layer: navy', alt: 'Only the navy shapes of the logo' },
-    { src: pro('vector-layer3'), name: 'Layer: light blue', alt: 'Only the light blue shapes of the logo' },
-    { src: pro('vector-layer4'), name: 'Layer: blue', alt: 'Only the blue shapes of the logo' }
+    { src: pro('vector-layer2'), name: 'Layer: light blue', alt: 'Only the light blue shapes of the logo' },
+    { src: pro('vector-layer3'), name: 'Layer: blue', alt: 'Only the blue shapes of the logo' },
+    { src: pro('vector-layer4'), name: 'Layer: navy', alt: 'Only the navy shapes of the logo' }
   ]
 };

@@ -131,7 +131,7 @@ const NotFoundPage = ({ onSearchClick }) => {
           <Four side="left" />
           <Four side="right" />
           <button type="button" className="nf-logo" ref={logoRef} onClick={hitLogo} aria-label="Hit the logo">
-            <img src={stickerSvg} alt="" width={1008} height={1038} draggable="false" />
+            <img src={stickerSvg} alt="" width={1071} height={1080} draggable="false" />
           </button>
           <span className="nf-shout" key={hits} aria-hidden="true">
             {hits ? SHOUTS[(hits - 1) % SHOUTS.length] : 'Hit me!'}

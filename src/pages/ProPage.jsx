@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import './pro-page.css';
 import PageShell from './PageShell';
 import Faq from './Faq';
@@ -5,7 +6,7 @@ import ProKeyForm from '../pro/ProKeyForm';
 import { GetProButton } from '../pro/ProDialog';
 import { usePro } from '../pro/ProContext';
 import { PRO_FAQ, PRO_FEATURES, PRO_FEATURE_GROUPS, PRO_FREE_PROMISE, PRO_TOOLS } from '../pro/proFeatures';
-import { proPriceLabel } from '../config/site';
+import { PRO_CHECKOUT_URL, proPriceLabel } from '../config/site';
 import { EXAMPLES } from './proExamples';
 import { Dots, Examples } from './Slabs';
 
@@ -38,7 +39,13 @@ const OfferActions = ({ bottom = false }) => {
 };
 
 const ProPage = ({ route }) => {
-  const { isPro } = usePro();
+  const { isPro, openCheckout } = usePro();
+  // /pro?buy, from the Photo Editor: straight to the checkout, once.
+  useEffect(() => {
+    if (!new URLSearchParams(window.location.search).has('buy')) return;
+    window.history.replaceState(null, '', window.location.pathname);
+    if (PRO_CHECKOUT_URL && !isPro) openCheckout();
+  }, [isPro, openCheckout]);
   const price = proPriceLabel();
   const toolCount = PRO_FEATURE_GROUPS.length;
   return (
