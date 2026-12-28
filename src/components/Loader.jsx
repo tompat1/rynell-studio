@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import boltSvg from '../assets/lightning_bolt_sticker_vector.svg';
+import stickerSvg from '../assets/brand/rynell-studio-sticker.svg';
 import loaderBg from '../assets/loader_clean_bg.webp';
 import loaderMobileBg from '../assets/loader_mobile_bg.webp';
 import { useAudio } from '../contexts/AudioContext';
@@ -139,9 +139,9 @@ const Loader = ({ onComplete }) => {
         
 
         <div className="loader-status">
-          <img src={boltSvg} alt="bolt" className="status-bolt left" />
+          <img src={stickerSvg} alt="" className="status-bolt left" />
           <span className="status-text">{currentFile}</span>
-          <img src={boltSvg} alt="bolt" className="status-bolt right" />
+          <img src={stickerSvg} alt="" className="status-bolt right" />
         </div>
 
         <div className="progress-container">

@@ -34,7 +34,7 @@ import {
   pdfToImages
 } from '../pro/convertExtras';
 
-import sampleSvgUrl from '../assets/lightning_bolt_sticker_vector.svg';
+import sampleSvgUrl from '../assets/brand/rynell-studio-sticker.svg';
 import sampleJpgUrl from '../assets/studio_portrait.jpg';
 import { clearPendingConvertMode, peekPendingConvertMode } from '../utils/convertModeBus';
 
@@ -520,7 +520,7 @@ const ConvertAnything = ({ preset = null }) => {
   const loadSampleImage = async (kind) => {
     setErrorNotice(null);
     const url = kind === 'svg' ? sampleSvgUrl : sampleJpgUrl;
-    const filename = kind === 'svg' ? 'rynell-bolt-sample.svg' : 'rynell-portrait-sample.jpg';
+    const filename = kind === 'svg' ? 'rynell-logo-sample.svg' : 'rynell-portrait-sample.jpg';
     const mime = kind === 'svg' ? 'image/svg+xml' : 'image/jpeg';
     try {
       const resp = await fetch(url);
@@ -1107,7 +1107,7 @@ const ConvertAnything = ({ preset = null }) => {
                 Sample photo (JPG)
               </button>
               <button type="button" className="convert-sample-pill" onClick={() => loadSampleImage('svg')}>
-                Sample bolt (SVG)
+                Sample logo (SVG)
               </button>
               <button
                 type="button"

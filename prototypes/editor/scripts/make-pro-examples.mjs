@@ -107,8 +107,8 @@ const make = {
     await film('cool', 300, move(board, { x: 0.3, y: 0.3, zoom: 1.4 }, { x: 0.7, y: 0.4, zoom: 1.4 }), { look: 'cool' });
     await film('crop', 300, move(merch, { x: 0.3, y: 0.55, zoom: 2 }, { x: 0.65, y: 0.6, zoom: 2 }));
     // On nothing: WebP and APNG keep that.
-    const bolt = await Promise.all([1, 2, 3, 4].map((n) => load(`${A}pulse_bolt_frame${n}.svg`)));
-    await film('clear', 300, [0, 1, 2, 3, 2, 1].map((n) => ({ image: bolt[n], whole: true, ms: 130 })), { quality: 0.8 });
+    const pulse = await Promise.all([1, 2, 3, 4].map((n) => load(`${A}brand/pulse-${n}.svg`)));
+    await film('clear', 300, [0, 1, 2, 3, 2, 1].map((n) => ({ image: pulse[n], whole: true, ms: 130 })), { quality: 0.8 });
     return out;
   }),
 
@@ -137,7 +137,7 @@ const make = {
     const { A, load, canvas, webp } = window.kit;
     const T = await import('/src/utils/sharpTrace.js');
     const E = await import('/src/pro/svgExtras.js');
-    const logo = await load(`${A}logo.webp`);
+    const logo = await load(`${A}brand/rynell-studio-sticker.svg`);
     const [w, h] = [logo.naturalWidth, logo.naturalHeight];
     const c = canvas(w, h); const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.drawImage(logo, 0, 0);
     const flat = T.sharpPresets.find((p) => p.id === 'flat').settings;

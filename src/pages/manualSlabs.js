@@ -26,7 +26,7 @@ export const EDITOR_MANUAL = [
       { src: pic('move-layer'), name: 'Its own layer', kind: 'clear', alt: 'The van cut out, with nothing behind it' },
       { src: pic('move-gone'), name: 'Removed', alt: 'The same place without the van' },
       { src: pic('move-moved'), name: 'Smaller, and moved', alt: 'The van at half its size, further to the right' },
-      { src: pic('move-added'), name: 'Image added', alt: 'The photo with a lightning bolt sticker beside the van' }
+      { src: pic('move-added'), name: 'Image added', alt: 'The photo with the studio logo as a sticker beside the van' }
     ],
     items: [
       ['Get the layers', 'Press **Find all objects**, or **Pick one myself** and click the thing you want. For something big, drag a box around it.'],

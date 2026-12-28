@@ -73,7 +73,7 @@ await fs.writeFile(path.join(to, 'move-layer.webp'), Buffer.from(alone, 'base64'
 await once('for (const l of layers) l.visible = false;', 'move-gone', 400, van);
 await once('main.scale *= .55; main.x += doc.w * .2; main.y += doc.h * .17;', 'move-moved', 400, van);
 // The van twice: Add image takes any picture, so also one of your own.
-await page.setInputFiles('#file-add', path.join(assets, 'lightning_bolt_sticker_vector.svg')); await page.waitForFunction(() => window.editor.state().layers.length === 2);
+await page.setInputFiles('#file-add', path.join(assets, 'brand/rynell-studio-sticker.svg')); await page.waitForFunction(() => window.editor.state().layers.length === 2);
 await once('const b = layers.at(-1); b.scale = doc.w * .34 / b.bitmap.width; b.x = doc.w * .06; b.y = doc.h * .14;', 'move-added', 400, van);
 await page.keyboard.press('Meta+z'); await page.waitForFunction(() => window.editor.state().layers.length === 1);
 // What Pro adds to a layer.

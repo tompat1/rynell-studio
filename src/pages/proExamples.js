@@ -33,7 +33,7 @@ export const EXAMPLES = {
     { ...moving('gif-punchy'), name: 'Punchy', kind: 'top', alt: 'A poster animation in stronger colours' },
     { ...moving('gif-cool'), name: 'Cool', alt: 'The billboard animation in cooler colours' },
     { ...moving('gif-crop'), name: 'Zoom and crop', alt: 'An animation zoomed in on a hoodie and a bag' },
-    { ...moving('gif-clear'), name: 'See-through', kind: 'clear', alt: 'An animated lightning bolt with nothing behind it' }
+    { ...moving('gif-clear'), name: 'See-through', kind: 'clear', alt: 'The studio logo, pulsing, with nothing behind it' }
   ],
   Convert: [
     { src: pro('convert-photo'), name: 'One photo: PNG, 2.9 MB', alt: 'A photo of a white van with a colourful logo' },
@@ -47,14 +47,14 @@ export const EXAMPLES = {
     { src: pro('convert-page2'), name: 'PDF, page 2', kind: 'whole', alt: 'An A4 page with a second poster on it' }
   ],
   Vector: [
-    { src: pro('vector-trace'), name: 'A logo, traced', alt: 'A comic style logo traced to six flat colours' },
+    { src: pro('vector-trace'), name: 'A logo, traced', alt: 'The studio logo as a sticker, traced to six flat colours' },
     { src: pro('vector-pixels'), name: 'Pixels, close', alt: 'A small part of the logo picture, with visible pixels' },
     { src: pro('vector-close'), name: 'Vector, close', alt: 'The same part of the traced logo, with sharp edges' },
     { src: pro('vector-outline'), name: 'Outline', alt: 'The logo as thin black lines' },
     { src: pro('vector-lines'), name: 'In colour', alt: 'The logo as lines in its own colours' },
-    { src: pro('vector-layer1'), name: 'Layer: black', alt: 'Only the black shapes of the logo' },
-    { src: pro('vector-layer2'), name: 'Layer: orange', alt: 'Only the orange shapes of the logo' },
-    { src: pro('vector-layer3'), name: 'Layer: blue', alt: 'Only the blue shapes of the logo' },
-    { src: pro('vector-layer4'), name: 'Layer: navy', alt: 'Only the navy shapes of the logo' }
+    { src: pro('vector-layer1'), name: 'Layer: orange', alt: 'Only the orange shapes of the logo' },
+    { src: pro('vector-layer2'), name: 'Layer: navy', alt: 'Only the navy shapes of the logo' },
+    { src: pro('vector-layer3'), name: 'Layer: light blue', alt: 'Only the light blue shapes of the logo' },
+    { src: pro('vector-layer4'), name: 'Layer: blue', alt: 'Only the blue shapes of the logo' }
   ]
 };

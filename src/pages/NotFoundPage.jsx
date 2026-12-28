@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import boltSvg from '../assets/lightning_bolt_sticker_vector.svg';
+import stickerSvg from '../assets/brand/rynell-studio-sticker.svg';
 import { createInkWall } from '../utils/inkWall';
 import './not-found.css';
 
@@ -15,7 +15,7 @@ const LINKS = [
 
 const SHOUTS = ['Zap!', 'Krak!', 'Pow!', 'Bzzt!', 'Ka-boom!'];
 
-// When the bolt lands in the opening animation (nf-strike in not-found.css).
+// When the logo lands in the opening animation (nf-strike in not-found.css).
 const IMPACT_MS = 260;
 
 // Hand-cut 4 with an open triangle, leaning like the logo's lettering.
@@ -59,11 +59,11 @@ const NotFoundPage = ({ onSearchClick }) => {
   const canvasRef = useRef(null);
   const copyRef = useRef(null);
   const stageRef = useRef(null);
-  const boltRef = useRef(null);
+  const logoRef = useRef(null);
   const wallRef = useRef(null);
 
   const splash = () => {
-    const box = boltRef.current?.getBoundingClientRect();
+    const box = logoRef.current?.getBoundingClientRect();
     if (box) wallRef.current?.splash(box.left + box.width / 2, box.top + box.height / 2);
   };
 
@@ -75,9 +75,9 @@ const NotFoundPage = ({ onSearchClick }) => {
     });
     wallRef.current = wall;
 
-    // The bolt starts falling as soon as the HTML is painted, before this code runs:
+    // The logo starts falling as soon as the HTML is painted, before this code runs:
     // throw the first ink when it lands, or right away if it already has.
-    const fallen = boltRef.current.getAnimations?.()[0]?.currentTime;
+    const fallen = logoRef.current.getAnimations?.()[0]?.currentTime;
     const timer = window.setTimeout(splash, Math.max(0, IMPACT_MS - (fallen ?? IMPACT_MS)));
 
     const section = sectionRef.current;
@@ -95,7 +95,7 @@ const NotFoundPage = ({ onSearchClick }) => {
     };
   }, []);
 
-  const hitBolt = () => {
+  const hitLogo = () => {
     const stage = stageRef.current;
     stage.classList.remove('nf-strike', 'nf-hit');
     void stage.offsetWidth; // restart the animation on every hit
@@ -130,11 +130,11 @@ const NotFoundPage = ({ onSearchClick }) => {
           </svg>
           <Four side="left" />
           <Four side="right" />
-          <button type="button" className="nf-bolt" ref={boltRef} onClick={hitBolt} aria-label="Hit the bolt">
-            <img src={boltSvg} alt="" width={1122} height={1376} draggable="false" />
+          <button type="button" className="nf-logo" ref={logoRef} onClick={hitLogo} aria-label="Hit the logo">
+            <img src={stickerSvg} alt="" width={1008} height={1038} draggable="false" />
           </button>
           <span className="nf-shout" key={hits} aria-hidden="true">
-            {hits ? SHOUTS[(hits - 1) % SHOUTS.length] : 'Hit the bolt'}
+            {hits ? SHOUTS[(hits - 1) % SHOUTS.length] : 'Hit me!'}
           </span>
         </div>
 

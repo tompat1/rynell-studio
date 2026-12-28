@@ -6,7 +6,7 @@ import {
   executeConversion, 
   MAX_FILE_SIZE_BYTES 
 } from '../utils/converterEngine';
-import sampleSvgUrl from '../assets/lightning_bolt_sticker_vector.svg';
+import sampleSvgUrl from '../assets/brand/rynell-studio-sticker.svg';
 import sampleRasterUrl from '../assets/merch/bolt_sticker_merch_neutral_01.webp';
 
 const TRANSPARENT_FORMATS = ['SVG', 'PNG', 'WEBP', 'AVIF', 'APNG', 'GIF', 'SVGZ', 'JXL'];
@@ -216,7 +216,7 @@ const StudioConverter = () => {
       setSourceFile(null);
       setSourceUrl(sampleSvgUrl);
       setSourceMeta({
-        name: 'lightning_bolt_sticker_vector.svg',
+        name: 'rynell-studio-sticker.svg',
         sizeKb: 19.1,
         sizeBytes: 19500,
         type: 'image/svg+xml'
@@ -505,7 +505,7 @@ const StudioConverter = () => {
                 className="sample-btn svg-sample" 
                 onClick={() => handleLoadSample('svg')}
               >
-                ⚡ STUDIO BOLT (SVG)
+                ⚡ STUDIO LOGO (SVG)
               </button>
               <button 
                 type="button" 

@@ -10,7 +10,7 @@ import {
 import { triggerBlobDownload, stripFileExtension } from '../utils/downloadHelper';
 
 // Sample assets for 1-click test drive
-import sampleSvgUrl from '../assets/lightning_bolt_sticker_vector.svg';
+import sampleSvgUrl from '../assets/brand/rynell-studio-sticker.svg';
 import samplePngUrl from '../assets/services/service_branding.png';
 import sampleJpgUrl from '../assets/studio_portrait.jpg';
 
@@ -295,7 +295,7 @@ const StudioCompressor = () => {
     setErrorNotice(null);
     try {
       let url = sampleSvgUrl;
-      let name = 'studio_vector_bolt.svg';
+      let name = 'rynell-studio-sticker.svg';
       let type = 'image/svg+xml';
 
       if (sampleType === 'png') {

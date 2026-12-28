@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
-import boltSvg from '../assets/lightning_bolt_sticker_vector.svg';
+import stickerSvg from '../assets/brand/rynell-studio-sticker.svg';
+import logoSvg from '../assets/brand/rynell-studio-primary.svg';
 import { useAuth } from '../contexts/AuthContext';
 import { usePro } from '../pro/ProContext';
 import { proPriceLabel } from '../config/site';
@@ -11,11 +12,11 @@ import { NavToolThumb } from './NavThumbs';
 const FIXED_NAV_ITEMS = [
   // drawn: the item has its own picture in NavThumbs.jsx; the others show `image`.
   { id: 'profile-pic', name: 'Profile Pic', link: '/#profile-pic', image: aboutImg, drawn: true },
-  ...(ENABLE_AI_STUDIO ? [{ id: 'ai-studio', name: 'AI Studio', link: '/#ai-studio', image: boltSvg }] : []),
-  { id: 'photo-editor', name: 'Photo Editor', link: '/photo-editor', image: boltSvg, drawn: true },
-  { id: 'convert', name: 'Convert', link: '/#convert', image: boltSvg, drawn: true },
-  { id: 'vector', name: 'Vector', link: '/image-to-vector', image: boltSvg, drawn: true },
-  { id: 'gif', name: 'GIF Maker', link: '/#gif', image: boltSvg, drawn: true },
+  ...(ENABLE_AI_STUDIO ? [{ id: 'ai-studio', name: 'AI Studio', link: '/#ai-studio', image: stickerSvg }] : []),
+  { id: 'photo-editor', name: 'Photo Editor', link: '/photo-editor', image: stickerSvg, drawn: true },
+  { id: 'convert', name: 'Convert', link: '/#convert', image: stickerSvg, drawn: true },
+  { id: 'vector', name: 'Vector', link: '/image-to-vector', image: stickerSvg, drawn: true },
+  { id: 'gif', name: 'GIF Maker', link: '/#gif', image: stickerSvg, drawn: true },
   { id: 'made-by', name: 'About', link: '/about', image: aboutImg }
 ];
 
@@ -52,10 +53,7 @@ const Navbar = ({ cartCount, onCartClick, onSearchClick, onAccountClick, onConta
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
           >
-            <img src={boltSvg} alt="" width={38} height={47} className="nav-bolt-icon" />
-            <div className="navbar-logo">
-              RYNELL STUDIO
-            </div>
+            <img src={logoSvg} alt="" width={272} height={58} className="navbar-logo" />
           </a>
 
           {/* Desktop Links */}
@@ -157,8 +155,7 @@ const Navbar = ({ cartCount, onCartClick, onSearchClick, onAccountClick, onConta
       <div className={`mobile-menu-overlay ${isMobileMenuOpen ? 'open' : ''}`} inert={!isMobileMenuOpen}>
         <div className="mobile-menu-header">
           <div className="navbar-logo-wrapper">
-            <img src={boltSvg} alt="" width={38} height={47} className="nav-bolt-icon" />
-            <div className="navbar-logo">RYNELL STUDIO</div>
+            <img src={logoSvg} alt="Rynell Studio" width={272} height={58} className="navbar-logo" />
           </div>
           <div className="mobile-menu-header-actions">
             {isPro
@@ -253,24 +250,15 @@ const Navbar = ({ cartCount, onCartClick, onSearchClick, onAccountClick, onConta
           text-decoration: none;
           display: flex;
           align-items: center;
-          gap: 12px;
           cursor: pointer;
         }
 
-        .nav-bolt-icon {
-          width: 38px;
-          height: auto;
-          filter: drop-shadow(2px 2px 0 var(--border-color));
-        }
-
+        /* The file has a margin of its own (2% left, 9% top and bottom): pull it back out. */
         .navbar-logo {
-          font-family: var(--font-heading);
-          font-size: 2.2rem;
-          color: #FFF;
-          letter-spacing: 2px;
-          line-height: 1;
-          transform: skewX(-10deg);
-          text-shadow: 2px 2px 0 var(--border-color);
+          display: block;
+          width: auto;
+          height: 58px;
+          margin: -5px 0 -5px -5px;
         }
 
         .navbar-links-desktop {
@@ -791,7 +779,7 @@ const Navbar = ({ cartCount, onCartClick, onSearchClick, onAccountClick, onConta
         .navbar-links-desktop {
           flex-wrap: nowrap;
         }
-        .nav-link, .cta-button, .navbar-logo {
+        .nav-link, .cta-button {
           white-space: nowrap;
         }
         .navbar-actions {
@@ -813,6 +801,7 @@ const Navbar = ({ cartCount, onCartClick, onSearchClick, onAccountClick, onConta
 
         /* Small laptops and tablets on their side: six items beside the logo and the Pro button. */
         @media (max-width: 1150px) {
+          .navbar-logo { height: 47px; margin: 0 0 0 -4px; }
           .navbar-links-desktop { gap: 0.95rem; }
           .nav-link { font-size: 1.18rem; letter-spacing: 0.6px; }
           .navbar-actions { gap: 1.2rem; }
@@ -839,7 +828,11 @@ const Navbar = ({ cartCount, onCartClick, onSearchClick, onAccountClick, onConta
 
         @media (max-width: 768px) {
           .navbar-logo {
-            display: none;
+            height: 40px;
+            margin: 0 0 0 -4px;
+          }
+          @media (max-width: 370px) {
+            .navbar-logo { height: 33px; }
           }
           .global-navbar {
             padding: 1rem 0;

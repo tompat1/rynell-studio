@@ -9,10 +9,10 @@ import brand02 from '../assets/campaigns/campaign_02.webp';
 import brand05 from '../assets/campaigns/campaign_05.webp';
 import brand06 from '../assets/campaigns/campaign_06.webp';
 
-import pulseBolt01 from '../assets/pulse_bolt_frame1.svg';
-import pulseBolt02 from '../assets/pulse_bolt_frame2.svg';
-import pulseBolt03 from '../assets/pulse_bolt_frame3.svg';
-import pulseBolt04 from '../assets/pulse_bolt_frame4.svg';
+import pulse01 from '../assets/brand/pulse-1.svg';
+import pulse02 from '../assets/brand/pulse-2.svg';
+import pulse03 from '../assets/brand/pulse-3.svg';
+import pulse04 from '../assets/brand/pulse-4.svg';
 
 export const BG_COLOR_MAP = {
   transparent: 'transparent',
@@ -50,18 +50,18 @@ export const DEMO_SEQUENCES = [
   },
   {
     id: 'rotating_bolt',
-    title: 'Pulse bolt (4 frames)',
-    desc: 'The studio bolt pulsing and tilting.',
+    title: 'Pulsing logo (4 frames)',
+    desc: 'The studio logo pulsing and tilting.',
     delayMs: 140,
-    // The bolt SVGs have no fixed pixel size, so "Fit source" gave a tiny 122×150 GIF.
-    // The pulse is drawn into the SVGs themselves (bolt at 0.91 / 1.10 / 1.24 / 1.02), so the
+    // Made by prototypes/editor/scripts/make-brand.mjs.
+    // The pulse is drawn into the SVGs themselves (the logo at 0.80 / 0.95 / 1.06 / 0.88), so the
     // frames share one scale here; 0.95 keeps every frame inside the 600×600 canvas.
     canvasSizeMode: 'square',
     frames: [
-      { name: 'pulse_bolt_01_norm.svg', url: pulseBolt01, delayMs: 140, transform: 'scale(0.95)' },
-      { name: 'pulse_bolt_02_surge.svg', url: pulseBolt02, delayMs: 140, transform: 'rotate(-4deg) scale(0.95)' },
-      { name: 'pulse_bolt_03_overdrive.svg', url: pulseBolt03, delayMs: 140, transform: 'rotate(4deg) scale(0.95)' },
-      { name: 'pulse_bolt_04_afterglow.svg', url: pulseBolt04, delayMs: 140, transform: 'rotate(-1deg) scale(0.95)' }
+      { name: 'pulse_logo_01_norm.svg', url: pulse01, delayMs: 140, transform: 'scale(0.95)' },
+      { name: 'pulse_logo_02_surge.svg', url: pulse02, delayMs: 140, transform: 'rotate(-4deg) scale(0.95)' },
+      { name: 'pulse_logo_03_overdrive.svg', url: pulse03, delayMs: 140, transform: 'rotate(4deg) scale(0.95)' },
+      { name: 'pulse_logo_04_afterglow.svg', url: pulse04, delayMs: 140, transform: 'rotate(-1deg) scale(0.95)' }
     ]
   }
 ];

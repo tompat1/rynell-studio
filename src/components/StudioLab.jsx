@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import StudioModelSelector, { MODELS, FREE_MODELS } from './StudioModelSelector';
 import BeforeAfterSlider from './BeforeAfterSlider';
 import PricingTable from './PricingTable';
-import heroClean from '../assets/hero_page_rynell_studio_clean.webp';
+import heroClean from '../assets/brand/hero-dark-1774.webp';
 import { useAuth } from '../contexts/AuthContext';
 import { ENABLE_COMMERCE } from '../config/features';
 import { triggerBlobDownload, triggerUrlDownload } from '../utils/downloadHelper';

@@ -1,4 +1,5 @@
-import boltSvg from '../assets/lightning_bolt_sticker_vector.svg';
+import logoSvg from '../assets/brand/rynell-studio-primary.svg';
+import logoOnLightSvg from '../assets/brand/rynell-studio-primary-on-light.svg';
 import { ENABLE_AI_STUDIO } from '../config/features';
 import { usePro } from '../pro/ProContext';
 import { TIP_URL } from '../config/site';
@@ -10,8 +11,8 @@ const Footer = ({ onContactClick }) => {
       <div className="container footer-container">
         <div className="footer-top">
           <a href="/" className="footer-brand-link" aria-label="Rynell Studio home">
-            <img src={boltSvg} alt="" width={26} height={26} className="footer-bolt" />
-            <span className="footer-logo">RYNELL STUDIO</span>
+            <img src={logoSvg} alt="" width={225} height={48} className="footer-logo on-dark" />
+            <img src={logoOnLightSvg} alt="" width={225} height={48} className="footer-logo on-light" loading="lazy" />
           </a>
 
           <nav className="footer-nav" aria-label="Footer tools navigation">
@@ -155,18 +156,9 @@ const Footer = ({ onContactClick }) => {
           text-decoration: none;
           color: var(--text-primary);
         }
-        .footer-bolt {
-          width: 26px;
-          height: 26px;
-          object-fit: contain;
-        }
-        .footer-logo {
-          font-family: var(--font-heading);
-          font-size: 1.85rem;
-          letter-spacing: 2px;
-          transform: skewX(-10deg);
-          display: inline-block;
-        }
+        .footer-logo { width: auto; height: 48px; margin-left: -4px; }
+        .footer-logo.on-light, body.light-theme .footer-logo.on-dark { display: none; }
+        body.light-theme .footer-logo.on-light { display: block; }
         .footer-nav {
           display: flex;
           align-items: center;

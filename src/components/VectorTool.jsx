@@ -9,7 +9,7 @@ import { usePro } from '../pro/ProContext';
 import ProBadge from '../pro/ProBadge';
 import ProHint, { useProHint } from '../pro/ProHint';
 import { OUTLINE_COLOURS, OUTLINE_WIDTH, PRECISION, optimizeSvg, outlineSvg } from '../pro/svgExtras';
-import sampleLogoUrl from '../assets/lightning_bolt_sticker_vector.svg';
+import sampleLogoUrl from '../assets/brand/rynell-studio-sticker.svg';
 import samplePhotoUrl from '../assets/studio_portrait.jpg';
 
 // Vector: trace a raster logo, icon or photo into an SVG, locally in the browser.
@@ -317,7 +317,7 @@ const VectorTool = ({ initialStyle = 'flat' }) => {
       setStyle(nextStyle);
       setSharpCfg(sharpPresetFor(nextStyle));
       setClassicCfg(classicPresetFor(nextStyle));
-      await loadFiles([new File([blob], isLogo ? 'rynell-bolt-sample.svg' : 'rynell-portrait-sample.jpg', { type: isLogo ? 'image/svg+xml' : 'image/jpeg' })]);
+      await loadFiles([new File([blob], isLogo ? 'rynell-logo-sample.svg' : 'rynell-portrait-sample.jpg', { type: isLogo ? 'image/svg+xml' : 'image/jpeg' })]);
     } catch {
       setError('Could not load the sample image.');
     }
@@ -751,7 +751,7 @@ const VectorTool = ({ initialStyle = 'flat' }) => {
 
             <div className="vt-sample-bar">
               <span>Try a sample:</span>
-              <button type="button" className="vt-pill" onClick={() => loadSample('logo')}>Bolt logo</button>
+              <button type="button" className="vt-pill" onClick={() => loadSample('logo')}>Studio logo</button>
               <button type="button" className="vt-pill" onClick={() => loadSample('photo')}>Portrait photo</button>
               {source && <button type="button" className="vt-pill vt-pill-quiet" onClick={clearAll}>Start over</button>}
             </div>

@@ -1,14 +1,13 @@
 import { useEffect, useRef } from "react";
-import heroImgDark from "../assets/hero_page_rynell_studio_clean.webp";
-import heroImgLight from "../assets/hero_page_rynell_studio_clean_light.webp";
-import heroImgDarkSmall from "../assets/hero_page_rynell_studio_clean-828.webp";
-import heroImgLightSmall from "../assets/hero_page_rynell_studio_clean_light-828.webp";
+import heroImgDark from "../assets/brand/hero-dark-1774.webp";
+import heroImgLight from "../assets/brand/hero-light-1774.webp";
+import heroImgDarkSmall from "../assets/brand/hero-dark-900.webp";
+import heroImgLightSmall from "../assets/brand/hero-light-900.webp";
 import { ENABLE_AI_STUDIO } from "../config/features";
 
 /*
  * Alternative hero headlines for Thomas to choose from:
  * - MAKE IT LOUDER.
- * - TOOLS WITH A BOLT IN THEM.
  */
 
 const Hero = () => {
@@ -32,11 +31,11 @@ const Hero = () => {
       <div className="hero-bg-container">
         <img
           src={heroImgDark}
-          srcSet={`${heroImgDarkSmall} 828w, ${heroImgDark} 1672w`}
-          sizes="100vw"
+          srcSet={`${heroImgDarkSmall} 900w, ${heroImgDark} 1774w`}
+          sizes="(max-width: 768px) 640px, (min-aspect-ratio: 2/1) 100vw, 200vh"
           alt=""
-          width={1672}
-          height={941}
+          width={1774}
+          height={887}
           decoding="async"
           className="hero-bg-img img-dark"
           fetchPriority="high"
@@ -46,11 +45,11 @@ const Hero = () => {
         />
         <img
           src={heroImgLight}
-          srcSet={`${heroImgLightSmall} 828w, ${heroImgLight} 1672w`}
-          sizes="100vw"
+          srcSet={`${heroImgLightSmall} 900w, ${heroImgLight} 1774w`}
+          sizes="(max-width: 768px) 640px, (min-aspect-ratio: 2/1) 100vw, 200vh"
           alt=""
-          width={1672}
-          height={941}
+          width={1774}
+          height={887}
           decoding="async"
           className="hero-bg-img img-light"
           loading="lazy"
@@ -182,21 +181,25 @@ const Hero = () => {
         .hero-cta-primary:focus-visible .hero-cta-face { outline-color: var(--text-primary); }
 
         .hero-section {
+          --hero-bg: #000424; /* the left edge of the picture, so it runs on into the page */
           min-height: 100vh;
-          background-color: var(--bg-primary);
+          background-color: var(--hero-bg);
           position: relative;
           overflow: hidden;
           display: flex;
           align-items: center;
-          padding: 0 5%;
+          padding: 114px 5% 1.5rem;
         }
 
+        body.light-theme .hero-section { --hero-bg: #fff; }
+
+        /* Starts under the fixed header, so it never covers the logo. */
         .hero-bg-container {
           position: absolute;
-          top: 0;
+          top: 94px;
           left: 0;
           width: 100%;
-          height: 100%;
+          height: calc(100% - 94px);
           z-index: 0;
           overflow: hidden;
         }
@@ -238,17 +241,25 @@ const Hero = () => {
         }
 
         .hero-bg-img {
-          width: 100%;
+          position: absolute;
+          top: 0;
+          right: 0;
+          /* As tall as the section, held to the right. What doesn't fit is cut off on the left. */
+          width: auto;
+          max-width: none;
           height: 100%;
-          object-fit: contain;
-          object-position: right center;
+          aspect-ratio: 2;
+        }
+        /* Wider than the picture: its left edge fades into the background. */
+        @media (min-aspect-ratio: 9/5) {
+          .hero-bg-img { -webkit-mask: linear-gradient(90deg, transparent, #000 18%); mask: linear-gradient(90deg, transparent, #000 18%); }
         }
 
         .hero-bg-img.img-light {
           display: none;
         }
 
-        /* Strike: when the art has loaded, it is cut in along the bolt's diagonal from the top
+        /* Strike: when the art has loaded, it is cut in along the logo's diagonal from the top
            right, overexposed like a lightning flash, settling to its real colour. Runs once per
            page load (classes on <html>, set by the script in index.html), only on the dark image
            shown at load. The text is never hidden. A sliver shows from the first frame. */
@@ -284,13 +295,10 @@ const Hero = () => {
         }
 
         .hero-bg-overlay {
-          display: none;
           position: absolute;
-          top: 0;
-          left: 0;
-          width: 100%;
-          height: 100%;
-          background: linear-gradient(90deg, var(--bg-primary) 0%, transparent 100%);
+          inset: 0;
+          /* Holds the dots down behind the text. */
+          background: linear-gradient(90deg, var(--hero-bg) 12%, transparent 46%);
         }
 
         .hero-content {
@@ -315,7 +323,7 @@ const Hero = () => {
           line-height: 1.2;
           letter-spacing: 2px;
           color: var(--primary-orange);
-          text-shadow: 1px 1px 0 var(--bg-primary);
+          text-shadow: 1px 1px 0 var(--hero-bg);
         }
 
         .hero-title {
@@ -323,7 +331,7 @@ const Hero = () => {
           font-family: var(--font-heading);
           font-size: 6rem;
           color: var(--text-primary);
-          text-shadow: 0 0 10px var(--bg-primary), 3px 3px 0 var(--border-color);
+          text-shadow: 0 0 10px var(--hero-bg), 3px 3px 0 var(--border-color);
           margin-bottom: 0;
           line-height: 0.9;
         }
@@ -379,21 +387,25 @@ const Hero = () => {
           letter-spacing: normal;
           text-transform: none;
           font-weight: 400;
-          text-shadow: 1px 1px 0 var(--bg-primary);
+          text-shadow: 1px 1px 0 var(--hero-bg);
         }
 
-        /* Laptop widths: the copy runs over the art's white lettering, so a scrim holds the
-           left side down (mobile has its own vertical overlay below). */
+        @media (min-width: 1280px) and (max-height: 760px) {
+          .hero-section .hero-title { font-size: 5rem; }
+        }
+
+        /* Small laptops and tablets: a smaller picture beside the text, faded out all round. */
         @media (min-width: 769px) and (max-width: 1279px) {
-          .hero-bg-overlay {
-            display: block;
-            background: linear-gradient(
-              90deg,
-              var(--bg-primary) 0%,
-              color-mix(in srgb, var(--bg-primary) 82%, transparent) 38%,
-              transparent 60%
-            );
+          .hero-bg-img {
+            top: 50%;
+            height: 52vw;
+            margin-top: -26vw;
+            -webkit-mask: linear-gradient(90deg, transparent 8%, #000 40%), linear-gradient(transparent, #000 9%, #000 88%, transparent);
+            -webkit-mask-composite: source-in;
+            mask: linear-gradient(90deg, transparent 8%, #000 40%) intersect, linear-gradient(transparent, #000 9%, #000 88%, transparent);
           }
+          .hero-text-container { max-width: 45vw; }
+          .hero-section .hero-title { font-size: clamp(3.4rem, 7vw, 5rem); }
         }
 
         /* Responsive Viewports */
@@ -408,14 +420,16 @@ const Hero = () => {
             padding: 0 2rem;
           }
           .hero-bg-overlay {
-            display: block;
-            background: linear-gradient(180deg, transparent 0%, var(--bg-primary) 100%);
+            background: none;
           }
+          /* The picture sits above the text, held to the right. */
+          .hero-bg-container { top: 72px; height: 320px; }
           .hero-bg-img {
-            object-position: top right;
-            transform: scale(0.92);
-            transform-origin: top right;
+            -webkit-mask: linear-gradient(#000 82%, transparent);
+            mask: linear-gradient(#000 82%, transparent);
           }
+          .hero-section > .section-label { display: none; } /* the header and the picture say it */
+          .hero-content { padding-top: 25rem; padding-bottom: 3rem; }
           .hero-title {
             font-size: 4rem;
           }
@@ -427,20 +441,12 @@ const Hero = () => {
         @media (max-width: 480px) {
         .hero-section {
            padding: 0 1.5rem;
-                   margin-top: 5rem;
-
           }
-            .hero-content {
-                padding-top: 6rem;
-            }
-          .hero-bg-img {
-            object-position: top right;
-            transform: scale(1.5);
-            transform-origin: top right;
-          }
+          .hero-bg-container { height: 270px; }
+          .hero-content { padding-top: 21.5rem; }
           .hero-title {
             font-size: 3rem;
-            text-shadow: 0 0 10px var(--bg-primary), 2px 2px 0 var(--border-color);
+            text-shadow: 0 0 10px var(--hero-bg), 2px 2px 0 var(--border-color);
           }
           .hero-description {
             font-size: 1.05rem;

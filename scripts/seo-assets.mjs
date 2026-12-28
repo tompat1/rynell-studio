@@ -25,7 +25,7 @@ function wrap(label, max = 13) {
   return lines;
 }
 
-function ogSvg({ label, kicker, footer, boltDataUri }) {
+function ogSvg({ label, kicker, footer, stickerDataUri }) {
   const lines = wrap(label.toUpperCase());
   const longest = Math.max(...lines.map((l) => l.length));
   // Bebas caps are about 0.42 em wide: keep the longest line inside the 600 px text column.
@@ -44,7 +44,7 @@ function ogSvg({ label, kicker, footer, boltDataUri }) {
   <rect width="1200" height="630" fill="url(#dots)"/>
   <rect x="62" y="62" width="1086" height="516" fill="#FF6A00"/>
   <rect x="48" y="48" width="1086" height="516" fill="#000" stroke="#fff" stroke-width="6"/>
-  <image x="120" y="120" width="320" height="392" href="${boltDataUri}" xlink:href="${boltDataUri}"/>
+  <image x="120" y="120" width="320" height="392" href="${stickerDataUri}" xlink:href="${stickerDataUri}"/>
   <text x="520" y="150" font-family="Bebas Neue" font-size="46" letter-spacing="4" fill="#FF6A00">${esc(kicker)}</text>
   ${text('#FF6A00', 6, 6)}
   ${text('#FFFFFF', 0, 0)}
@@ -53,8 +53,8 @@ function ogSvg({ label, kicker, footer, boltDataUri }) {
 }
 
 export async function writeOgImages(routes, dist) {
-  const bolt = await fs.readFile(path.join(root, 'src/assets/lightning_bolt_sticker_vector.svg'));
-  const boltDataUri = `data:image/svg+xml;base64,${bolt.toString('base64')}`;
+  const sticker = await fs.readFile(path.join(root, 'src/assets/brand/rynell-studio-sticker.svg'));
+  const stickerDataUri = `data:image/svg+xml;base64,${sticker.toString('base64')}`;
   await fs.mkdir(path.join(dist, 'og'), { recursive: true });
   for (const route of routes) {
     const isHome = route.path === '/';
@@ -62,7 +62,7 @@ export async function writeOgImages(routes, dist) {
       label: isHome ? 'Free creative tools' : route.ogLabel || route.crumb || route.h1,
       kicker: isHome ? 'studio.rynell.org' : route.kind === 'guide' ? 'Rynell Studio · Guide' : route.appName ? `Rynell Studio · ${route.appName}` : 'Rynell Studio',
       footer: route.kind === 'tool' || isHome ? 'Free · Runs in your browser · No sign-up' : route.kind === 'guide' ? 'By Thomas Rynell · studio.rynell.org' : 'studio.rynell.org',
-      boltDataUri
+      stickerDataUri
     });
     const png = new Resvg(svg, {
       fitTo: { mode: 'width', value: 1200 },

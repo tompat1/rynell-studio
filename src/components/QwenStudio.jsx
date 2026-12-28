@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import BeforeAfterSlider from './BeforeAfterSlider';
-import heroClean from '../assets/hero_page_rynell_studio_clean.webp';
+import heroClean from '../assets/brand/hero-dark-1774.webp';
 import { triggerUrlDownload } from '../utils/downloadHelper';
 
 export const QWEN_USE_CASES = [
