@@ -95,7 +95,7 @@ const Footer = ({ onContactClick }) => {
           <p className="footer-privacy">
             {ENABLE_AI_STUDIO
               ? 'Most tools run locally in your browser; files you upload to AI Studio are processed on our servers.'
-              : 'All tools run locally in your browser — your files never leave your device.'}
+              : 'The tools run in your browser, and your files stay on your device. The one exception is AI fill in the Photo Editor, which asks first.'}
           </p>
           <nav className="footer-legal" aria-label="Pro and legal">
             <a href="/pro">Pro</a>

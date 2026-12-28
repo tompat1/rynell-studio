@@ -3,18 +3,26 @@ import { createPortal } from 'react-dom';
 import { mountEditor } from '../editor/mount';
 import ProHint, { useProHint } from '../pro/ProHint';
 import { usePro } from '../pro/ProContext';
+import { getLicenseSnapshot } from '../pro/licenseStore';
 import { track, trackExport, trackToolStart } from '../utils/analytics';
 
-// What is counted: that a photo was opened, how layers were made, and what was saved.
+// What is counted: that a photo was opened, how layers were made, that AI fill was used, and what was saved.
 const COUNT = {
   open: () => trackToolStart('editor'),
   layers: (how) => track('editor_layers', { how }),
+  fill: () => track('editor_ai_fill'),
   // A project isn't a finished picture, so it doesn't count towards the note about Pro.
   save: (format) => (format === 'project' ? track('tool_export', { tool: 'editor', format }) : trackExport('editor', format))
 };
 const onUse = (what, detail) => COUNT[what](detail);
 // Where the note about each Pro extra goes in the editor's panel.
-const NOTES = { 'editor-looks': 'style-hint', 'editor-effects': 'style-hint', 'editor-fonts': 'font-hint', 'editor-shapes': 'shapes-hint' };
+const NOTES = { 'editor-looks': 'style-hint', 'editor-effects': 'style-hint', 'editor-fonts': 'font-hint', 'editor-shapes': 'shapes-hint', 'editor-ai-fill': 'ai-hint' };
+// AI fill runs on the gateway, which checks the Pro key and counts the fills.
+const GATEWAY = import.meta.env.VITE_CLOUDFLARE_WORKER_URL || 'https://rynell-ai-gateway.thomasrynell.workers.dev';
+const ai = {
+  url: `${GATEWAY}/api/fill`,
+  who: () => { const { key = '', instanceId = '' } = getLicenseSnapshot() ?? {}; return { key, instanceId }; }
+};
 
 /** The photo editor is plain JavaScript (src/editor). This gives it a place on the page, and Pro. */
 const PhotoEditor = () => {
@@ -27,6 +35,7 @@ const PhotoEditor = () => {
 
   useEffect(() => {
     editor.current = mountEditor(ref.current, {
+      ai,
       onUse,
       isPro: () => pro.current,
       askPro: (feature) => {

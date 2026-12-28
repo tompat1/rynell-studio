@@ -60,6 +60,8 @@ try {
   assert.equal((await process_({})).status, 403);
   assert.equal((await process_({ Origin: 'https://example.com' })).status, 403);
   ok('AI requests from elsewhere are refused');
+  assert.equal((await process_({ ...SITE, 'X-Test-Studio': '' })).status, 404);
+  ok('the AI Studio route is closed unless it is switched on');
   const first = await process_();
   assert.equal(first.status, 200);
   assert.match((await first.json()).outputUrl, /^data:image\/png/);
@@ -73,16 +75,27 @@ try {
   assert.equal((await fill('good', { width: '5000' })).status, 400);
   ok('AI fill needs a working Pro key and a sensible picture');
   asked = 0;
-  const picture = await fill('good');
-  assert.deepEqual([picture.status, picture.headers.get('content-type')], [200, 'image/png']);
-  assert.equal((await fill('good')).status, 200);
+  const first3 = await fill('good');
+  assert.equal(first3.status, 200);
+  const { images, left } = await first3.json();
+  assert.deepEqual([images.length, left], [3, 9]);
+  assert.match(images[0], /^iVBOR/);
+  assert.equal((await (await fill('good')).json()).left, 8);
   assert.equal(asked, 1);
-  ok('a Pro key gets a picture, and is only checked once an hour');
-  const many = [];
-  for (let i = 0; i < 6; i++) many.push(...await Promise.all(Array.from({ length: 25 }, () => fill('good').then((r) => r.status))));
-  assert.deepEqual([many.filter((s) => s === 200).length, many.filter((s) => s === 429).length], [148, 2]);
-  assert.equal((await fill('good2')).status, 200);
-  ok('one key gets 150 pictures a day, and does not use up another key’s');
+  ok('a Pro key gets three versions for one fill, hears how many are left, and is only checked once an hour');
+  assert.equal((await fill('good', { width: '256' })).status, 502);
+  assert.equal((await (await fill('good', { width: '272' })).json()).images.length, 2);
+  assert.equal((await (await fill('good')).json()).left, 6);
+  ok('a fill that gives nothing is not counted, and one failed version is no problem');
+  const many = await Promise.all(Array.from({ length: 10 }, () => fill('good').then((r) => r.status)));
+  assert.deepEqual([many.filter((s) => s === 200).length, many.filter((s) => s === 429).length], [6, 4]);
+  assert.match((await (await fill('good')).json()).error, /all 10 AI fills for this month.*on 1 [A-Z]/);
+  assert.equal((await (await fill('good2')).json()).left, 9);
+  ok('one key gets exactly 10 a month, and does not use up another key’s');
+  const all = await Promise.all(['good2', 'good3'].flatMap((key) => Array.from({ length: 9 }, () => fill(key).then((r) => r.status))));
+  assert.deepEqual([all.filter((s) => s === 200).length, all.filter((s) => s === 429).length], [14, 4]);
+  assert.match((await (await fill('good4')).json()).error, /used up for today/);
+  ok('everyone together gets 25 a day');
 } catch (err) {
   await new Promise((r) => { setTimeout(r, 1000); }); // the worker's log lags a little
   console.log(log);

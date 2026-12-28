@@ -39,7 +39,7 @@ const ProPage = ({ route }) => {
   return (
     <PageShell
       route={route}
-      lead={`${PRO_FEATURES.length} extra features across Profile Pic, Photo Editor, Convert, Vector and GIF Maker, unlocked with one payment. No subscription, no account, and your files still never leave your device.`}
+      lead={`${PRO_FEATURES.length} extra features across Profile Pic, Photo Editor, Convert, Vector and GIF Maker, unlocked with one payment. No subscription, no account.`}
     >
       <section className="pro-page-hero-offer" aria-label="Price">
         <p className="pro-page-price">
@@ -67,7 +67,7 @@ const ProPage = ({ route }) => {
           </li>
           <li>
             <strong>Private, like the free tools</strong>
-            <span>Pro runs in your browser too, so your files stay on your device. Unlocking it sends your license key and a device label, to check the key.</span>
+            <span>Pro runs in your browser too, so your files stay on your device. The one exception is AI fill in the Photo Editor, which asks first. Unlocking Pro sends your license key and a device label, to check the key.</span>
           </li>
           <li>
             <strong>Free stays free</strong>

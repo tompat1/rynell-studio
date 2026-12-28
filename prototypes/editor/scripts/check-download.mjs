@@ -32,7 +32,7 @@ try {
   await page.waitForTimeout(300);
   await shot('start');
   assert.equal(await page.isVisible('#get'), false);
-  assert.equal(await page.isVisible('#ai'), !onSite); ok(`AI fill is ${onSite ? 'not on the site' : 'on the workbench'}`);
+  assert.ok(await page.isDisabled('#ai')); assert.equal(await page.isVisible('#ai .ed-pro'), onSite); ok(`AI fill waits for something to fill${onSite ? ', and says it is Pro' : ''}`);
   await page.click('#samples button:nth-child(1)');
   await page.waitForSelector('#get-yes');
   await shot('question');

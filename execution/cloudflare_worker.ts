@@ -464,6 +464,10 @@ export default {
 
     // Endpoint 1: Start Upscale / Vectorize / Qwen Edit Job
     if (url.pathname === '/api/process' && request.method === 'POST') {
+      // AI Studio is off on the site. Left open, this route would use up the free daily AI that Pro customers share.
+      if ((env as { AI_STUDIO?: string }).AI_STUDIO !== 'on') {
+        return Response.json({ error: 'AI Studio is switched off.' }, { status: 404, headers: corsHeaders });
+      }
       // Each request can cost AI credits. The origin check stops other websites, the limits stop scripts.
       if (!ALLOWED_ORIGINS.includes(request.headers.get('Origin') || '')) {
         return Response.json({ error: 'Not allowed from here.' }, { status: 403, headers: corsHeaders });

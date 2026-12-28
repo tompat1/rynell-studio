@@ -1,5 +1,6 @@
 // SEO tool pages. Each loads one tool, in the right mode, with copy written for that one job.
-// Claims must stay true to the code: every tool here runs in the browser and uploads nothing.
+// Claims must stay true to the code: every tool here runs in the browser and uploads nothing, except AI fill
+// in the Photo Editor (Pro), which sends part of a photo to the gateway.
 // /images-to-gif was dropped: same tool, same mode and same intent as /gif-maker (see TRIM-NOTES B2).
 
 // Breadcrumb section per tool (see breadcrumbs.js); a page can override it.
@@ -1007,11 +1008,11 @@ export const TOOL_PAGES = [
     group: 'Photo Editor',
     title: 'Photo editor with automatic layers · Free, no sign-up',
     description:
-      'Open a photo and move the things in it. The editor finds the objects, makes each one a layer and fills in what was behind. Free, and your photo stays on your device.',
+      'Open a photo and move the things in it. The editor finds the objects, makes each one a layer and fills in what was behind. Free, and it runs in your browser.',
     h1: 'Photo editor',
     crumb: 'Photo editor',
     appName: 'Photo Editor',
-    lead: 'Open a photo and move the things in it. The editor finds the objects, turns them into layers and fills in what was behind them. It’s free, and your photo stays on your device.',
+    lead: 'Open a photo and move the things in it. The editor finds the objects, turns them into layers and fills in what was behind them. It’s free, and your photo stays on your device unless you use AI fill, a Pro extra that asks first.',
     steps: [
       'Open a photo, or drop one on the poster. You can add text and other images, crop and save right away.',
       'Choose Find all objects, or Pick one myself for just the thing you want. The first time, this downloads about 130 MB, or 65 MB for picking. After that, your browser keeps it.',
@@ -1026,14 +1027,14 @@ export const TOOL_PAGES = [
     notes: [
       'Automatic layers work best on photos with a few clear objects. In a busy photo some things are missed, and the filled-in parts are a guess: look at them closely before you use the picture.',
       'On a computer, photos keep their full size up to about 24 megapixels, such as 6000 × 4000. Bigger ones are scaled down to that. On phones, tablets and computers with little memory, the longest side becomes 2048 pixels.',
-      'In a big photo, the filled-in parts are softer than the rest when you look at them at 100%.',
+      'In a big photo, the filled-in parts are softer than the rest when you look at them at 100%, also with AI fill.',
       'It works best on a computer. Chrome and Edge are the fastest, because they can use the graphics chip to find objects.',
-      'The models are open source: RF-DETR, SlimSAM, MI-GAN and LaMa. Here are [their licences](/licenses/photo-editor.txt).'
+      'The models are open source: RF-DETR, SlimSAM, MI-GAN and LaMa. Here are [their licences](/licenses/photo-editor.txt). AI fill uses FLUX.2 klein, which runs at Cloudflare.'
     ],
     faq: [
-      { q: 'Are my photos uploaded?', a: 'No. The models are downloaded to your browser and the work happens on your device.' },
+      { q: 'Are my photos uploaded?', a: 'Not by anything that is free: the models are downloaded to your browser and the work happens on your device. Only AI fill, a [Pro](/pro) extra, sends something: the part of the photo around the spot you are filling, which can be all of it for a big spot. It goes to Cloudflare, which runs the AI and doesn’t keep the picture. The editor asks before the first time.' },
       { q: 'Why does it download up to 130 MB?', a: 'Finding objects and filling in what is behind them takes AI models. They run on your device instead of on a server, so your browser needs its own copy. Text, crop and adding images work without them.' },
-      { q: 'What does Pro add here?', a: 'Effects around a layer, such as a sticker edge, shadow or glow, looks for one layer or only the background, four display fonts, and one design in every post shape as a ZIP. They are in [Pro](/pro). Everything else in the editor is free.' },
+      { q: 'What does Pro add here?', a: 'Effects around a layer, such as a sticker edge, shadow or glow, looks for one layer or only the background, four display fonts, one design in every post shape as a ZIP, and 10 AI fills a month, which redraw the space behind something with a bigger AI model. They are in [Pro](/pro). Everything else in the editor is free.' },
       { q: 'What is a project file?', a: 'A .rynell file with the photo and all its layers, texts and crop. Open it here later to carry on. The undo steps aren’t kept.' }
     ],
     related: ['/remove-background-profile-picture', '/compress-image', '/convert', '/gif-maker']

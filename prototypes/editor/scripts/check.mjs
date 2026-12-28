@@ -21,7 +21,7 @@ await page.goto(process.env.EDITOR_URL || 'http://localhost:5199/');
 await page.waitForFunction(() => window.editor?.state().ready, null, { timeout: 30000 });
 await page.setInputFiles('#file', photo);
 await page.waitForTimeout(300); await page.click('#get-yes'); // the page has scrolled to the editor by then
-await done('layers? in');
+await done('^Found \\d');
 const start = await state();
 const top = start.layers.at(-1);
 const mid = await at(top.x + top.w / 2, top.y + top.h / 2);
@@ -76,7 +76,7 @@ assert.equal(png.readUInt32BE(16), start.w); assert.equal(png.readUInt32BE(20), 
 
 await page.selectOption('#filler', 'lama');
 await page.waitForFunction(() => !window.editor.state().summary);
-await done('layers? in', 45000); ok('calm fill runs'); // its model alone takes about 15 s to set up
+await done('^(Found \\d|No clear)', 45000); ok('calm fill runs'); // its model alone takes about 15 s to set up
  console.log(await page.textContent('#status'));
 await page.screenshot({ path: path.join(out, 'calm.png') });
 assert.deepEqual(problems, []); ok('no errors on the page');

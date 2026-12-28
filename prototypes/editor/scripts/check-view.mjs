@@ -49,7 +49,16 @@ try {
   assert.equal(await wide(), w); assert.ok(await seen('#add')); ok('L brings it back');
   await page.setViewportSize({ width: 390, height: 844 }); await page.waitForTimeout(300); await shot('phone');
   const tall = () => page.evaluate(() => document.getElementById('stage').clientHeight);
-  const h = await tall(); await page.click('#fold'); await page.waitForTimeout(200); assert.ok(await tall() > h * 1.4); await shot('phone-folded'); ok('on a phone too');
+  const h = await tall(); await page.click('#fold'); await page.waitForTimeout(200); await shot('phone-folded'); assert.ok(await tall() > h); // with the settings of the text under it
+  await page.evaluate(() => window.editor.setSelected([])); await page.waitForTimeout(200); assert.ok(await tall() > h * 1.4); ok('on a phone too');
+  // Everything about the file on one row, on a phone and a small laptop; messages stay off the zoom buttons and the panel.
+  for (const width of [390, 1024]) {
+    await page.setViewportSize({ width, height: 800 }); await page.waitForTimeout(200);
+    const y = await page.evaluate(() => ['open', 'ai', 'undo', 'save', 'close'].map((id) => { const b = document.getElementById(id).getBoundingClientRect(); return b.top + b.height / 2; }));
+    assert.ok(Math.max(...y) - Math.min(...y) < 6, `${width}: ${y}`);
+    assert.ok(await page.evaluate(() => { const [m, z, s] = ['status', 'zoom', 'stage'].map((id) => document.getElementById(id).getBoundingClientRect()); return m.bottom <= z.top && m.bottom <= s.bottom; }), `${width}: the message covers something`);
+  }
+  await page.setViewportSize({ width: 390, height: 844 }); ok('one row of file buttons, and messages cover no buttons');
   // The toolbar stays under the menu while the page scrolls, until the editor is out of view.
   for (const [width, height] of [[390, 844], [1400, 900]]) {
     await page.setViewportSize({ width, height });

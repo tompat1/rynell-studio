@@ -3,6 +3,7 @@ import { boxMean, bounds, dilate, resample } from './masks.js';
 
 const LONG = 1024;
 const canvasOf = (w, h) => new OffscreenCanvas(w, h).getContext('2d', { willReadFrequently: true });
+const blank = (w, h) => new OffscreenCanvas(w, h).getContext('2d'); // for drawing only: much faster when it is big
 
 /** The part of a w × h picture to send: the hole with plenty around it. */
 function cropFor(b, w, h) {
@@ -86,22 +87,21 @@ function seam(filled, known, hole, w, h) {
   return count ? sum / count : 0;
 }
 
-const VERSIONS = 3; // the model is hit and miss, and cheap
-
-async function ask(image, width, height, seed) {
+/** Sends the picture and gets a few versions back: { images, left }. `left` is missing when nobody counts. */
+async function ask({ url, who }, image, width, height, seed) {
   const form = new FormData();
+  for (const [name, value] of Object.entries({ width, height, seed, ...who() })) form.append(name, value);
   form.append('image', image, 'photo.png');
-  form.append('width', width);
-  form.append('height', height);
-  form.append('seed', seed);
   let res;
   try {
-    res = await fetch('/api/fill', { method: 'POST', body: form, signal: AbortSignal.timeout(60000) });
+    res = await fetch(url, { method: 'POST', body: form, signal: AbortSignal.timeout(60000) });
   } catch {
     throw new Error('AI fill could not be reached.');
   }
-  if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || 'AI fill is not running.');
-  return createImageBitmap(await res.blob());
+  const answer = await res.json().catch(() => ({}));
+  if (!res.ok || !answer.images?.length) throw new Error(answer.error || 'AI fill did not work.');
+  const pictures = answer.images.map((data) => createImageBitmap(new Blob([Uint8Array.from(atob(data), (c) => c.charCodeAt(0))])));
+  return { images: await Promise.all(pictures), left: answer.left };
 }
 
 /**
@@ -134,53 +134,105 @@ function spread(picture) {
   return below;
 }
 
+/** Part of a picture, drawn at its own size by `paint`. */
+function partOf(paint, { x, y, w, h }) {
+  const c = blank(w, h);
+  c.translate(-x, -y);
+  paint(c);
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  return c.canvas;
+}
+
+function sized(picture, w, h) {
+  const c = canvasOf(w, h);
+  c.imageSmoothingQuality = 'high';
+  c.drawImage(picture, 0, 0, w, h);
+  return c;
+}
+
+/** Around the hole, in whole pixels. Found on a small copy, so it is a little roomy. Null if there is no hole. */
+function boundsOf(hole, w, h) {
+  const k = Math.min(1, LONG / Math.max(w, h));
+  const sw = Math.ceil(w * k);
+  const sh = Math.ceil(h * k);
+  const c = canvasOf(sw, sh);
+  c.imageSmoothingQuality = 'high';
+  c.scale(k, k);
+  hole(c);
+  const { data } = c.getImageData(0, 0, sw, sh);
+  const b = bounds(new Uint8Array(sw * sh).map((_, i) => (data[i * 4 + 3] > 64 ? 1 : 0)), sw, sh);
+  if (!b) return null;
+  const room = k < 1 ? 2 : 0;
+  const x = Math.max(0, Math.floor((b.x - room) / k));
+  const y = Math.max(0, Math.floor((b.y - room) / k));
+  return { x, y, w: Math.min(w, Math.ceil((b.x + b.w + room) / k)) - x, h: Math.min(h, Math.ceil((b.y + b.h + room) / k)) - y };
+}
+
+/** Keeps the picture only inside the hole, and fades it in over the hole's last `r` pixels, so the join doesn't show. */
+function keepInside(c, hole, r) {
+  const { width: w, height: h } = c.canvas;
+  const outside = blank(w, h);
+  outside.fillRect(0, 0, w, h);
+  outside.globalCompositeOperation = 'destination-out';
+  outside.drawImage(hole, 0, 0);
+  // How much of what is around each pixel lies outside, times two: a few shifted copies on top of each other.
+  const near = blank(w, h);
+  near.globalCompositeOperation = 'lighter';
+  near.globalAlpha = 2 / 16;
+  for (let i = 0; i < 16; i++) {
+    const far = i % 2 ? r : r / 2;
+    near.drawImage(outside.canvas, Math.round(far * Math.cos((i * Math.PI) / 8)), Math.round(far * Math.sin((i * Math.PI) / 8)));
+  }
+  c.globalCompositeOperation = 'destination-out';
+  c.drawImage(near.canvas, 0, 0);
+  c.drawImage(outside.canvas, 0, 0);
+  c.globalCompositeOperation = 'source-over';
+}
+
 /**
- * Fills the opaque parts of `hole` in `scene` (both 2d contexts of the same size).
- * Returns { canvas, x, y } with only the filled pixels, or null if there is no hole.
+ * Fills a hole. `scene` and `hole` draw the picture and the hole in it (opaque), both w × h, on a 2d
+ * context. `service` is { url, who }: where to send it, and a function with the fields that say who asks.
+ * Returns { canvas, x, y, left } with only the filled pixels, or null if there is no hole.
+ * The model's answer is never bigger than 1024 pixels, so everything is worked out at that size;
+ * only the last step is done at the size of the photo.
  */
-export async function aiFill(scene, hole, seed) {
-  const { width: W, height: H } = scene.canvas;
-  const all = hole.getImageData(0, 0, W, H).data;
-  const mask = new Uint8Array(W * H).map((_, i) => (all[i * 4 + 3] > 127 ? 1 : 0));
-  const b = bounds(mask, W, H);
+export async function aiFill({ w: W, h: H, scene, hole }, service, seed) {
+  const b = boundsOf(hole, W, H);
   if (!b) return null;
   const c = cropFor(b, W, H);
   const s = LONG / Math.max(c.w, c.h);
   const tw = Math.max(256, Math.round((c.w * s) / 16) * 16);
   const th = Math.max(256, Math.round((c.h * s) / 16) * 16);
 
-  const known = scene.getImageData(c.x, c.y, c.w, c.h);
-  const cut = new Uint8Array(c.w * c.h);
-  for (let y = 0; y < c.h; y++) cut.set(mask.subarray((y + c.y) * W + c.x, (y + c.y) * W + c.x + c.w), y * c.w);
-  const open = canvasOf(c.w, c.h);
-  const oi = open.createImageData(c.w, c.h);
-  dilate(cut, c.w, c.h, 1).forEach((v, i) => { if (!v) oi.data.set([known.data[i * 4], known.data[i * 4 + 1], known.data[i * 4 + 2], 255], i * 4); });
+  const known = sized(partOf(scene, c), tw, th).getImageData(0, 0, tw, th);
+  const gap = sized(partOf(hole, c), tw, th).getImageData(0, 0, tw, th).data;
+  const cut = new Uint8Array(tw * th).map((_, i) => (gap[i * 4 + 3] > 127 ? 1 : 0));
+  const open = canvasOf(tw, th);
+  const oi = open.createImageData(tw, th);
+  const near = Math.max(1, Math.round(s));
+  dilate(cut, tw, th, near).forEach((v, i) => { if (!v) oi.data.set([known.data[i * 4], known.data[i * 4 + 1], known.data[i * 4 + 2], 255], i * 4); });
   open.putImageData(oi, 0, 0);
-  const send = canvasOf(tw, th);
-  send.imageSmoothingQuality = 'high';
-  send.drawImage(spread(open.canvas), 0, 0, tw, th);
-  const image = await send.canvas.convertToBlob({ type: 'image/png' });
-  const answers = await Promise.allSettled(Array.from({ length: VERSIONS }, (_, i) => ask(image, tw, th, seed + i)));
-  const good = answers.filter((a) => a.status === 'fulfilled').map((a) => a.value);
-  if (!good.length) throw answers[0].reason;
+  const image = await spread(open.canvas).convertToBlob({ type: 'image/png' });
+  const { images, left } = await ask(service, image, tw, th, seed);
 
-  const back = canvasOf(c.w, c.h);
-  back.imageSmoothingQuality = 'high';
-  const edge = dilate(cut, c.w, c.h, 2);
+  const edge = dilate(cut, tw, th, near * 2);
   let px = null;
   let best = Infinity;
-  for (const answer of good) {
-    back.clearRect(0, 0, c.w, c.h);
-    back.drawImage(answer, 0, 0, c.w, c.h);
-    const one = back.getImageData(0, 0, c.w, c.h);
-    matchColours(one.data, known.data, edge, c.w, c.h);
-    const score = seam(one.data, known.data, cut, c.w, c.h);
+  for (const answer of images) {
+    const one = sized(answer, tw, th).getImageData(0, 0, tw, th);
+    answer.close();
+    matchColours(one.data, known.data, edge, tw, th);
+    const score = seam(one.data, known.data, cut, tw, th);
     if (score < best) { best = score; px = one; }
   }
-  // Fades in over the last few pixels, so the join doesn't show.
-  const soft = boxMean(Float32Array.from(cut), c.w, c.h, Math.max(1, Math.min(4, Math.round(Math.max(b.w, b.h) * 0.006))));
-  for (let i = 0; i < cut.length; i++) px.data[i * 4 + 3] = cut[i] ? Math.round(Math.min(1, Math.max(0, (soft[i] - 0.5) * 2)) * 255) : 0;
-  back.putImageData(px, 0, 0);
-  return { canvas: back.canvas, x: c.x, y: c.y };
-}
+  open.putImageData(px, 0, 0);
 
+  const x = Math.max(0, b.x - 8);
+  const y = Math.max(0, b.y - 8);
+  const at = { x, y, w: Math.min(W, b.x + b.w + 8) - x, h: Math.min(H, b.y + b.h + 8) - y };
+  const out = blank(at.w, at.h);
+  out.imageSmoothingQuality = 'high';
+  out.drawImage(open.canvas, c.x - x, c.y - y, c.w, c.h);
+  keepInside(out, partOf(hole, at), Math.max(1, Math.min(4, Math.round(Math.max(b.w, b.h) * 0.006))));
+  return { canvas: out.canvas, x, y, left };
+}

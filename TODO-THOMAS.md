@@ -29,7 +29,7 @@ What's left after trim-3. Everything here needs your accounts or your decisions.
   3. Redeploy (or wait for the next push), then paste the key into "I have a key" on any browser.
   4. To revoke it, change or delete the variable: devices drop Pro at their next daily check.
   5. Once, also buy Pro for €0 with a one-use 100% discount code in Polar, to see what a buyer sees.
-- [ ] **5a. Update the Pro description in Polar** (added 2026-12-20; done 2026-12-25; **again needed 2026-12-28: Photo Editor added, paste it when the editor's Pro extras are live**). Pro now has extras in all five tools, so the live product "Rynell Studio Pro" should list them. Paste this into the product's description (Polar takes Markdown). It matches the feature list in `src/pro/proFeatures.js`, so if Pro changes, update both. Check that "up to 3 browsers" still matches the License Keys activation limit.
+- [ ] **5a. Update the Pro description in Polar** (added 2026-12-20; done 2026-12-25; **again needed 2026-12-28: Photo Editor added, paste it when AI fill is live, because it is in the text**). Pro now has extras in all five tools, so the live product "Rynell Studio Pro" should list them. Paste this into the product's description (Polar takes Markdown). It matches the feature list in `src/pro/proFeatures.js`, so if Pro changes, update both. Check that "up to 3 browsers" still matches the License Keys activation limit.
 
   Short version, where Polar asks for one: "One-time unlock: extra features in Profile Pic, Photo Editor, GIF Maker, Convert and Vector. No subscription, no account."
 
@@ -51,6 +51,7 @@ What's left after trim-3. Everything here needs your accounts or your decisions.
   - Looks for one layer or only the background: black & white, duotone, warm, cool or punchy
   - Premium text fonts: Bangers, Anton, Bungee and Archivo Black
   - Every post shape at once: one design as a square, portrait, story, wide and link picture, in one ZIP
+  - AI fill: redraw the space behind something you moved or removed with a bigger AI model, 10 fills a month
 
   **GIF Maker**
   - Video export (MP4 or WebM), for places that take video but not GIFs
@@ -75,7 +76,7 @@ What's left after trim-3. Everything here needs your accounts or your decisions.
   - Smaller SVG: rounded numbers, merged same-colour shapes and less markup, with the bytes saved shown
 
   **How it works**
-  After checkout you get a license key by email. Paste it into "I have a key" on studio.rynell.org and Pro unlocks in that browser. One key works on up to 3 browsers. Your files never leave your device. Unlocking Pro sends the key and a device label, to check the key.
+  After checkout you get a license key by email. Paste it into "I have a key" on studio.rynell.org and Pro unlocks in that browser. One key works on up to 3 browsers. Your files stay on your device, except with AI fill, which sends part of the photo to Cloudflare and asks first. Unlocking Pro sends the key and a device label, to check the key.
 
   Full refund within 14 days of buying.
   ```

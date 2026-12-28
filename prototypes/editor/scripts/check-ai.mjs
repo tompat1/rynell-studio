@@ -1,4 +1,4 @@
-// AI fill on the sample photos. Each run makes a few real calls to Workers AI (three per fill, about $0.0014 each).
+// AI fill on the sample photos, with the real model: a few fills on Workers AI, about $0.004 each. check-fill.mjs is the free one.
 // Usage: node scripts/check-ai.mjs <out folder>   (npm run dev must be running)
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
@@ -40,6 +40,7 @@ const box = async (b) => {
 const fill = async () => {
   const t = Date.now();
   await page.click('#ai');
+  if (await page.isVisible('#ai-box')) await page.click('#ai-yes');
   await page.waitForFunction(() => /^Filled|Nothing was changed|nothing to fill/.test(document.getElementById('status').textContent), null, { timeout: 40000 });
   assert.match(await status(), /^Filled/);
   return Date.now() - t;
@@ -74,7 +75,7 @@ await page.keyboard.press('Delete');
 console.log('hoodie:', await fill(), 'ms'); await shot('hoodie');
 await page.click('#undo'); await page.click('#undo'); assert.equal(await print(), merch); ok('undo with other layers in place');
 
-await page.route('**/api/fill', (r) => r.fulfill({ status: 502, contentType: 'application/json', body: '{"error":"Test failure."}' }));
+await page.route('**/api/fill', (r) => r.fulfill({ status: 502, contentType: 'application/json', body: '{"error":"AI fill has a test failure."}' }));
 await page.evaluate(() => { const s = window.editor.state(); window.editor.setSelected([s.layers.at(-1).id]); });
 await page.keyboard.press('Delete');
 const p = await print();

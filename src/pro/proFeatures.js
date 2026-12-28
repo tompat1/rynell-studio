@@ -13,6 +13,7 @@ export const PRO_FEATURES = [
   { id: 'editor-looks', tool: 'Photo Editor', title: 'Looks for each layer', text: 'Black & white, duotone in your colour, warm, cool or punchy, on one layer or only the background. Keep a person in colour on a black-and-white photo.' },
   { id: 'editor-fonts', tool: 'Photo Editor', title: 'Premium text fonts', text: 'Bangers, Anton, Bungee and Archivo Black in the Text tool.' },
   { id: 'editor-shapes', tool: 'Photo Editor', title: 'Every post shape at once', text: 'One design as a square, portrait, story, wide and link picture, in one ZIP. Each one is placed around your layers, and you can slide it or show the whole picture on a blurred background.' },
+  { id: 'editor-ai-fill', tool: 'Photo Editor', title: 'AI fill', text: 'Redraw the space behind something you moved or removed with a bigger AI model. 10 fills a month. It sends that part of the photo to Cloudflare, and asks first.' },
   { id: 'gif-video', tool: 'GIF Maker', title: 'Video export', text: 'Save your animation as an MP4 or WebM video (whichever your browser records), for places that take video but not GIFs.' },
   { id: 'gif-captions', tool: 'GIF Maker', title: 'Captions', text: 'Put a line of text over every frame, at the top or bottom, in one of five bold fonts.' },
   { id: 'gif-from-video', tool: 'GIF Maker', title: 'Video to GIF', text: 'Drop an MP4, WebM or MOV clip, pick the start, end, frame rate and width, and it becomes frames you can edit like any other.' },
@@ -73,7 +74,11 @@ export const PRO_FAQ = [
   },
   {
     q: 'Do my photos leave my device with Pro?',
-    a: 'No. Pro features run in your browser like the free ones, so your photos and files are never sent. Your license key and a device label are, when you unlock Pro and for a quick check at most once a day.'
+    a: 'Only if you use AI fill in the Photo Editor. It sends the part of the photo around the spot you are filling to Cloudflare, which runs the AI and doesn’t keep the picture. The editor asks before the first time. Everything else in Pro runs in your browser like the free tools. Your license key and a device label are, when you unlock Pro and for a quick check at most once a day.'
+  },
+  {
+    q: 'How many AI fills do I get?',
+    a: '10 a month with each key, starting over on the 1st. Each spot counts as one, and trying another version of it counts again. A fill that fails isn’t counted. All customers share a small daily maximum, so AI fill can pause until midnight UTC. The Photo Editor’s own fill runs on your device, is free and has no limit.'
   },
   {
     q: 'What if Pro isn’t for me?',

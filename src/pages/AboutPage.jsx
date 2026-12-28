@@ -32,7 +32,7 @@ const AboutPage = ({ route, onContactClick }) => (
 
     <section aria-labelledby="rules-heading">
       <h2 id="rules-heading">Three rules shape every tool</h2>
-      <p><strong>Your files stay yours.</strong> Everything runs in your browser. Photos, PDFs and data are processed on your device and never uploaded. Close the tab and it’s gone.</p>
+      <p><strong>Your files stay yours.</strong> The tools run in your browser, so photos, PDFs and data are processed on your device. Close the tab and it’s gone. The one exception is AI fill in the Photo Editor, a Pro extra that sends part of a photo to an AI model, and asks first.</p>
       <p><strong>Free means free.</strong> No account, no watermark, no daily limit on the free tools, and no reduced-quality export.</p>
       <p><strong>Designed, not generated.</strong> The tools are meant to look and feel good to use, not like one more grey online converter.</p>
     </section>

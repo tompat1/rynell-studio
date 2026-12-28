@@ -11,6 +11,10 @@ const HomeWhyLocal = () => (
           photos and documents private. Everything the tools need comes from us: the tool itself and, for some jobs, an AI model
           that then runs on your device. The Photo Editor’s models are big, so it asks before it downloads them.
         </p>
+        <p>
+          There is one exception: AI fill, a Pro extra in the Photo Editor. Its model is too big for a browser, so it sends
+          the part of the photo you are filling to Cloudflare, which doesn’t keep it. It asks before the first time.
+        </p>
       </div>
     </div>
 
@@ -52,6 +56,7 @@ const HomeWhyLocal = () => (
         color: var(--text-secondary);
         font: 1rem/1.6 var(--font-body);
       }
+      .home-why-card p + p { margin-top: 0.9rem; }
       @media (max-width: 640px) {
         .home-why { padding: 3.5rem 0 2rem; }
         .home-why-card { padding: 1.6rem; box-shadow: 6px 6px 0 var(--secondary-blue, #0078FF); }

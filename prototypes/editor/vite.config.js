@@ -4,7 +4,7 @@ import { editorFiles } from '../../scripts/editor-files.mjs'
 
 const site = path.resolve(import.meta.dirname, '..', '..')
 
-// The site's editor (src/editor) on a page of its own, with AI fill. The site itself doesn't have AI fill yet.
+// The site's editor (src/editor) on a page of its own, where AI fill needs no Pro key.
 export default defineConfig({
   root: import.meta.dirname,
   plugins: [editorFiles({ workbench: true })],

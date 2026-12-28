@@ -12,8 +12,8 @@ const HomeEditorStrip = () => (
           <h2 id="home-editor-heading" className="home-editor-title comic-text">PULL A PHOTO APART.</h2>
           <p>
             Open a photo and the editor finds the things in it and makes each one a layer. Move them, hide them, or put
-            big type behind them. Add other images, crop for a post and save. It’s free, and your photo stays on your
-            device.
+            big type behind them. Add other images, crop for a post and save. It’s free, and all of that happens on
+            your device.
           </p>
           <a className="home-editor-btn" href="/photo-editor">Open the Photo Editor</a>
         </div>

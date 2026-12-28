@@ -28,11 +28,12 @@ const SAMPLES = [[van, 'a van'], [hoodie, 'a hoodie'], [billboard, 'a billboard'
  * Puts the editor in `root`. Returns { stop, refresh }: `stop` takes it away again; call `refresh`
  * when the answer of `isPro` has changed. `askPro(id)` is called when someone without Pro wants an
  * extra, and with null when a note about it can go.
- * `ai`: show AI fill, which sends part of the photo to a server. Off on the site for now.
+ * `ai`: { url, who } where AI fill sends part of the photo, and a function with the fields that say who
+ * asks (the Pro key). Without it there is no AI fill.
  * `onUse(what, detail)`: told when someone opens something ('open'), makes layers ('layers', 'all' or
- * 'pick', once each for a photo) or saves ('save', the format). For counting; never gets anything of the photo.
+ * 'pick', once each for a photo), uses AI fill ('fill') or saves ('save', the format). For counting; never gets anything of the photo.
  */
-export function mountEditor(root, { ai = false, onUse = () => {}, isPro = () => true, askPro = () => {} } = {}) {
+export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => true, askPro = () => {} } = {}) {
   root.innerHTML = markup;
   const gone = new AbortController();
   const { signal } = gone;
@@ -51,6 +52,7 @@ export function mountEditor(root, { ai = false, onUse = () => {}, isPro = () => 
   let groups = {}; // group id: name
   let depth = 0; // picks in the current state
   let picksRunning = 0;
+  let fillNote = false; // the note about AI fill and Pro is showing
   let tool = 'move'; // or pick, erase, restore, crop, text
   let onBackground = false; // the Background row is selected
   let stroke = null; // the brush stroke being made
@@ -93,6 +95,8 @@ export function mountEditor(root, { ai = false, onUse = () => {}, isPro = () => 
     $('status').textContent = text;
     $('status').classList.toggle('busy', busy);
   };
+  /** Takes away a message about something that is over. */
+  const hush = () => { if (!$('status').classList.contains('busy')) $('status').classList.add('gone'); };
   const chosen = () => layers.filter((l) => selected.has(l.id));
   const membersOf = (l) => (l.group ? layers.filter((o) => o.group === l.group) : [l]);
 
@@ -323,6 +327,7 @@ export function mountEditor(root, { ai = false, onUse = () => {}, isPro = () => 
     $('reset').disabled = $('save').disabled = !doc;
     askPanel();
     $('ai').disabled = !summary || picksRunning > 0 || !openHoles().length;
+    if (fillNote && $('ai').disabled) { fillNote = false; askPro(null); }
   }
   const update = () => { render(); list(); };
 
@@ -462,8 +467,17 @@ export function mountEditor(root, { ai = false, onUse = () => {}, isPro = () => 
     renderOver();
     clearTimeout(hideTimer);
     $('status').classList.add('gone');
+    root.querySelector('.tools').scrollLeft = 0;
+    if (root.getBoundingClientRect().top < 0) root.scrollIntoView();
     $('open').focus({ preventScroll: true });
   }
+  root.addEventListener('pointerdown', (e) => {
+    const el = e.target.closest?.('[data-tip]');
+    if (!el) return;
+    el.classList.add('pressed');
+    el.addEventListener('pointerleave', () => el.classList.remove('pressed'), { once: true });
+  });
+  $('drop').onclick = () => $('open').click();
   $('close').onclick = closePhoto;
 
   function start(bmp) {
@@ -742,7 +756,7 @@ export function mountEditor(root, { ai = false, onUse = () => {}, isPro = () => 
       list();
       const n = layers.filter((l) => l.auto).length;
       if (n) countLayers('all');
-      say(`${n} ${n === 1 ? 'layer' : 'layers'} in ${((data.total - data.load) / 1000).toFixed(1)} s (${data.provider === 'webgpu' ? 'graphics chip' : 'processor'}), plus ${(data.load / 1000).toFixed(1)} s loading models. Drag things around, or use Pick object for anything it missed.`);
+      say(`Found ${n} ${n === 1 ? 'object' : 'objects'}. Drag ${n === 1 ? 'it' : 'them'} around, or use Pick object for anything that was missed.`);
     }
     if (data.type === 'picked' || (data.type === 'error' && ['pick', 'paint', 'heal'].some((t) => data.of.startsWith(t)))) {
       if (backJobs[data.token]) forget(data.token);
@@ -1728,13 +1742,34 @@ export function mountEditor(root, { ai = false, onUse = () => {}, isPro = () => 
   const stencil = (c, shape) => { if (shape) c.drawImage(shape.bitmap, shape.x, shape.y); };
   let paintJobs = {};
 
+  // The only thing in the editor that sends part of a photo anywhere, so it asks before the first time.
+  const FILL_OK = 'editor-ai-ok';
+  let fillAgreed = false;
+  try { fillAgreed = Boolean(localStorage.getItem(FILL_OK)); } catch { /* storage is off: it asks once a visit */ }
+  function askFill() {
+    if (!openHoles().length || picksRunning) return;
+    if (!isPro()) {
+      askPro('editor-ai-fill');
+      fillNote = true;
+      return;
+    }
+    if (fillAgreed) fillHoles();
+    else $('ai-box').showModal();
+  }
+  $('ai').onclick = askFill;
+  $('ai-yes').onclick = () => {
+    fillAgreed = true;
+    try { localStorage.setItem(FILL_OK, '1'); } catch { /* it asks again next time */ }
+    $('ai-box').close();
+    fillHoles();
+  };
+  $('ai-no').onclick = () => $('ai-box').close();
+  $('ai-box').onclick = (e) => { if (e.target === $('ai-box')) $('ai-box').close(); }; // outside it
+  $('ai-box').onclose = toPhoto;
+
   async function fillHoles() {
     let holes = openHoles();
     if (!holes.length || picksRunning) return;
-    if (!localStorage.getItem('editor-ai-ok')) {
-      if (!confirm('AI fill sends the part of the photo around the hole to Cloudflare, which fills it in and does not keep it. Everything else in the editor stays on this computer. Continue?')) return;
-      localStorage.setItem('editor-ai-ok', '1');
-    }
     // Holes that haven't had it yet; if all have, make a new version of them all.
     if (holes.some((c) => !c.ai)) holes = holes.filter((c) => !c.ai);
     const opened = photo;
@@ -1747,39 +1782,49 @@ export function mountEditor(root, { ai = false, onUse = () => {}, isPro = () => 
       const inPhoto = holes.filter((c) => c.host === undefined);
       if (inPhoto.length) {
         // The photo with only what is still in its place, and the holes minus what stands in them.
-        const scene = context(doc.w, doc.h);
-        draw(scene, doc.background);
-        const hole = context(doc.w, doc.h);
-        for (const c of inPhoto) stencil(hole, c.shape);
-        hole.globalCompositeOperation = 'destination-out';
-        layers.forEach((l, i) => {
-          if (!l.patch || !atHome(l)) return;
-          if (untouched(i, null)) stencil(scene, l.patch);
-          else drawLayer(scene, l);
-          drawLayer(hole, l);
-        });
-        jobs.push(aiFill(scene, hole, seed).then((r) => r && { ...r, holes: inPhoto }));
+        const scene = (c) => {
+          draw(c, doc.background);
+          layers.forEach((l, i) => {
+            if (!l.patch || !atHome(l)) return;
+            if (untouched(i, null)) stencil(c, l.patch);
+            else drawLayer(c, l);
+          });
+        };
+        const hole = (c) => {
+          for (const { shape } of inPhoto) stencil(c, shape);
+          c.globalCompositeOperation = 'destination-out';
+          for (const l of layers) if (l.patch && atHome(l)) drawLayer(c, l);
+          c.globalCompositeOperation = 'source-over';
+        };
+        jobs.push(aiFill({ w: doc.w, h: doc.h, scene, hole }, ai, seed).then((r) => r && { ...r, holes: inPhoto }));
       }
       for (const id of new Set(holes.map((c) => c.host).filter((h) => h !== undefined))) {
         const host = layers.find((l) => l.id === id);
         const { width: w, height: h } = host.bitmap;
-        const scene = context(w, h);
-        if (host.patch) scene.drawImage(photo, -host.home.x, -host.home.y);
-        else { scene.fillStyle = '#888'; scene.fillRect(0, 0, w, h); }
-        scene.drawImage(host.bitmap, 0, 0);
-        const hole = context(w, h);
+        const { bitmap, patch, home } = host;
+        const scene = (c) => {
+          if (patch) c.drawImage(photo, -home.x, -home.y);
+          else { c.fillStyle = '#888'; c.fillRect(0, 0, w, h); }
+          c.drawImage(bitmap, 0, 0);
+        };
         const own = holes.filter((c) => c.host === id);
-        for (const c of own) stencil(hole, c.shape);
-        jobs.push(aiFill(scene, hole, seed).then((r) => r && { ...r, holes: own, host: id }));
+        const hole = (c) => { for (const { shape } of own) stencil(c, shape); };
+        jobs.push(aiFill({ w, h, scene, hole }, ai, seed).then((r) => r && { ...r, holes: own, host: id }));
       }
-      const results = (await Promise.all(jobs)).filter(Boolean);
+      // Each spot is a fill of its own: one that fails doesn't take the others with it.
+      const answers = await Promise.allSettled(jobs);
       if (photo !== opened) return;
+      const results = answers.map((r) => r.value).filter(Boolean);
+      const failed = answers.find((r) => r.status === 'rejected')?.reason;
       if (!results.length) {
+        if (failed) throw failed;
         picksRunning--;
         list();
         say('There is nothing to fill: something else covers the hole.');
         return;
       }
+      onUse('fill');
+      results.failed = failed;
       const token = nextId++;
       const back = results.find((r) => r.host === undefined);
       paintJobs[token] = results;
@@ -1789,7 +1834,9 @@ export function mountEditor(root, { ai = false, onUse = () => {}, isPro = () => 
       if (photo !== opened) return;
       picksRunning--;
       list();
-      say(`${err.message} Nothing was changed.`);
+      const known = /^(AI|Your|You|That|The AI)\b/.test(err.message); // the browser's own messages mean nothing to people
+      if (!known) console.error(err);
+      say(`${known ? err.message : 'AI fill did not work.'} Nothing was changed.`);
     }
   }
 
@@ -1805,12 +1852,12 @@ export function mountEditor(root, { ai = false, onUse = () => {}, isPro = () => 
       doc.background = doc.background.put(background);
     }
     for (const r of results) {
-      const only = (c, dx = 0, dy = 0) => {
-        const m = context(r.canvas.width, r.canvas.height);
-        m.drawImage(r.canvas, 0, 0);
+      const only = ({ shape }) => {
+        const m = blank(shape.bitmap.width, shape.bitmap.height);
+        m.drawImage(r.canvas, r.x - shape.x, r.y - shape.y);
         m.globalCompositeOperation = 'destination-in';
-        m.drawImage(c.shape.bitmap, c.shape.x - r.x, c.shape.y - r.y);
-        return { bitmap: m.canvas, x: r.x + dx, y: r.y + dy };
+        m.drawImage(shape.bitmap, 0, 0);
+        return { bitmap: m.canvas, x: shape.x, y: shape.y };
       };
       if (r.host === undefined) {
         // Layers cut after these holes were made show a rim of the old fill: renew it.
@@ -1835,9 +1882,10 @@ export function mountEditor(root, { ai = false, onUse = () => {}, isPro = () => 
     const done = new Set(results.flatMap((r) => r.holes.map((c) => c.id)));
     cuts = cuts.map((c) => (done.has(c.id) ? { ...c, ai: true } : c));
     update();
-    say('Filled. Click AI fill again for another version, or Undo to go back.');
+    const left = Math.min(...results.map((r) => r.left ?? Infinity));
+    const count = left === Infinity ? '' : ` ${left} AI fill${left === 1 ? '' : 's'} left this month.`;
+    say(results.failed ? `Filled in part. ${results.failed.message}${count}` : `Filled. Click AI fill again for another version, or Undo to go back.${count}`);
   }
-  $('ai').onclick = fillHoles;
 
   const actions = {
     up: () => reorder(1),
@@ -1904,6 +1952,8 @@ export function mountEditor(root, { ai = false, onUse = () => {}, isPro = () => 
     actions[name]();
     dissolve();
     update();
+    if (name === 'delete') say('Deleted. Undo brings it back.');
+    else hush();
   }
   /** Every layer at once: not while one is still being made. */
   const allReady = () => layers.length > 0 && Boolean(summary) && !picksRunning && !drag && !stroke && tool !== 'crop';
@@ -1964,6 +2014,7 @@ export function mountEditor(root, { ai = false, onUse = () => {}, isPro = () => 
       cropBox = { ...frame() };
       $('ratio').value = 'free';
     }
+    if (tool !== name) hush();
     tool = name;
     if (name !== 'move') asking = false; // busy with something else: make room
     if (cropping) reframe();
@@ -2263,7 +2314,7 @@ export function mountEditor(root, { ai = false, onUse = () => {}, isPro = () => 
     if (f) (doc ? addImage : openPhoto)(f);
   });
   listen('keydown', (e) => {
-    if ($('save-box').open || $('shapes-box').open || !mine(e)) return;
+    if (root.querySelector('dialog[open]') || !mine(e)) return;
     if (stroke) {
       e.preventDefault();
       if (e.key === 'Escape') cancelStroke();
@@ -2291,6 +2342,7 @@ export function mountEditor(root, { ai = false, onUse = () => {}, isPro = () => 
     if (e.metaKey || e.ctrlKey) {
       const key = e.key.toLowerCase();
       if (key === 'e' && e.shiftKey && layers.length) { e.preventDefault(); mergeAll(); return; }
+      if (key === 'a' && layers.length && !typing(e)) { e.preventDefault(); selected = new Set(layers.map((l) => l.id)); update(); return; }
       if (!selected.size || !['g', 'e'].includes(key)) return;
       e.preventDefault();
       if (key === 'e') act('merge');
@@ -2357,7 +2409,7 @@ export function mountEditor(root, { ai = false, onUse = () => {}, isPro = () => 
   poster.observe($('welcome'));
 
   $('ai').hidden = !ai;
-  if (ai) $('promise').textContent = 'Its objects become layers you can drag. Your photo stays on this device, unless you use AI fill.';
+  if (ai) $('promise').textContent = 'Turn the things in it into layers you can drag. Your photo stays on this device, unless you use AI fill.';
 
   const stop = () => {
     gone.abort();

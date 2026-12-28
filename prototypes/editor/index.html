@@ -12,9 +12,9 @@
 <body>
 <div id="editor" class="editor"></div>
 <script type="module">
-  // The site's editor on a page of its own, with AI fill (not on the site yet).
+  // The site's editor on a page of its own, where AI fill needs no Pro key and isn't counted.
   import { mountEditor } from '@editor/mount.js';
-  mountEditor(document.getElementById('editor'), { ai: true });
+  mountEditor(document.getElementById('editor'), { ai: { url: '/api/fill', who: () => ({}) } });
 </script>
 </body>
 </html>

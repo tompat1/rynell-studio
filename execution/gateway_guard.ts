@@ -2,7 +2,7 @@
 
 /**
  * Who may use the gateway, and how much.
- * - UsageCounter: daily limits on the routes that cost money, per visitor and for everyone together.
+ * - UsageCounter: limits on the routes that cost money, per visitor or Pro key and for everyone together.
  * - isAdmin: the ADMIN_TOKEN secret, for routes that change or list the site's content.
  * - isProKey: asks the site's own license check (functions/api/license.js) about a Pro key.
  * Everything here says no when something is missing or broken, so a mistake never opens a route.
@@ -20,25 +20,43 @@ export interface GuardEnv {
 const ADMIN_TOKEN_MIN_LENGTH = 24;
 const EVERYONE = '*';
 
-/** Counts uses per day (UTC). A Durable Object, because KV is too slow to agree on a count to be a limit. */
+type Limits = { each: number; per: 'day' | 'month'; total: number };
+type Taken = { reason: null | 'visitor' | 'total'; left: number };
+
+/**
+ * Counts uses (UTC): for one visitor per day or per month, and for everyone together per day.
+ * A Durable Object, because KV is too slow to agree on a count to be a limit.
+ */
 export class UsageCounter extends DurableObject {
   constructor(ctx: DurableObjectState, env: GuardEnv) {
     super(ctx, env);
     ctx.storage.sql.exec('CREATE TABLE IF NOT EXISTS uses (day TEXT, who TEXT, n INTEGER, PRIMARY KEY (day, who))');
   }
 
-  /** Counts one use, unless that would pass a limit. Says which limit was reached, or 'ok'. */
-  take(who: string, perVisitor: number, total: number): 'ok' | 'visitor' | 'total' {
+  private used(when: string, who: string) {
+    return Number(this.ctx.storage.sql.exec('SELECT n FROM uses WHERE day = ? AND who = ?', when, who).toArray()[0]?.n ?? 0);
+  }
+
+  /** Counts one use, unless that would pass a limit. Says which limit was reached, and how many uses the visitor has left. */
+  take(who: string, { each, per, total }: Limits): Taken & { when: string; day: string } {
     const sql = this.ctx.storage.sql;
     const day = new Date().toISOString().slice(0, 10);
-    const used = (name: string) => Number(sql.exec('SELECT n FROM uses WHERE day = ? AND who = ?', day, name).toArray()[0]?.n ?? 0);
-    if (used(who) >= perVisitor) return 'visitor';
-    if (used(EVERYONE) >= total) return 'total';
-    sql.exec('DELETE FROM uses WHERE day <> ?', day);
-    for (const name of [who, EVERYONE]) {
-      sql.exec('INSERT INTO uses VALUES (?, ?, 1) ON CONFLICT (day, who) DO UPDATE SET n = n + 1', day, name);
+    const when = per === 'month' ? day.slice(0, 7) : day; // the `day` column holds a month for those
+    const left = Math.max(0, each - this.used(when, who));
+    if (!left) return { reason: 'visitor', left, when, day };
+    if (this.used(day, EVERYONE) >= total) return { reason: 'total', left, when, day };
+    sql.exec('DELETE FROM uses WHERE day <> ? AND day <> ?', day, day.slice(0, 7));
+    for (const [time, name] of [[when, who], [day, EVERYONE]]) {
+      sql.exec('INSERT INTO uses VALUES (?, ?, 1) ON CONFLICT (day, who) DO UPDATE SET n = n + 1', time, name);
     }
-    return 'ok';
+    return { reason: null, left: left - 1, when, day };
+  }
+
+  /** Takes one use back, because it gave nothing. */
+  giveBack(who: string, when: string, day: string) {
+    for (const [time, name] of [[when, who], [day, EVERYONE]]) {
+      this.ctx.storage.sql.exec('UPDATE uses SET n = n - 1 WHERE day = ? AND who = ? AND n > 0', time, name);
+    }
   }
 }
 
@@ -56,21 +74,32 @@ export function visitorOf(request: Request): string {
   return [...start, ...gap, ...end].slice(0, 4).map((part) => part.replace(/^0+(?=.)/, '')).join(':');
 }
 
-/** Counts one use of a route. Returns null when it is allowed, or the status and message to answer with. */
-export async function overLimit(env: GuardEnv, route: string, who: string, perVisitor: number, total: number) {
-  const closed = { status: 503, error: 'AI is not available right now. Try again later.' };
+/** Counts one use of a route. `reason` is null when it is allowed; `undo` takes the use back. */
+export async function countUse(env: GuardEnv, route: string, who: string, limits: Limits): Promise<{ reason: Taken['reason'] | 'closed'; left: number; undo: () => Promise<void> }> {
+  const closed = { reason: 'closed' as const, left: 0, undo: async () => {} };
   if (!env.USAGE) return closed;
   try {
     // Only a hash is stored, never the address or the key itself.
     const name = hex(await sha256(`${route}:${who}`));
-    const answer = await env.USAGE.get(env.USAGE.idFromName(route)).take(name, perVisitor, total);
-    if (answer === 'visitor') return { status: 429, error: 'You have reached today’s limit for AI images. It starts over at midnight UTC.' };
-    if (answer === 'total') return { status: 429, error: 'AI images are used up for today. They are back at midnight UTC.' };
-    return null;
+    const counter = env.USAGE.get(env.USAGE.idFromName(route));
+    const { reason, left, when, day } = await counter.take(name, limits);
+    return { reason, left, undo: async () => { await Promise.resolve(counter.giveBack(name, when, day)).catch((err) => console.error('Usage counter failed:', err)); } };
   } catch (err) {
     console.error('Usage counter failed:', err);
     return closed;
   }
+}
+
+export const CLOSED = 'AI is not available right now. Try again later.';
+export const USED_UP = 'AI images are used up for today. They are back at midnight UTC.';
+
+/** Counts one use of a route with a daily limit. Returns null when it is allowed, or the status and message to answer with. */
+export async function overLimit(env: GuardEnv, route: string, who: string, perVisitor: number, total: number) {
+  const { reason } = await countUse(env, route, who, { each: perVisitor, per: 'day', total });
+  if (reason === 'closed') return { status: 503, error: CLOSED };
+  if (reason === 'visitor') return { status: 429, error: 'You have reached today’s limit for AI images. It starts over at midnight UTC.' };
+  if (reason === 'total') return { status: 429, error: USED_UP };
+  return null;
 }
 
 /** True when the request carries the admin token. Compares hashes, so timing gives nothing away. */

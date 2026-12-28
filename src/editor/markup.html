@@ -8,26 +8,28 @@
       <button id="restore" aria-pressed="false" data-tip="Brush the original photo back into the selected layer, also past its edge. Shortcut: R" aria-description="Brush the original photo back into the selected layer, also past its edge. Shortcut: R"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4L10 14"/><path d="M10 14a3.5 3.5 0 0 0-5 3c0 2-1 3-2 3 4 1.500 9 0 9-4z"/></svg>Restore</button>
       <button id="text" aria-pressed="false" data-tip="Click where you want text. Double-click a text to change it. Shortcut: T" aria-description="Click where you want text. Double-click a text to change it. Shortcut: T"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8V5h14v3"/><path d="M12 5v14"/><path d="M9 19h6"/></svg>Text</button>
       <button id="crop" aria-pressed="false" data-tip="Choose which part of the photo to keep, also in the shapes for posts. You can change it later. Shortcut: C" aria-description="Choose which part of the photo to keep, also in the shapes for posts. You can change it later. Shortcut: C"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2v16h16"/><path d="M2 6h16v16"/></svg>Crop</button>
-      <label data-tip="How the space behind an object is filled. Crisp is quick but can invent details. Calm is slower and blurrier, and downloads 37 MB more the first time.">Fill <select id="filler" aria-description="How the space behind an object is filled."><option value="migan">Crisp (quick)</option><option value="lama">Calm (slower)</option></select></label>
+      <label id="filler-row" data-tip="How the space behind an object is filled. Crisp is quick but can invent details. Calm is slower and blurrier, and downloads 37 MB more the first time."><span>Fill</span> <select id="filler" aria-label="Fill" aria-description="How the space behind an object is filled."><option value="migan">Crisp (quick)</option><option value="lama">Calm (slower)</option></select></label>
     </div>
-    <button id="ai" disabled data-tip="Redraw the space behind things you moved, hid or deleted, with AI. Sends that part of the photo to Cloudflare, which does not keep it." aria-description="Redraw the space behind things you moved, hid or deleted, with AI. Sends that part of the photo to Cloudflare, which does not keep it."><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/><path d="M19 16v5"/><path d="M16.5 18.5h5"/></svg>AI fill</button>
-    <button id="undo" disabled data-tip="Take back the last change. Shortcut: Cmd+Z or Ctrl+Z" aria-description="Take back the last change. Shortcut: Cmd+Z or Ctrl+Z"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5L3 10l5 5"/><path d="M3 10h11a6 6 0 0 1 0 12h-3"/></svg>Undo</button>
+    <button id="ai" disabled data-tip="Redraw the space behind things you moved, hid or deleted, with a bigger AI model. Sends that part of the photo to Cloudflare, which does not keep it. Asks first." aria-description="Redraw the space behind things you moved, hid or deleted, with a bigger AI model. Sends that part of the photo to Cloudflare, which does not keep it. Asks first."><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/><path d="M19 16v5"/><path d="M16.5 18.5h5"/></svg>AI fill <span class="ed-pro">PRO</span></button>
+    <button id="undo" aria-label="Undo" disabled data-tip="Take back the last change. Shortcut: Cmd+Z or Ctrl+Z" aria-description="Take back the last change. Shortcut: Cmd+Z or Ctrl+Z"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5L3 10l5 5"/><path d="M3 10h11a6 6 0 0 1 0 12h-3"/></svg><span>Undo</span></button>
     <button id="save" disabled data-tip="Save the finished picture, or a project you can open again. Shortcut for the project: Cmd+S or Ctrl+S" aria-description="Save the finished picture, or a project you can open again. Shortcut for the project: Cmd+S or Ctrl+S"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 20h16"/></svg>Save</button>
     <button id="close" aria-label="Close photo" hidden data-tip="Close this photo and go back to the start." aria-description="Close this photo and go back to the start."><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12"/><path d="M18 6L6 18"/></svg></button>
   </div>
+  <div id="ai-hint"></div>
 </div>
 <div class="ed-mid">
   <div id="stage">
     <div id="empty">
       <canvas id="poster" aria-hidden="true"></canvas>
       <div id="welcome">
-        <p class="big">Drop a photo here</p>
+        <button id="drop" class="big"><span class="mouse">Drop a photo here</span><span class="touch">Open a photo</span></button>
         <p id="promise">Turn the things in it into layers you can drag. Your photo stays on this device.</p>
         <div id="samples"></div>
       </div>
     </div>
     <canvas id="view" hidden tabindex="0" aria-label="Photo. Drag an object to move it."></canvas>
     <canvas id="over" aria-hidden="true"></canvas>
+    <p id="status" class="gone" role="status"></p>
     <div id="zoom" role="group" aria-label="Zoom" hidden>
       <button id="zoom-out" class="tip-up left" aria-label="Zoom out" data-tip="Zoom out. Shortcut: -" aria-description="Zoom out. Shortcut: -"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>
       <button id="zoom-now" class="tip-up left" data-tip="Zoom to 100%, one photo pixel for one screen pixel. Shortcut: 1" aria-description="Zoom to 100%, one photo pixel for one screen pixel. Shortcut: 1">100%</button>
@@ -96,7 +98,7 @@
       <div class="pair"><label>Shadow <input id="t-shadow" type="range" min="0" max="20" step="0.5"></label><input id="t-shadow-colour" type="color" aria-label="Shadow colour"></div>
     </div>
     <details id="style" class="panel" hidden>
-      <summary>Look and effects <span class="ed-pro" aria-label="Pro">PRO</span></summary>
+      <summary>Look and effects <span class="ed-pro">PRO</span></summary>
       <label>Look <select id="s-look"></select></label>
       <label id="s-strength-row">Strength <input id="s-strength" type="range" min="10" max="100"></label>
       <label id="s-tint-row">Colour <input id="s-tint" type="color"></label>
@@ -120,7 +122,6 @@
     </div>
   </div>
 </div>
-<p id="status" class="gone" role="status"></p>
 <dialog id="save-box" aria-labelledby="save-title">
   <div class="panel-head"><h2 id="save-title">Save</h2><button id="save-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14"/><path d="M19 5L5 19"/></svg></button></div>
   <div class="panel">
@@ -138,7 +139,7 @@
     <button id="pic-save" class="main">Save picture</button>
   </section>
   <section class="panel">
-    <h3>Every post shape <span class="ed-pro" aria-label="Pro">PRO</span></h3>
+    <h3>Every post shape <span class="ed-pro">PRO</span></h3>
     <p class="quiet">Square, portrait, story, wide and link picture of this design, in one ZIP.</p>
     <button id="shapes-open">Choose shapes</button>
   </section>
@@ -160,3 +161,12 @@
 </dialog>
 <input id="file" type="file" accept="image/*,.rynell" hidden>
 <input id="file-add" type="file" accept="image/*" hidden>
+<dialog id="ai-box" aria-labelledby="ai-title">
+  <div class="panel-head"><h2 id="ai-title">Send part of this photo?</h2></div>
+  <div class="panel">
+    <p>AI fill sends the part of your photo around the spot to Cloudflare, which runs the AI. For a big spot, that can be the whole photo.</p>
+    <p>The picture isn’t kept, or used to train AI. Nothing else in the editor sends your photo anywhere.</p>
+    <p class="quiet">You are only asked once in this browser.</p>
+    <div class="pair"><button id="ai-yes" class="main">Send and fill</button><button id="ai-no">Not now</button></div>
+  </div>
+</dialog>
