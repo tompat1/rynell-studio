@@ -1,9 +1,13 @@
-# The photo editor uses several processor cores, which browsers only allow on isolated pages.
+# The photo editor and Product Photos use several processor cores, which browsers only allow on isolated pages.
 # Every script or picture from another site on that page must agree to be loaded (CORS or CORP).
 /photo-editor
   Cross-Origin-Opener-Policy: same-origin
   Cross-Origin-Embedder-Policy: require-corp
 
-# Its workers come from here and need the same. It changes nothing for other pages.
+/product-photos
+  Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Embedder-Policy: require-corp
+
+# Their workers come from here and need the same. It changes nothing for other pages.
 /assets/*
   Cross-Origin-Embedder-Policy: require-corp

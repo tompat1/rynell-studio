@@ -27,13 +27,19 @@ MI-GAN (the Crisp fill)
   https://github.com/Picsart-AI-Research/MI-GAN
   File used: https://huggingface.co/andraniksargsyan/migan
 
+ORMBG (cuts out products in Product Photos), based on IS-Net by Xuebin Qin and others
+  Apache License 2.0
+  https://huggingface.co/schirrmacher/ormbg
+  https://github.com/xuebinqin/DIS
+  File used: https://huggingface.co/onnx-community/ormbg-ONNX
+
 ONNX Runtime Web (runs the models)
   Copyright (c) Microsoft Corporation. MIT License
   https://github.com/microsoft/onnxruntime
   Its own third-party notices: https://studio.rynell.org/licenses/onnxruntime-third-party.txt
 
 ==============================================================================
-Apache License 2.0: RF-DETR, SlimSAM, Segment Anything, LaMa
+Apache License 2.0: RF-DETR, SlimSAM, Segment Anything, LaMa, ORMBG, IS-Net
 ==============================================================================
 
 Apache License

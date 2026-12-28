@@ -1,7 +1,7 @@
 // Puts the editor's big files in Cloudflare storage (R2), where the live site gets them from:
 // https://storage.rynell.org/editor/v1/. Uses your wrangler login. Browsers keep these files for good,
 // so never change one in place: use a new folder, here and in src/editor/files.js.
-// Usage: node scripts/upload.mjs   (after npm run setup)
+// Usage: node scripts/upload.mjs [file name]…   (after npm run setup; without names: all of them)
 import { execFile } from 'node:child_process';
 import fs from 'node:fs/promises';
 import os from 'node:os';
@@ -26,7 +26,7 @@ const put = async (name) => {
     '--cache-control', 'public, max-age=31536000, immutable'], { cwd: tmp });
   console.log('uploaded', name, ((await fs.stat(file)).size / 1e6).toFixed(1), 'MB');
 };
-const names = (await fs.readdir(path.join(root, 'files'))).filter((n) => /\.(onnx|wasm)$/.test(n));
+const names = (await fs.readdir(path.join(root, 'files'))).filter((n) => /\.(onnx|wasm)$/.test(n) && (process.argv.length < 3 || process.argv.includes(n)));
 try {
   await Promise.all([0, 1, 2].map(async () => { while (names.length) await put(names.shift()); }));
 } finally {

@@ -7,7 +7,7 @@
 import { PRO_FEATURES } from '../pro/proFeatures';
 import { GUIDES } from '../site/guides';
 
-const TOOLS = ['profile-pic', 'convert', 'vector', 'gif', 'remove-bg', 'compress-pdf', 'json-csv', 'editor'];
+const TOOLS = ['profile-pic', 'convert', 'vector', 'gif', 'remove-bg', 'compress-pdf', 'json-csv', 'editor', 'products'];
 const FORMATS = ['png', 'jpg', 'webp', 'avif', 'svg', 'ico', 'gif', 'pdf', 'csv', 'zip', 'project'];
 
 export const guideSlug = (path) => path.replace(/^\/guides\//, '');

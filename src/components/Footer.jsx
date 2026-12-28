@@ -49,6 +49,7 @@ const Footer = ({ onContactClick }) => {
             <h3 className="footer-group-title">Photo Editor</h3>
             <ul className="footer-group-list">
               <li><a href="/photo-editor">Edit a photo in layers</a></li>
+              <li><a href="/product-photos">Product photos</a></li>
             </ul>
           </div>
           <div className="footer-group">

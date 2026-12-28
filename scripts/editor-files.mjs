@@ -6,11 +6,11 @@ import path from 'node:path';
 
 const dir = path.resolve(import.meta.dirname, '..', 'prototypes', 'editor', 'files');
 
-/** The same as public/_headers on the live site: the editor's page may use several processor cores. */
+/** The same as public/_headers on the live site: these pages may use several processor cores. */
 function isolate(req, res, next) {
   const p = new URL(req.url, 'http://x').pathname;
   const html = (req.headers.accept || '').includes('text/html');
-  if (html ? /^\/(photo-editor)?$/.test(p) && (p !== '/' || workbench) : true) {
+  if (html ? /^\/(photo-editor|product-photos)?$/.test(p) && (p !== '/' || workbench) : true) {
     res.setHeader('Cross-Origin-Embedder-Policy', 'require-corp');
     if (html) res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
   }

@@ -71,7 +71,7 @@ export function buildHead(route, extra = []) {
     `<meta name="twitter:description" content="${esc(route.description)}" />`,
     `<meta name="twitter:image" content="${esc(image)}" />`,
     ...jsonLdTags(route),
-    ...analyticsTag(route.tool === 'editor'),
+    ...analyticsTag(['editor', 'products'].includes(route.tool)),
     ...extra
   );
   return tags.join('\n    ');

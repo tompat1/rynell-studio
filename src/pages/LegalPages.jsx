@@ -129,7 +129,7 @@ export const PrivacyPage = ({ route }) => (
       </p>
       <p>
         The Photo Editor finds objects and fills in the background with AI models that run on your device, so your photo
-        isn’t sent anywhere for that. A project file is saved to your own computer and holds your photo and its layers:
+        isn’t sent anywhere for that. Product Photos cuts out products in the same way. A project file is saved to your own computer and holds your photo and its layers:
         whoever you give it to can open them.
       </p>
     </section>

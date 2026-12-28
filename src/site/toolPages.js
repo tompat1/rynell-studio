@@ -4,7 +4,7 @@
 // /images-to-gif was dropped: same tool, same mode and same intent as /gif-maker (see TRIM-NOTES B2).
 
 // Breadcrumb section per tool (see breadcrumbs.js); a page can override it.
-const SECTION_BY_TOOL = { profile: 'profile', convert: 'convert', vector: 'vector', gif: 'gif', editor: 'editor' };
+const SECTION_BY_TOOL = { profile: 'profile', convert: 'convert', vector: 'vector', gif: 'gif', editor: 'editor', products: 'editor' };
 const page = (p) => ({ kind: 'tool', priority: 0.8, section: SECTION_BY_TOOL[p.tool], ...p });
 
 export const TOOL_PAGES = [
@@ -1037,7 +1037,47 @@ export const TOOL_PAGES = [
       { q: 'What does Pro add here?', a: 'Eight photo styles (game cover, manga, anime, cyberpunk, 80s, 60s, 70s and pop comic), effects around a layer, such as a sticker edge, shadow or glow, looks for one layer or only the background, four display fonts, one design in every post shape as a ZIP, and 10 AI fills a month, which redraw the space behind something with a bigger AI model. They are in [Pro](/pro). Everything else in the editor is free.' },
       { q: 'What is a project file?', a: 'A .rynell file with the photo and all its layers, texts and crop. Open it here later to carry on. The undo steps aren’t kept.' }
     ],
-    related: ['/remove-background-profile-picture', '/compress-image', '/convert', '/gif-maker']
+    related: ['/product-photos', '/remove-background-profile-picture', '/compress-image', '/convert', '/gif-maker']
+  }),
+  page({
+    path: '/product-photos',
+    tool: 'products',
+    group: 'Photo Editor',
+    title: 'Product photo maker · White background and shop sizes',
+    description:
+      'Turn phone photos of your products into clean shop pictures: cut out, on white, with a shadow, at Shopify, Amazon, Etsy and eBay sizes. Nothing is uploaded.',
+    h1: 'Product photos',
+    crumb: 'Product photos',
+    appName: 'Product Photos',
+    lead: 'Drop in photos of what you sell. Each product is cut out and put on a clean background with a shadow, at the sizes shops ask for. One photo at a time is free. Your photos stay on your device.',
+    steps: [
+      'Add your photos, up to 50 at once. The first time, this downloads about 95 MB, which your browser keeps.',
+      'Choose a background, a shadow and how big the product is. Every photo changes at the same time, so the whole shop matches.',
+      'Did it cut out the wrong thing? Press Fix cut-out and drag a box around the product.',
+      'Tick the sizes you need and save. One photo in one size is free. Several photos or sizes in one ZIP is part of Pro.'
+    ],
+    sections: [
+      { h: 'Sizes it makes', blocks: [
+        { list: ['**Square, 2048 × 2048**, for Shopify and most other shops.', '**Amazon main photo, 2000 × 2000**: always pure white, without a shadow, and with the product filling at least 85% of the picture.', '**Etsy, 2667 × 2000**, a 4:3 picture.', '**eBay, 1600 × 1600.**', '**Instagram, 1080 × 1350**, a portrait post.'] }
+      ] },
+      { h: 'Tips for better product photos', blocks: [
+        { list: ['**One product in each photo**, with nothing else on the table.', '**A plain background in another colour** than the product.', '**All of the product in the photo**, with some room around it.', '**Soft daylight**, from a window at the side. Hard shadows can be mistaken for a part of the product.'] }
+      ] }
+    ],
+    notes: [
+      'Look at every cut-out before you use it. Thin chains, glass, fur and white products on white are hard, and a part can be missing.',
+      'It doesn’t add detail. If the product is small in your photo, the big sizes look soft, and the photo is marked.',
+      'Shops change their rules. Check the current ones where you sell, also for what may be in the picture.',
+      'It is fastest in Chrome and Edge on a computer, because they can use the graphics chip. In Safari and on phones each photo takes longer.',
+      'The model is open source: ORMBG. Here is [its licence](/licenses/photo-editor.txt).'
+    ],
+    faq: [
+      { q: 'Are my photos uploaded?', a: 'No. The model is downloaded to your browser, and all the work happens on your device.' },
+      { q: 'What is free, and what is Pro?', a: 'One photo at a time, in one size, is free, with every background and shadow and without a watermark. [Pro](/pro) saves up to 50 photos in all the sizes you choose, in one ZIP.' },
+      { q: 'Can I get a see-through background?', a: 'Yes. Choose See-through as the background, and save a PNG or WebP.' },
+      { q: 'Can I use the pictures in my shop?', a: 'Yes. They are your photos, and we ask for nothing in return.' }
+    ],
+    related: ['/photo-editor', '/compress-image', '/convert', '/remove-background-profile-picture']
   })
 ];
 

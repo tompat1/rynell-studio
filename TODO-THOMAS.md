@@ -29,7 +29,7 @@ What's left after trim-3. Everything here needs your accounts or your decisions.
   3. Redeploy (or wait for the next push), then paste the key into "I have a key" on any browser.
   4. To revoke it, change or delete the variable: devices drop Pro at their next daily check.
   5. Once, also buy Pro for €0 with a one-use 100% discount code in Polar, to see what a buyer sees.
-- [x] **5a. Update the Pro description in Polar** (added 2026-12-20; done 2026-12-25; done again 2026-12-28 with the Photo Editor and the €9 price). Pro now has extras in all five tools, so the live product "Rynell Studio Pro" should list them. Paste this into the product's description (Polar takes Markdown). It matches the feature list in `src/pro/proFeatures.js`, so if Pro changes, update both. Check that "up to 3 browsers" still matches the License Keys activation limit.
+- [ ] **5a. Update the Pro description in Polar** (added 2026-12-20; done 2026-12-25; done again 2026-12-28 with the Photo Editor and the €9 price; **again needed: batch product photos added**). Pro now has extras in all five tools, so the live product "Rynell Studio Pro" should list them. Paste this into the product's description (Polar takes Markdown). It matches the feature list in `src/pro/proFeatures.js`, so if Pro changes, update both. Check that "up to 3 browsers" still matches the License Keys activation limit.
 
   Short version, where Polar asks for one: "One-time unlock: extra features in Profile Pic, Photo Editor, GIF Maker, Convert and Vector. No subscription, no account."
 
@@ -50,6 +50,7 @@ What's left after trim-3. Everything here needs your accounts or your decisions.
 
   **Photo Editor**
   - Photo styles: game cover, manga, anime, cyberpunk, retro 80s, 60s hippie, 70s soul and pop comic, on the whole picture or one layer
+  - Batch product photos: up to 50 at once, cut out and put on a clean background with a shadow, at the sizes Shopify, Amazon, Etsy, eBay and Instagram use, in one ZIP
   - Layer effects: a sticker edge, outline, pop shadow, soft shadow or glow around any cut-out, image or text
   - Looks for one layer or only the background: black & white, duotone, warm, cool or punchy
   - Premium text fonts: Bangers, Anton, Bungee and Archivo Black

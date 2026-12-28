@@ -10,11 +10,12 @@ const SIZES = {
   'sam_encoder_fp16.onnx': 12170657,
   'sam_box_decoder.onnx': 16488736,
   'migan.onnx': 29546882,
-  'lama.onnx': 36931151 // only for the Calm fill
+  'lama.onnx': 36931151, // only for the Calm fill
+  'ormbg_fp16.onnx': 88117930 // only for product photos
 };
 /** What picking one object needs, and what finding all of them needs. */
 const PICK = [RUNTIME, 'sam_encoder_fp16.onnx', 'sam_box_decoder.onnx', 'migan.onnx'];
-export const NEEDED = { pick: PICK, all: [...PICK, 'detect_fp16.onnx'] };
+export const NEEDED = { pick: PICK, all: [...PICK, 'detect_fp16.onnx'], products: [RUNTIME, 'ormbg_fp16.onnx'] };
 export const sizeOf = (names) => names.reduce((n, name) => n + SIZES[name], 0);
 
 const STORE = 'editor-files-v1';

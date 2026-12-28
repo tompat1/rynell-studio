@@ -16,6 +16,7 @@ import { Sheet, asSheet, draw, drawSized } from './sheet.js';
 import { SHAPES, canSlide, cutFor, drawShape, suggest } from './shapes.js';
 import { STYLES, canStyle, stylize } from './styles.js';
 import { createZoom } from './zoom.js';
+import { steadyWorker } from '../utils/steady.js';
 
 // Bigger photos are scaled down. A computer can take the full size of most cameras: 24 megapixels.
 // Phones and tablets close a page that uses too much memory, and so may a computer with little of it.
@@ -86,7 +87,7 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
   let marquee = null; // the box being drawn with Pick object: { a, b } in photo pixels
   let summary = null;
 
-  const worker = new Worker(new URL('./engine.worker.js', import.meta.url), { type: 'module' });
+  const worker = steadyWorker(() => new Worker(new URL('./engine.worker.js', import.meta.url), { type: 'module' }));
 
   // Progress stays up while work is going on; other messages leave after enough time to read them.
   let hideTimer = 0;
