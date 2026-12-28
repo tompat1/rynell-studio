@@ -854,7 +854,8 @@ self.onmessage = ({ data }) => {
       if (mine !== job) return;
       if (data.type === 'open') return open(data.bitmap, mine);
       if (data.type === 'reopen') return reopen(data);
-      if (data.type === 'removed') return createImageBitmap(peeled).then((bitmap) => post('removed', { bitmap, token: data.token }, [bitmap]));
+      // Asking for the context first: Chrome can't copy a canvas that nothing has touched yet.
+      if (data.type === 'removed') return peeled.getContext('2d') && createImageBitmap(peeled).then((bitmap) => post('removed', { bitmap, token: data.token }, [bitmap]));
       if (data.type === 'pickBox') return pickBox(data.box, data.layers, mine);
       if (data.type === 'paint') return paintIn(data, mine);
       if (data.type === 'heal') return heal(data, mine);

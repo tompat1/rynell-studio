@@ -1,6 +1,6 @@
 // SEO tool pages. Each loads one tool, in the right mode, with copy written for that one job.
 // Claims must stay true to the code: every tool here runs in the browser and uploads nothing, except AI fill
-// in the Photo Editor (Pro), which sends part of a photo to the gateway.
+// and AI styles in the Photo Editor (Pro), which send a photo or part of it to the gateway.
 // /images-to-gif was dropped: same tool, same mode and same intent as /gif-maker (see TRIM-NOTES B2).
 
 // Breadcrumb section per tool (see breadcrumbs.js); a page can override it.
@@ -1012,7 +1012,7 @@ export const TOOL_PAGES = [
     h1: 'Photo editor',
     crumb: 'Photo editor',
     appName: 'Photo Editor',
-    lead: 'Open a photo and move the things in it. The editor finds the objects, turns them into layers and fills in what was behind them. It’s free, and your photo stays on your device unless you use AI fill, a Pro extra that asks first.',
+    lead: 'Open a photo and move the things in it. The editor finds the objects, turns them into layers and fills in what was behind them. It’s free, and your photo stays on your device unless you use AI fill or AI styles, two Pro extras that ask first.',
     steps: [
       'Open a photo, or drop one on the poster. You can add text and other images, crop and save right away.',
       'Choose Find all objects, or Pick one myself for just the thing you want. The first time, this downloads about 130 MB, or 65 MB for picking. After that, your browser keeps it.',
@@ -1021,7 +1021,7 @@ export const TOOL_PAGES = [
     ],
     sections: [
       { h: 'What you can do with it', blocks: [
-        { list: ['**Move or remove something** in a photo. The space behind it is filled in.', '**Combine photos**: add another image as its own layer.', '**Make a post**: crop to a square, portrait, story or wide shape and add text with an outline or shadow.', '**Clean up edges** with the Erase and Restore brushes.'] }
+        { list: ['**Move or remove something** in a photo. The space behind it is filled in.', '**Combine photos**: add another image as its own layer.', '**Make a post**: crop to a square, portrait, story or wide shape and add text with an outline or shadow.', '**Give it a style**: game cover, manga, anime, cyberpunk, 80s, 60s, 70s or pop comic, on the whole picture or one layer. Free, on your device, with no limit.', '**Clean up edges** with the Erase and Restore brushes.'] }
       ] }
     ],
     notes: [
@@ -1029,12 +1029,13 @@ export const TOOL_PAGES = [
       'On a computer, photos keep their full size up to about 24 megapixels, such as 6000 × 4000. Bigger ones are scaled down to that. On phones, tablets and computers with little memory, the longest side becomes 2048 pixels.',
       'In a big photo, the filled-in parts are softer than the rest when you look at them at 100%, also with AI fill.',
       'It works best on a computer. Chrome and Edge are the fastest, because they can use the graphics chip to find objects.',
-      'The models are open source: RF-DETR, SlimSAM, MI-GAN and LaMa. Here are [their licences](/licenses/photo-editor.txt). AI fill uses FLUX.2 klein, which runs at Cloudflare.'
+      'The models are open source: RF-DETR, SlimSAM, MI-GAN and LaMa. Here are [their licences](/licenses/photo-editor.txt). AI fill and AI styles use FLUX.2 klein, which runs at Cloudflare.',
+      'AI styles draw a new picture, 1024 pixels on its longest side. Faces come out alike but not identical, and small details, logos and text can change or disappear.'
     ],
     faq: [
-      { q: 'Are my photos uploaded?', a: 'Not by anything that is free: the models are downloaded to your browser and the work happens on your device. Only AI fill, a [Pro](/pro) extra, sends something: the part of the photo around the spot you are filling, which can be all of it for a big spot. It goes to Cloudflare, which runs the AI and doesn’t keep the picture. The editor asks before the first time.' },
+      { q: 'Are my photos uploaded?', a: 'Not by anything that is free: the models are downloaded to your browser and the work happens on your device. Only two [Pro](/pro) extras send something. AI fill sends the part of the photo around the spot you are filling, which can be all of it for a big spot. AI styles send the whole picture, made smaller. It goes to Cloudflare, which runs the AI and doesn’t keep the picture. The editor asks before the first time you use each.' },
       { q: 'Why does it download up to 130 MB?', a: 'Finding objects and filling in what is behind them takes AI models. They run on your device instead of on a server, so your browser needs its own copy. Text, crop and adding images work without them.' },
-      { q: 'What does Pro add here?', a: 'Eight photo styles (game cover, manga, anime, cyberpunk, 80s, 60s, 70s and pop comic), effects around a layer, such as a sticker edge, shadow or glow, looks for one layer or only the background, four display fonts, one design in every post shape as a ZIP, and 10 AI fills a month, which redraw the space behind something with a bigger AI model. They are in [Pro](/pro). Everything else in the editor is free.' },
+      { q: 'What does Pro add here?', a: '20 AI styles a month, which redraw the whole picture with a new background, effects around a layer, such as a sticker edge, shadow or glow, looks for one layer or only the background, four display fonts, one design in every post shape as a ZIP, and 10 AI fills a month, which redraw the space behind something with a bigger AI model. They are in [Pro](/pro). Everything else in the editor is free.' },
       { q: 'What is a project file?', a: 'A .rynell file with the photo and all its layers, texts and crop. Open it here later to carry on. The undo steps aren’t kept.' }
     ],
     related: ['/product-photos', '/remove-background-profile-picture', '/compress-image', '/convert', '/gif-maker']

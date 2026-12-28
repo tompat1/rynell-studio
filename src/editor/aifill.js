@@ -1,7 +1,7 @@
 // Prepares a hole for AI fill, sends it, and fits the answer back into the picture.
 import { boxMean, bounds, dilate, resample } from './masks.js';
 
-const LONG = 1024;
+export const LONG = 1024; // the longest side of what the model takes and gives
 const canvasOf = (w, h) => new OffscreenCanvas(w, h).getContext('2d', { willReadFrequently: true });
 const blank = (w, h) => new OffscreenCanvas(w, h).getContext('2d'); // for drawing only: much faster when it is big
 
@@ -88,18 +88,18 @@ function seam(filled, known, hole, w, h) {
 }
 
 /** Sends the picture and gets a few versions back: { images, left }. `left` is missing when nobody counts. */
-async function ask({ url, who }, image, width, height, seed) {
+export async function ask({ url, who, name: what = 'AI fill' }, image, width, height, seed, more = {}) {
   const form = new FormData();
-  for (const [name, value] of Object.entries({ width, height, seed, ...who() })) form.append(name, value);
+  for (const [name, value] of Object.entries({ width, height, seed, ...more, ...who() })) form.append(name, value);
   form.append('image', image, 'photo.png');
   let res;
   try {
     res = await fetch(url, { method: 'POST', body: form, signal: AbortSignal.timeout(60000) });
   } catch {
-    throw new Error('AI fill could not be reached.');
+    throw new Error(`${what} could not be reached.`);
   }
   const answer = await res.json().catch(() => ({}));
-  if (!res.ok || !answer.images?.length) throw new Error(answer.error || 'AI fill did not work.');
+  if (!res.ok || !answer.images?.length) throw new Error(answer.error || `${what} did not work.`);
   const pictures = answer.images.map((data) => createImageBitmap(new Blob([Uint8Array.from(atob(data), (c) => c.charCodeAt(0))])));
   return { images: await Promise.all(pictures), left: answer.left };
 }

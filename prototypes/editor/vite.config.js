@@ -11,6 +11,6 @@ export default defineConfig({
   worker: { format: 'es' },
   resolve: { alias: { '@editor': path.join(site, 'src', 'editor') }, conditions: [...defaultClientConditions, 'onnxruntime-web-use-extern-wasm'] },
   optimizeDeps: { exclude: ['onnxruntime-web'] },
-  // AI fill goes to the local worker in worker/.
-  server: { proxy: { '/api/fill': 'http://localhost:5198' }, fs: { allow: [site] }, watch: { ignored: ['**/.wrangler/**'] } }
+  // AI fill and AI styles go to the local worker in worker/.
+  server: { proxy: { '/api/fill': 'http://localhost:5198', '/api/style': 'http://localhost:5198' }, fs: { allow: [site] }, watch: { ignored: ['**/.wrangler/**'] } }
 })

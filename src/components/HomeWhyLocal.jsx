@@ -12,8 +12,9 @@ const HomeWhyLocal = () => (
           that then runs on your device. The Photo Editor’s models are big, so it asks before it downloads them.
         </p>
         <p>
-          There is one exception: AI fill, a Pro extra in the Photo Editor. Its model is too big for a browser, so it sends
-          the part of the photo you are filling to Cloudflare, which doesn’t keep it. It asks before the first time.
+          There is one exception: AI fill and AI styles, two Pro extras in the Photo Editor. Their model is too big for a
+          browser, so they send the photo, or the part you are filling, to Cloudflare, which doesn’t keep it. They ask
+          before the first time.
         </p>
       </div>
     </div>

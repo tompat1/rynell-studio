@@ -9,6 +9,7 @@
 import { Buffer } from 'node:buffer';
 import { EmailMessage } from 'cloudflare:email';
 import { handleFill } from './ai_fill';
+import { handleStyle } from './ai_styles';
 import { isAdmin, overLimit, visitorOf, type GuardEnv } from './gateway_guard';
 
 export { UsageCounter } from './gateway_guard';
@@ -460,6 +461,10 @@ export default {
     // AI fill for the Editor: needs a Pro key.
     if (url.pathname === '/api/fill' && request.method === 'POST') {
       return handleFill(request, env, corsHeaders);
+    }
+    // AI styles for the Editor: the same.
+    if (url.pathname === '/api/style' && request.method === 'POST') {
+      return handleStyle(request, env, corsHeaders);
     }
 
     // Endpoint 1: Start Upscale / Vectorize / Qwen Edit Job

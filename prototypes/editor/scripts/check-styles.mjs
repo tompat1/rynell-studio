@@ -35,15 +35,12 @@ try {
   await page.click('#samples button:nth-child(4)'); await page.waitForTimeout(400);
   await page.waitForTimeout(1200);
   const pictures = await page.evaluate(() => new Set([...document.querySelectorAll('#styles-list canvas')].map((c) => c.toDataURL())).size);
-  assert.equal(pictures, 9); await shot('locked-previews'); ok('nine different previews of the photo itself, also without Pro');
+  assert.equal(pictures, 9); await shot('previews'); ok('nine different previews of the photo itself');
   const plain = await print();
-  await page.click('[data-style=manga]'); await page.waitForSelector('#styles-hint .pro-hint'); assert.equal(await print(), plain); assert.equal((await state()).steps, 0);
-  assert.equal(await page.getAttribute('#styles-hint a', 'href'), '/pro#editor-styles'); ok('without Pro: a note, and nothing changes');
-
-  await pro(true); await page.waitForFunction(() => document.querySelector('.editor').classList.contains('is-pro'));
+  assert.equal(await page.locator('#styles .ed-pro').count(), 0); // all of it without Pro
   const all = new Set([plain]);
   for (const id of ['game', 'manga', 'anime', 'cyber', 'eighties', 'sixties', 'soul', 'comic']) { await page.click(`[data-style=${id}]`); all.add(await print()); await page.locator('#view').screenshot({ path: path.join(out, `styles-face-${id}.png`) }); }
-  assert.equal(all.size, 9); assert.equal((await state()).steps, 8); ok('eight styles on the whole picture');
+  assert.equal(all.size, 9); assert.equal((await state()).steps, 8); assert.equal(await page.locator('.pro-hint').count(), 0); ok('eight styles on the whole picture, without Pro');
   const comic = await print();
   await page.locator('#styles-strength').fill('40'); await page.locator('#styles-strength').dispatchEvent('change');
   const half = await print(); assert.ok(!all.has(half)); assert.equal((await state()).style.strength, 40); await undo(); assert.equal(await print(), comic); ok('strength, as one step');

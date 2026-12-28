@@ -9,7 +9,7 @@ export const PRO_FEATURES = [
   { id: 'backdrops', tool: 'Profile Pic', title: 'Backdrops', text: 'Put a gradient, a spotlight glow, halftone dots or a blurred copy of your own background behind the cut-out.' },
   { id: 'looks', tool: 'Profile Pic', title: 'Photo looks', text: 'Black & white, duotone in your frame colour, warm, cool or punchy, with a strength slider.' },
   { id: 'banner', tool: 'Profile Pic', title: 'Matching banner', text: 'A LinkedIn cover (1584 × 396) or X header (1500 × 500) in your frame colours and font, with your own line of text.' },
-  { id: 'editor-styles', tool: 'Photo Editor', title: 'Photo styles', text: 'Turn a photo into a game cover, manga, anime, cyberpunk, retro 80s, a 60s hippie poster, a 70s soul sleeve or a pop comic. On the whole picture or one layer, with a strength slider. It runs on your device, with no limit.' },
+  { id: 'editor-ai-styles', tool: 'Photo Editor', title: 'AI styles', text: 'AI redraws your whole picture as a game cover, manga, anime, cyberpunk, retro 80s, a 60s hippie poster, a 70s soul sleeve or a pop comic, with a new background to match. 20 a month. It sends the picture to Cloudflare, and asks first.' },
   { id: 'editor-products', tool: 'Photo Editor', title: 'Batch product photos', text: 'Up to 50 product photos at once: each product cut out, on white, your colour or nothing, with a shadow, at the sizes Shopify, Amazon, Etsy, eBay and Instagram use, in one ZIP. It runs on your device, with no limit.' },
   { id: 'editor-effects', tool: 'Photo Editor', title: 'Layer effects', text: 'A sticker edge, outline, pop shadow, soft shadow or glow around any cut-out, image or text, in your own size and colour.' },
   { id: 'editor-looks', tool: 'Photo Editor', title: 'Looks for each layer', text: 'Black & white, duotone in your colour, warm, cool or punchy, on one layer or only the background. Keep a person in colour on a black-and-white photo.' },
@@ -40,7 +40,7 @@ export const PRO_FEATURES = [
  */
 export const PRO_TOOLS = [
   { tool: 'Profile Pic', href: '/profile-picture-maker', free: 'Four frames, your own badge text and colours, background removal, and all 10 app sizes of a photo in one ZIP.' },
-  { tool: 'Photo Editor', href: '/photo-editor', free: 'Automatic layers, picking objects, move, merge and group, the brushes, text, crop, project files, and PNG, JPG and WebP. Product photos one at a time.' },
+  { tool: 'Photo Editor', href: '/photo-editor', free: 'Automatic layers, picking objects, move, merge and group, the brushes, text, crop, eight photo styles that run on your device, project files, and PNG, JPG and WebP. Product photos one at a time.' },
   { tool: 'GIF Maker', href: '/gif-maker', free: 'GIFs from photos, frames or a ZIP of images, with timing, size, loop and crossfades.' },
   { tool: 'Convert', href: '/convert', free: 'PNG, JPG, WebP, AVIF, SVG, ICO and more, one image at a time with compression, plus PDF compression and JSON to CSV.' },
   { tool: 'Vector', href: '/png-to-svg', free: 'Two tracing engines, editable colours, the SVG code and PNGs up to 2048 px.' }
@@ -76,11 +76,15 @@ export const PRO_FAQ = [
   },
   {
     q: 'Do my photos leave my device with Pro?',
-    a: 'Only if you use AI fill in the Photo Editor. It sends the part of the photo around the spot you are filling to Cloudflare, which runs the AI and doesn’t keep the picture. The editor asks before the first time. Everything else in Pro runs in your browser like the free tools. Your license key and a device label are, when you unlock Pro and for a quick check at most once a day.'
+    a: 'Only if you use AI fill or AI styles in the Photo Editor. AI fill sends the part of the photo around the spot you are filling, and AI styles send the whole picture, made smaller. They go to Cloudflare, which runs the AI and doesn’t keep the picture. The editor asks before the first time you use each. Everything else in Pro runs in your browser like the free tools. Your license key and a device label are, when you unlock Pro and for a quick check at most once a day.'
   },
   {
-    q: 'How many AI fills do I get?',
-    a: '10 a month with each key, starting over on the 1st. Each spot counts as one, and trying another version of it counts again. A fill that fails isn’t counted. All customers share a small daily maximum, so AI fill can pause until midnight UTC. The Photo Editor’s own fill runs on your device, is free and has no limit.'
+    q: 'How many AI styles and AI fills do I get?',
+    a: '20 AI styles and 10 AI fills a month with each key, starting over on the 1st. Every picture counts as one AI style, and every spot as one AI fill. Trying again counts again, but one that fails isn’t counted. All customers share a small daily maximum, so both can pause until midnight UTC. The Photo Editor’s own styles and fill run on your device, are free and have no limit.'
+  },
+  {
+    q: 'How good are AI styles?',
+    a: 'The pictures on this page show what to expect from a clear portrait. The AI draws a new picture, so faces come out alike but not identical, and small details, logos and text can change or disappear. The result is 1024 pixels on its longest side: fine for posts and profile pictures, small for a poster.'
   },
   {
     q: 'What if Pro isn’t for me?',

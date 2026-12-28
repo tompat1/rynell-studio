@@ -32,13 +32,14 @@ for (const s of [worker.stdout, worker.stderr]) s.on('data', (d) => { log += d; 
 const send = (route, headers, body, method = 'POST') => fetch(BASE + route, { method, headers, body });
 const status = async (...args) => { const r = await send(...args); await r.arrayBuffer(); return r.status; };
 const process_ = (headers = SITE) => send('/api/process', headers, JSON.stringify({ modelType: 'art', imageBase64: 'data:image/png;base64,AAAA', prompt: 'x' }));
-const fill = (key, extra = {}) => {
+const fill = (key, extra = {}, route = '/api/fill') => {
   const form = new FormData();
   const fields = { width: '512', height: '512', seed: '1', key, instanceId: 'device', ...extra };
   for (const [k, v] of Object.entries(fields)) form.append(k, v);
   form.append('image', new Blob(['x'], { type: 'image/png' }), 'a.png');
-  return send('/api/fill', SITE, form);
+  return send(route, SITE, form);
 };
+const style = (key, extra = {}) => fill(key, { style: 'manga', ...extra }, '/api/style');
 
 try {
   for (let i = 0; !log.includes('Ready on'); i++) {
@@ -92,10 +93,26 @@ try {
   assert.match((await (await fill('good')).json()).error, /all 10 AI fills for this month.*on 1 [A-Z]/);
   assert.equal((await (await fill('good2')).json()).left, 9);
   ok('one key gets exactly 10 a month, and does not use up another key’s');
+
+  assert.equal((await style('bad')).status, 401);
+  assert.equal((await style('good', { style: 'a castle' })).status, 400);
+  assert.equal((await style('good', { style: 'toString' })).status, 400);
+  assert.equal((await style('good', { width: '256' })).status, 502);
+  ok('AI styles need a Pro key and one of our own styles');
+  const styled = await (await style('good')).json(); // this key has no fills left
+  assert.deepEqual([styled.images.length, styled.left], [1, 19]);
+  const styles = await Promise.all(Array.from({ length: 22 }, () => style('good').then((r) => r.status)));
+  assert.deepEqual([styles.filter((s) => s === 200).length, styles.filter((s) => s === 429).length], [19, 3]);
+  assert.match((await (await style('good')).json()).error, /all 20 AI styles for this month.*on 1 [A-Z]/);
+  ok('one key gets exactly 20 AI styles a month, next to its fills');
+
+  // 75 pictures a day: 11 fills (33) and 20 styles so far. 7 more fills (21) leave room for one style.
   const all = await Promise.all(['good2', 'good3'].flatMap((key) => Array.from({ length: 9 }, () => fill(key).then((r) => r.status))));
-  assert.deepEqual([all.filter((s) => s === 200).length, all.filter((s) => s === 429).length], [14, 4]);
+  assert.deepEqual([all.filter((s) => s === 200).length, all.filter((s) => s === 429).length], [7, 11]);
   assert.match((await (await fill('good4')).json()).error, /used up for today/);
-  ok('everyone together gets 25 a day');
+  assert.equal((await style('good4')).status, 200);
+  assert.match((await (await style('good5')).json()).error, /used up for today/);
+  ok('everyone together gets 75 pictures a day, fills and styles added up');
 } catch (err) {
   await new Promise((r) => { setTimeout(r, 1000); }); // the worker's log lags a little
   console.log(log);

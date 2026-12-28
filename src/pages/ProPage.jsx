@@ -16,7 +16,7 @@ import sixties from '../assets/styles/sixties.webp';
 import soul from '../assets/styles/soul.webp';
 import comic from '../assets/styles/comic.webp';
 
-// One photo in every style, made in the Photo Editor itself.
+// One photo in every AI style, straight from the AI.
 const STYLE_SHOTS = [
   [game, 'Game cover'], [manga, 'Manga'], [anime, 'Anime'], [cyber, 'Cyberpunk'],
   [eighties, 'Retro 80s'], [sixties, '60s hippie'], [soul, '70s soul'], [comic, 'Pop comic']
@@ -31,11 +31,11 @@ const StyleWall = () => (
   <div className="pro-styles">
     <figure className="pro-styles-original">
       <img src={original} width={640} height={640} alt="A portrait of a man with glasses, drinking from a mug" loading="lazy" decoding="async" />
-      <figcaption>The photo</figcaption>
+      <figcaption>The photo, and its AI styles</figcaption>
     </figure>
     {STYLE_SHOTS.map(([src, name]) => (
       <figure key={name}>
-        <img src={src} width={400} height={400} alt={`The same portrait in the ${name} style`} loading="lazy" decoding="async" />
+        <img src={src} width={400} height={400} alt={`The same portrait redrawn by AI: ${name}`} loading="lazy" decoding="async" />
         <figcaption>{name}</figcaption>
       </figure>
     ))}
@@ -109,7 +109,7 @@ const ProPage = ({ route }) => {
           </li>
           <li>
             <strong>Private, like the free tools</strong>
-            <span>Pro runs in your browser too, so your files stay on your device. The one exception is AI fill in the Photo Editor, which asks first. Unlocking Pro sends your license key and a device label, to check the key.</span>
+            <span>Pro runs in your browser too, so your files stay on your device. The one exception is AI fill and AI styles in the Photo Editor, which ask first. Unlocking Pro sends your license key and a device label, to check the key.</span>
           </li>
           <li>
             <strong>Free stays free</strong>

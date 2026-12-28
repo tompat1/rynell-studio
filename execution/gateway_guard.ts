@@ -20,7 +20,8 @@ export interface GuardEnv {
 const ADMIN_TOKEN_MIN_LENGTH = 24;
 const EVERYONE = '*';
 
-type Limits = { each: number; per: 'day' | 'month'; total: number };
+/** `cost`: how much one use takes of `total`. `counter`: routes with the same one share their `total`. */
+type Limits = { each: number; per: 'day' | 'month'; total: number; cost?: number; counter?: string };
 type Taken = { reason: null | 'visitor' | 'total'; left: number };
 
 /**
@@ -38,24 +39,24 @@ export class UsageCounter extends DurableObject {
   }
 
   /** Counts one use, unless that would pass a limit. Says which limit was reached, and how many uses the visitor has left. */
-  take(who: string, { each, per, total }: Limits): Taken & { when: string; day: string } {
+  take(who: string, { each, per, total, cost = 1 }: Limits): Taken & { when: string; day: string } {
     const sql = this.ctx.storage.sql;
     const day = new Date().toISOString().slice(0, 10);
     const when = per === 'month' ? day.slice(0, 7) : day; // the `day` column holds a month for those
     const left = Math.max(0, each - this.used(when, who));
     if (!left) return { reason: 'visitor', left, when, day };
-    if (this.used(day, EVERYONE) >= total) return { reason: 'total', left, when, day };
+    if (this.used(day, EVERYONE) + cost > total) return { reason: 'total', left, when, day };
     sql.exec('DELETE FROM uses WHERE day <> ? AND day <> ?', day, day.slice(0, 7));
-    for (const [time, name] of [[when, who], [day, EVERYONE]]) {
-      sql.exec('INSERT INTO uses VALUES (?, ?, 1) ON CONFLICT (day, who) DO UPDATE SET n = n + 1', time, name);
+    for (const [time, name, n] of [[when, who, 1], [day, EVERYONE, cost]] as const) {
+      sql.exec('INSERT INTO uses VALUES (?, ?, ?) ON CONFLICT (day, who) DO UPDATE SET n = n + excluded.n', time, name, n);
     }
     return { reason: null, left: left - 1, when, day };
   }
 
   /** Takes one use back, because it gave nothing. */
-  giveBack(who: string, when: string, day: string) {
-    for (const [time, name] of [[when, who], [day, EVERYONE]]) {
-      this.ctx.storage.sql.exec('UPDATE uses SET n = n - 1 WHERE day = ? AND who = ? AND n > 0', time, name);
+  giveBack(who: string, when: string, day: string, cost = 1) {
+    for (const [time, name, n] of [[when, who, 1], [day, EVERYONE, cost]] as const) {
+      this.ctx.storage.sql.exec('UPDATE uses SET n = MAX(0, n - ?) WHERE day = ? AND who = ?', n, time, name);
     }
   }
 }
@@ -81,9 +82,9 @@ export async function countUse(env: GuardEnv, route: string, who: string, limits
   try {
     // Only a hash is stored, never the address or the key itself.
     const name = hex(await sha256(`${route}:${who}`));
-    const counter = env.USAGE.get(env.USAGE.idFromName(route));
+    const counter = env.USAGE.get(env.USAGE.idFromName(limits.counter ?? route));
     const { reason, left, when, day } = await counter.take(name, limits);
-    return { reason, left, undo: async () => { await Promise.resolve(counter.giveBack(name, when, day)).catch((err) => console.error('Usage counter failed:', err)); } };
+    return { reason, left, undo: async () => { await Promise.resolve(counter.giveBack(name, when, day, limits.cost)).catch((err) => console.error('Usage counter failed:', err)); } };
   } catch (err) {
     console.error('Usage counter failed:', err);
     return closed;

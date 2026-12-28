@@ -4,7 +4,16 @@ import van from '../assets/campaigns/campaign_06.webp';
 import hoodie from '../assets/campaigns/campaign_04.webp';
 import billboard from '../assets/campaigns/campaign_05.webp';
 import portrait from '../assets/thomas-coffee-800.webp';
+import game from '../assets/styles/game.webp';
+import manga from '../assets/styles/manga.webp';
+import anime from '../assets/styles/anime.webp';
+import cyber from '../assets/styles/cyber.webp';
+import eighties from '../assets/styles/eighties.webp';
+import sixties from '../assets/styles/sixties.webp';
+import soul from '../assets/styles/soul.webp';
+import comic from '../assets/styles/comic.webp';
 import { aiFill } from './aifill.js';
+import { aiStyle } from './aistyle.js';
 import { addTo, along, closeLayer, dab, openLayer } from './brush.js';
 import { HANDLES, handleAt, move, resize, shaped, whole } from './crop.js';
 import { EFFECTS, LOOKS, dress, padOf } from './effects.js';
@@ -25,13 +34,14 @@ const LITTLE = /Android|iPhone|iPad|Mobile/.test(userAgent) || (/Mac/.test(userA
 const MAX_SIDE = LITTLE ? 2048 : 7000;
 const MAX_PIXELS = 24.6e6;
 const SAMPLES = [[van, 'a van'], [hoodie, 'a hoodie'], [billboard, 'a billboard'], [portrait, 'a portrait']];
+const AI_EXAMPLES = { game, manga, anime, cyber, eighties, sixties, soul, comic }; // one portrait in each AI style
 
 /**
  * Puts the editor in `root`. Returns { stop, refresh }: `stop` takes it away again; call `refresh`
  * when the answer of `isPro` has changed. `askPro(id)` is called when someone without Pro wants an
  * extra, and with null when a note about it can go.
- * `ai`: { url, who } where AI fill sends part of the photo, and a function with the fields that say who
- * asks (the Pro key). Without it there is no AI fill.
+ * `ai`: { url, styleUrl, who } where AI fill sends part of the photo and AI styles the picture, and a
+ * function with the fields that say who asks (the Pro key). Without it there is neither.
  * `onUse(what, detail)`: told when someone opens something ('open'), makes layers ('layers', 'all' or
  * 'pick', once each for a photo), uses AI fill ('fill') or saves ('save', the format). For counting; never gets anything of the photo.
  */
@@ -48,7 +58,7 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
 
   let photo = null; // the opened bitmap, for running it again
   let doc = null; // { w, h, background, crop, look, style }
-  let layers = []; // bottom to top: { id, label, bitmap, x, y, scale, visible, home, group, look, fx }
+  let layers = []; // bottom to top: { id, label, bitmap, x, y, scale, visible, home, group, look, fx, ai }
   let cuts = []; // everything that was cut out: { id, order, area, shape: { bitmap, x, y }, host, ai }
   let selected = new Set(); // layer ids
   let groups = {}; // group id: name
@@ -338,6 +348,7 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
     $('crop-panel').hidden = tool !== 'crop';
     textPanel();
     stylesPanel();
+    aiStylesPanel();
     stylePanel();
     $('brush').hidden = !brushing();
     $('brush-on').textContent = `${tool === 'erase' ? 'Erase' : 'Restore'}: ${n > 1 ? `${n} layers` : n ? chosen()[0].label : onBackground ? 'Background' : 'nothing selected yet'}`;
@@ -415,7 +426,7 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
     onUse('open');
     const background = asSheet(p.background);
     Object.assign(doc, { background, crop: p.crop ?? null, look: p.look ?? null, style: p.style ?? null });
-    if (p.layers.length) $('styles').open = false;
+    if (p.layers.length) $('styles').open = $('ai-styles').open = false;
     layers = p.layers.map((l) => (l.text && !FONTS[l.text.font] ? { ...l, text: { ...l.text, font: STYLE.font } } : l));
     for (const l of layers) if (l.text) loadFont(l.text.font).catch(() => {}); // for when it is changed
     ({ cuts, groups } = p);
@@ -516,7 +527,7 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
   function findObjects() {
     summary = null;
     looking = true;
-    $('styles').open = false; // room for the layers
+    $('styles').open = $('ai-styles').open = false; // room for the layers
     pending = null;
     say('Starting…', true);
     worker.postMessage({ type: 'open', bitmap: photo, filler: $('filler').value });
@@ -1637,8 +1648,6 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
     b.append(c, name);
     b.onclick = () => {
       if (drag || stroke) return;
-      if (id && !isPro()) { askPro('editor-styles'); return; }
-      askPro(null);
       const targets = styleGoesTo();
       if ((styleOf(targets[0])?.id ?? '') === id) return;
       remember();
@@ -1651,7 +1660,6 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
   $('styles-strength').oninput = () => {
     const targets = styleGoesTo();
     if (drag || stroke || !styleOf(targets[0])) return;
-    if (!isPro()) { stylesPanel(); askPro('editor-styles'); return; }
     if (!sliding) remember();
     sliding = true;
     for (const t of targets) if (styleOf(t)) setStyle(t, { ...styleOf(t), strength: Number($('styles-strength').value) });
@@ -1688,6 +1696,82 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
     }
   }
   $('styles').ontoggle = previewSoon;
+
+  // --- AI styles ------------------------------------------------------------------------------------
+  // Sends the picture, so it asks before the first time. What comes back is a layer over everything but
+  // the texts on top: the photo stays under it.
+  const AI_STYLE_OK = 'editor-ai-style-ok';
+  let aiStyleAgreed = false;
+  try { aiStyleAgreed = Boolean(localStorage.getItem(AI_STYLE_OK)); } catch { /* storage is off: it asks once a visit */ }
+  let aiStyleId = 'game';
+  function aiStylesPanel() {
+    $('ai-styles').hidden = !ai || !doc || tool === 'crop' || brushing();
+    for (const b of $('ai-styles-list').children) b.setAttribute('aria-pressed', b.dataset.ai === aiStyleId);
+    $('ai-style-go').textContent = `Redraw as ${STYLES[aiStyleId]}`;
+    $('ai-style-go').disabled = picksRunning > 0;
+  }
+  $('ai-styles-list').append(...Object.entries(AI_EXAMPLES).map(([id, src]) => {
+    const b = document.createElement('button');
+    const img = new Image();
+    img.loading = 'lazy';
+    img.alt = '';
+    img.src = src;
+    b.dataset.ai = id;
+    b.append(img, STYLES[id]);
+    b.onclick = () => { aiStyleId = id; aiStylesPanel(); };
+    return b;
+  }));
+  $('ai-style-go').onclick = () => {
+    if (picksRunning || drag || stroke) return;
+    if (!isPro()) { askPro('editor-ai-styles'); return; }
+    askPro(null);
+    if (aiStyleAgreed) redraw();
+    else $('ai-style-box').showModal();
+  };
+  $('ai-style-yes').onclick = () => {
+    aiStyleAgreed = true;
+    try { localStorage.setItem(AI_STYLE_OK, '1'); } catch { /* it asks again next time */ }
+    $('ai-style-box').close();
+    redraw();
+  };
+  $('ai-style-no').onclick = () => $('ai-style-box').close();
+  $('ai-style-box').onclick = (e) => { if (e.target === $('ai-style-box')) $('ai-style-box').close(); }; // outside it
+  $('ai-style-box').onclose = () => toPhoto();
+
+  async function redraw() {
+    if (!doc || picksRunning) return;
+    const opened = photo;
+    const id = aiStyleId;
+    // The picture without the texts on top (they stay sharp), earlier AI pictures and a style over it all.
+    const scene = (c, k) => {
+      const all = layers;
+      const under = all.slice(0, all.findLastIndex((l) => !l.text) + 1).filter((l) => !l.ai);
+      try { layers = under; paintPlain(c, k); } finally { layers = all; }
+    };
+    picksRunning++;
+    list();
+    say(`Redrawing as ${STYLES[id]}…`, true);
+    try {
+      const { left, ...picture } = await aiStyle({ f: { ...frame() }, scene }, id, ai, Math.floor(Math.random() * 1e9));
+      if (photo !== opened) return;
+      if (drag) endDrag();
+      picksRunning--;
+      remember();
+      for (const l of layers) if (l.ai) l.visible = false;
+      doc.style = null;
+      addLayer({ ...picture, label: `${STYLES[id]} (AI)`, ai: true }, true);
+      const layer = layers.pop();
+      layers.splice(layers.findLastIndex((l) => !l.text) + 1, 0, layer);
+      onUse('aiStyle', id);
+      update();
+      say(`Done: “${layer.label}” is a new layer over your photo.${left === undefined ? '' : ` ${left} AI style${left === 1 ? '' : 's'} left this month.`}`);
+    } catch (err) {
+      if (photo !== opened) return;
+      picksRunning--;
+      list();
+      sayFailed(err, 'AI styles');
+    }
+  }
 
   /** Marks what needs Pro, for people who don't have it. */
   function refresh() {
@@ -1832,6 +1916,11 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
   }
 
   // --- AI fill --------------------------------------------------------------------------------------
+  function sayFailed(err, what) {
+    const known = /^(AI|Your|You|That|The AI)\b/.test(err.message); // the browser's own messages mean nothing to people
+    if (!known) console.error(err);
+    say(`${known ? err.message : `${what} did not work.`} Nothing was changed.`);
+  }
   const holds = (l, id) => l.id === id || l.merged?.includes(id);
   /** Holes you can see into: what was cut out there has been moved, resized, hidden or deleted. */
   function openHoles() {
@@ -1851,7 +1940,7 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
   const stencil = (c, shape) => { if (shape) c.drawImage(shape.bitmap, shape.x, shape.y); };
   let paintJobs = {};
 
-  // The only thing in the editor that sends part of a photo anywhere, so it asks before the first time.
+  // Only this and AI styles send anything of a photo anywhere, so both ask before the first time.
   const FILL_OK = 'editor-ai-ok';
   let fillAgreed = false;
   try { fillAgreed = Boolean(localStorage.getItem(FILL_OK)); } catch { /* storage is off: it asks once a visit */ }
@@ -1943,9 +2032,7 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
       if (photo !== opened) return;
       picksRunning--;
       list();
-      const known = /^(AI|Your|You|That|The AI)\b/.test(err.message); // the browser's own messages mean nothing to people
-      if (!known) console.error(err);
-      say(`${known ? err.message : 'AI fill did not work.'} Nothing was changed.`);
+      sayFailed(err, 'AI fill');
     }
   }
 
@@ -2537,7 +2624,7 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
   poster.observe($('welcome'));
 
   $('ai').hidden = !ai;
-  if (ai) $('promise').textContent = 'Turn the things in it into layers you can drag. Your photo stays on this device, unless you use AI fill.';
+  if (ai) $('promise').textContent = 'Turn the things in it into layers you can drag. Your photo stays on this device, unless you use AI fill or AI styles.';
 
   const stop = () => {
     gone.abort();

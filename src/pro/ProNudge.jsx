@@ -16,8 +16,8 @@ const NUDGES = {
   },
   editor: {
     title: `${NUDGE_AFTER} pictures saved`,
-    text: 'Pro adds batch product photos, eight photo styles from manga to 70s soul, sticker edges, shadows and glows around your layers, looks for one layer or the background, four display fonts, every post shape in one ZIP, and AI fill. Layers, text and saving stay free.',
-    feature: 'editor-effects'
+    text: 'Pro adds AI styles that redraw your picture as manga, anime or a game cover, batch product photos, sticker edges, shadows and glows around your layers, looks for one layer or the background, four display fonts, every post shape in one ZIP, and AI fill. Layers, text, eight photo styles and saving stay free.',
+    feature: 'editor-ai-styles'
   },
   convert: {
     title: `${NUDGE_AFTER} files done`,

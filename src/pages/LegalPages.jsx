@@ -51,7 +51,7 @@ export const TermsPage = ({ route }) => (
       <ul>
         <li>Profile Pic, Photo Editor, Convert, Vector and GIF Maker are free to use, without an account.</li>
         <li>They run in your browser. The files you add stay on your device and are not uploaded to us. The one
-          exception is AI fill, a Pro extra in the Photo Editor: see below.</li>
+          exception is AI fill and AI styles, two Pro extras in the Photo Editor: see below.</li>
         <li>You keep every right to your files and to what you make with the tools.</li>
         <li>Only use files you have the right to use, for example photos of other people only with their permission.</li>
         <li>Don’t use the site to break the law or to attack or overload it.</li>
@@ -79,8 +79,8 @@ export const TermsPage = ({ route }) => (
           stop offering Pro, what you have already unlocked keeps working.
         </li>
         <li>
-          AI fill in the Photo Editor sends part of your photo to an AI model that runs at Cloudflare. It includes 10
-          fills a month per key, and all customers share a small daily maximum, so it can pause until midnight UTC. What it makes is a guess and can be wrong. You are responsible for the photos you send and how you use the
+          AI fill and AI styles in the Photo Editor send your photo, or part of it, to an AI model that runs at Cloudflare. Pro includes 10
+          AI fills and 20 AI styles a month per key, and all customers share a small daily maximum, so both can pause until midnight UTC. What the AI makes is a guess and can be wrong. You are responsible for the photos you send and how you use the
           result, so don’t send anything illegal.
         </li>
         <li>Refunds are covered on the <a href="/refunds">refunds page</a>.</li>
@@ -116,14 +116,14 @@ export const TermsPage = ({ route }) => (
 export const PrivacyPage = ({ route }) => (
   <PageShell
     route={route}
-    lead="Short version: the tools run in your browser, so your photos, images, PDFs, data and GIFs stay on your device. The one exception is AI fill in the Photo Editor, which asks first. Here is everything that is sent, and to whom."
+    lead="Short version: the tools run in your browser, so your photos, images, PDFs, data and GIFs stay on your device. The one exception is AI fill and AI styles in the Photo Editor, which ask first. Here is everything that is sent, and to whom."
   >
     <Updated date="28 December 2026" />
     <section className="legal-section">
       <h2>Your files</h2>
       <p>
         Profile Pic, Photo Editor, Convert, Vector and GIF Maker work in your browser. Files you drop in, and everything
-        you export, are not uploaded to us or to anyone else, unless you use AI fill (below). GIF Maker turns the images and archives you add into
+        you export, are not uploaded to us or to anyone else, unless you use AI fill or AI styles (below). GIF Maker turns the images and archives you add into
         local browser links (<code>blob:</code> URLs) and builds the GIF on your device. When you close or reload the
         page, the browser forgets them.
       </p>
@@ -147,17 +147,18 @@ export const PrivacyPage = ({ route }) => (
         storage at Cloudflare. As with any page, Cloudflare sees your IP address and which file was asked for. The request holds nothing about
         your photo.
       </p>
-      <h3>AI fill in the Photo Editor (Pro)</h3>
+      <h3>AI fill and AI styles in the Photo Editor (Pro)</h3>
       <p>
-        AI fill is the only thing on this site that sends any of your photo, and only when you press it. The editor asks
-        before the first time. It sends the part of the photo around the spot you are filling, made smaller, through our
-        server to an AI model that runs at Cloudflare. For a big spot that can be the whole photo. The spot itself is
-        blurred first. We don’t store the picture or the result. Cloudflare says it keeps them only for as long as the
+        These two are the only things on this site that send any of your photo, and only when you press them. The editor
+        asks before the first time you use each. AI fill sends the part of the photo around the spot you are filling, made
+        smaller, through our server to an AI model that runs at Cloudflare. For a big spot that can be the whole photo. The
+        spot itself is blurred first. AI styles send your whole picture in the same way, made smaller, without the texts you
+        put on top. We don’t store the picture or the result. Cloudflare says it keeps them only for as long as the
         request takes, unless it has to look at content for legal or safety reasons, and doesn’t train AI models on them.
         If other people are in the photo, only send it if you may.
       </p>
       <p>
-        Your license key is sent along, to check it and to count your fills. The count is kept with a scrambled form of the
+        Your license key is sent along, to check it and to count your AI fills and AI styles. The count is kept with a scrambled form of the
         key, not the key itself, and is deleted when it is no longer needed, after the month has ended.
       </p>
       <h3>The contact form</h3>
@@ -196,7 +197,7 @@ export const PrivacyPage = ({ route }) => (
           the tab (session storage);
         </li>
         <li>the Photo Editor’s models, if you downloaded them, so you don’t have to do it again;</li>
-        <li>that you agreed to AI fill sending part of a photo, if you did;</li>
+        <li>that you agreed to AI fill or AI styles sending a photo, if you did;</li>
         <li>whether the voice feature is muted;</li>
         <li>a cached copy of the site’s own text content.</li>
       </ul>
