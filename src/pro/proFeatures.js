@@ -11,6 +11,7 @@ export const PRO_FEATURES = [
   { id: 'banner', tool: 'Profile Pic', title: 'Matching banner', text: 'A LinkedIn cover (1584 × 396) or X header (1500 × 500) in your frame colours and font, with your own line of text.' },
   { id: 'editor-ai-styles', tool: 'Photo Editor', title: 'AI styles', text: 'AI redraws your whole picture as a game cover, manga, anime, cyberpunk, retro 80s, a 60s hippie poster, a 70s soul sleeve or a pop comic, with a new background to match. 20 a month. It sends the picture to Cloudflare, and asks first.' },
   { id: 'editor-products', tool: 'Photo Editor', title: 'Batch product photos', text: 'Up to 50 product photos at once: each product cut out, on white, your colour or nothing, with a shadow, at the sizes Shopify, Amazon, Etsy, eBay and Instagram use, in one ZIP. It runs on your device, with no limit.' },
+  { id: 'editor-enhance', tool: 'Photo Editor', title: 'Batch enhance', text: 'Better light, colour and sharpness for up to 50 photos at once, each one measured by itself, saved in one ZIP. It runs on your device, with no limit. One photo at a time is free.' },
   { id: 'editor-brand', tool: 'Photo Editor', title: 'Brand kit', text: 'Save your name, web address, logo, four colours and two fonts, also your own font files, and use them in everything you make in the editor. The colours can come straight from your logo. It is kept on your device.' },
   { id: 'editor-templates', tool: 'Photo Editor', title: 'The template collection', text: 'Eight designs, such as a sale, an event, a new product or a review, in five post shapes and in your brand. Everything in them can be changed, and your words and photo come along when you try another one. Headline and Quote are free.' },
   { id: 'editor-bigger', tool: 'Photo Editor', title: 'Bigger and sharper', text: 'Make a picture two or four times as big, or sharper at the same size, up to 36 megapixels. AI draws the missing detail on your device, with no limit, and you compare before and after first. Your first one is free.' },
@@ -43,7 +44,7 @@ export const PRO_FEATURES = [
  */
 export const PRO_TOOLS = [
   { tool: 'Profile Pic', href: '/profile-picture-maker', free: 'Four frames, your own badge text and colours, background removal, and all 10 app sizes of a photo in one ZIP.' },
-  { tool: 'Photo Editor', href: '/photo-editor', free: 'Automatic layers, picking objects, move, merge and group, the brushes, text, crop, eight photo styles that run on your device, two post templates, project files, and PNG, JPG and WebP. Product photos one at a time.' },
+  { tool: 'Photo Editor', href: '/photo-editor', free: 'Automatic layers, picking objects, move, merge and group, the brushes, text, crop, one-click enhance, eight photo styles that run on your device, two post templates, project files, and PNG, JPG and WebP. Enhanced photos and product photos one at a time.' },
   { tool: 'GIF Maker', href: '/gif-maker', free: 'GIFs from photos, frames or a ZIP of images, with timing, size, loop and crossfades.' },
   { tool: 'Convert', href: '/convert', free: 'PNG, JPG, WebP, AVIF, SVG, ICO and more, one image at a time with compression, plus PDF compression and JSON to CSV.' },
   { tool: 'Vector', href: '/png-to-svg', free: 'Two tracing engines, editable colours, the SVG code and PNGs up to 2048 px.' }

@@ -1,0 +1,15 @@
+/* Enhance Photos: like Product Photos (products.css), with bigger pictures in their own shape. */
+.page-main .en-grid { grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); align-items: start; }
+.en-pic { min-height: 180px; }
+.en-pic canvas { width: auto; max-width: 100%; max-height: 420px; }
+.page-main .en-grid.single { grid-template-columns: minmax(0, 720px); }
+.single .en-pic canvas { max-height: min(720px, 75vh); }
+/* The strength is for every photo, so on a phone it comes before them. */
+@media (max-width: 900px) { .en .pp-panel { order: 0; } }
+/* The line between before and after. A finger moves it sideways, and still scrolls the page up and down. */
+.en-view { position: relative; display: grid; max-width: 100%; user-select: none; -webkit-user-select: none; }
+.en-view.half { cursor: ew-resize; touch-action: pan-y; }
+.en-line { position: absolute; top: 0; bottom: 0; width: 3px; margin-left: -1.5px; background: #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35); }
+.en-line svg { position: absolute; top: 50%; left: 50%; width: 38px; height: 38px; padding: 7px; transform: translate(-50%, -50%); border: 2px solid #000; border-radius: 50%; background: #fff; fill: none; stroke: #000; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.pp .en-line:focus-visible { outline: none; }
+.en-line:focus-visible svg { outline: 3px solid var(--primary-orange); outline-offset: 2px; }

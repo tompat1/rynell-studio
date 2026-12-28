@@ -38,6 +38,24 @@ export const EDITOR_MANUAL = [
     ]
   },
   {
+    id: 'enhance', title: 'Enhance in one click', layout: 'five',
+    intro: 'Better light, colour and sharpness. Free, with no limit, and made on your device.',
+    shots: [
+      { src: pic('enhance-van'), name: 'Too dark', alt: 'A van in a dark photo on the left, and the same photo well lit on the right' },
+      { src: pic('enhance-portrait'), name: 'Dull', alt: 'A grey portrait on the left, and with clear colours on the right' },
+      { src: pic('enhance-cap'), name: 'Too yellow', alt: 'A cap in yellow light on the left, and in whiter light on the right' },
+      { src: pic('enhance-board'), name: 'Dark and grey', alt: 'A billboard under a grey sky on the left, and a bright one on the right' },
+      { src: pic('enhance-hoodie'), name: 'Soft', alt: 'A soft photo of a hoodie on the left, and a crisper one on the right' }
+    ],
+    items: [
+      ['Press one button', 'Open a photo and press **Enhance** in the toolbar. The photo is measured and gets what it needs. (We spoiled ours on purpose for these pictures.)'],
+      ['Turn it down', 'Use the slider under **Enhanced**. All the way to the left is the photo as it was.'],
+      ['Compare', 'Hold **Show before** to see the photo without it. **Remove** takes it off.'],
+      ['Only an added image', 'Select an image you added, and the button works on that one.'],
+      ['Many photos', '[Enhance photos](/enhance-photos) does up to 50 at once. Saving one at a time is free, and all of them in one ZIP is [Pro](/pro).']
+    ]
+  },
+  {
     id: 'effects', title: 'Photo effects',
     intro: 'One photo, eight effects. All free, with no limit, and made on your device.',
     shots: [
@@ -112,6 +130,7 @@ export const EDITOR_MANUAL = [
       ['Effects and looks', 'A sticker edge, outline, shadow or glow around a layer, and colour looks for one layer or only the background.'],
       ['Every post shape at once', 'One design as five shapes, in one ZIP.'],
       ['AI fill', 'A bigger AI model redraws the space behind something. 10 a month. Sends that part of the photo to Cloudflare, and asks first.'],
+      ['50 enhanced photos at once', 'Better light, colour and sharpness for all of them, in one ZIP. [Try it with one photo](/enhance-photos) for free.'],
       ['50 product photos at once', 'Cut out, on a clean background, in the sizes shops want. [Try it with one photo](/product-photos) for free.']
     ]
   }

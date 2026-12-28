@@ -15,5 +15,6 @@ export const TOOLS = {
   vector: tool('vector', 'Vector', 'Vector traces a PNG or JPG into a scalable SVG.', () => import('../components/VectorTool')),
   gif: tool('gif', 'GIF Maker', 'GIF Maker turns a set of images into an animated GIF.', () => import('../components/AnimatedGifMaker')),
   editor: tool('photo-editor', 'Photo Editor', 'Photo Editor splits a photo into layers you can move, hide and combine.', () => import('../components/PhotoEditor')),
-  products: tool('product-photos', 'Product Photos', 'Product Photos cuts out your products and puts them on a clean background, at the sizes shops ask for.', () => import('../components/ProductPhotos'))
+  products: tool('product-photos', 'Product Photos', 'Product Photos cuts out your products and puts them on a clean background, at the sizes shops ask for.', () => import('../components/ProductPhotos')),
+  enhance: tool('enhance-photos', 'Enhance Photos', 'Enhance Photos gives your photos better light, colour and sharpness, up to 50 at once.', () => import('../components/EnhancePhotos'))
 };

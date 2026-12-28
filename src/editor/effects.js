@@ -2,8 +2,10 @@
 // layer). Both are only drawn on top: the layer's own picture stays as it is.
 //
 //   look: { id, strength, tint }     fx: { kind, size, colour }
+// A `fix` (enhance.js) comes before both.
 // The look can also be one of the styles in styles.js.
 import { applyLookToImageData } from '../pro/photoLooks';
+import { enhance } from './enhance.js';
 import { draw, drawSized } from './sheet.js';
 import { STYLES, stylize } from './styles.js';
 
@@ -112,13 +114,14 @@ export const padOf = (l, unit) => measure(l, unit).pad;
  * times as big as asked for. `fresh`: it is being brushed. `quick`: a big one may be drawn smaller.
  */
 export function dress(l, unit, { fresh = false, quick = false } = {}) {
-  const { bitmap, look, fx } = l;
-  const k = Math.min(1, QUICK / Math.max(bitmap.width, bitmap.height));
-  if (quick && k < 1 && (look || fx)) {
-    const less = (!fresh && smaller.get(bitmap)) || small(bitmap, k);
-    if (!fresh) smaller.set(bitmap, less);
-    return { ...dress({ bitmap: less, look, fx }, unit * k, { fresh }), k };
+  const { bitmap: raw, look, fx, fix } = l;
+  const k = Math.min(1, QUICK / Math.max(raw.width, raw.height));
+  if (quick && k < 1 && (look || fx || fix)) {
+    const less = (!fresh && smaller.get(raw)) || small(raw, k);
+    if (!fresh) smaller.set(raw, less);
+    return { ...dress({ bitmap: less, look, fx, fix }, unit * k, { fresh }), k };
   }
+  const bitmap = fix ? enhance(raw, fix, unit, !fresh) : raw;
   const old = fresh ? {} : made.get(bitmap) ?? {};
   const tone = LOOKS[look?.id] ? JSON.stringify(look) : STYLES[look?.id] ? `${JSON.stringify(look)} ${unit}` : '';
   const base = !tone ? bitmap : old.tone === tone ? old.base : toned(bitmap, look, unit);

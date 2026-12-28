@@ -34,7 +34,7 @@ What's left after trim-3. Everything here needs your accounts or your decisions.
   2. Polar → Settings → Domains: verify the domain, or Apple Pay and Google Pay don't show in the window.
   3. Upload the square product picture and logo (Polar crops wide ones).
   4. Buy Pro once with a one-use 100% discount code: the window should say "Thank you!", and the key from the email should unlock Pro there.
-- [ ] **5a. Update the Pro description in Polar** (added 2026-12-20; done 2026-12-25; done again 2026-12-28 with the Photo Editor and the €9 price; **again needed: batch product photos added, AI styles replace Photo styles, bigger and sharper, and the brand kit with templates**). Pro now has extras in all five tools, so the live product "Rynell Studio Pro" should list them. Paste this into the product's description (Polar takes Markdown). It matches the feature list in `src/pro/proFeatures.js`, so if Pro changes, update both. Check that "up to 3 browsers" still matches the License Keys activation limit.
+- [ ] **5a. Update the Pro description in Polar** (added 2026-12-20; done 2026-12-25; done again 2026-12-28 with the Photo Editor and the €9 price; **again needed: batch product photos added, AI styles replace Photo styles, bigger and sharper, the brand kit with templates, and batch enhance**). Pro now has extras in all five tools, so the live product "Rynell Studio Pro" should list them. Paste this into the product's description (Polar takes Markdown). It matches the feature list in `src/pro/proFeatures.js`, so if Pro changes, update both. Check that "up to 3 browsers" still matches the License Keys activation limit.
 
   Short version, where Polar asks for one: "One-time unlock: extra features in Profile Pic, Photo Editor, GIF Maker, Convert and Vector. No subscription, no account."
 
@@ -56,6 +56,7 @@ What's left after trim-3. Everything here needs your accounts or your decisions.
   **Photo Editor**
   - AI styles: your picture redrawn as a game cover, manga, anime, cyberpunk, retro 80s, 60s hippie, 70s soul or pop comic, with a new background to match. Up to 20 a month, with a daily maximum shared by all customers
   - Batch product photos: up to 50 at once, cut out and put on a clean background with a shadow, at the sizes Shopify, Amazon, Etsy, eBay and Instagram use, in one ZIP
+  - Batch enhance: better light, colour and sharpness for up to 50 photos at once, in one ZIP. One photo at a time is free
   - Brand kit: your name, web address, logo, four colours and two fonts (also your own font files), saved on your device and used in everything you make in the editor
   - The template collection: eight designs, such as a sale, an event, a new product or a review, in five post shapes and in your brand. Headline and Quote are free
   - Bigger and sharper: a picture two or four times as big, or sharper at the same size, with detail drawn by AI on your device. No limit

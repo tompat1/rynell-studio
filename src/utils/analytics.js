@@ -7,7 +7,7 @@
 import { PRO_FEATURES } from '../pro/proFeatures';
 import { GUIDES } from '../site/guides';
 
-const TOOLS = ['profile-pic', 'convert', 'vector', 'gif', 'remove-bg', 'compress-pdf', 'json-csv', 'editor', 'products'];
+const TOOLS = ['profile-pic', 'convert', 'vector', 'gif', 'remove-bg', 'compress-pdf', 'json-csv', 'editor', 'products', 'enhance'];
 const FORMATS = ['png', 'jpg', 'webp', 'avif', 'svg', 'ico', 'gif', 'pdf', 'csv', 'zip', 'project'];
 
 export const guideSlug = (path) => path.replace(/^\/guides\//, '');
@@ -18,6 +18,8 @@ const ALLOWED = {
   tool_export: { tool: TOOLS, format: FORMATS },
   // Photo Editor: layers were made, by finding all objects or by picking one.
   editor_layers: { how: ['all', 'pick'] },
+  // Photo Editor: a photo was enhanced.
+  editor_enhance: {},
   // Photo Editor: AI fill gave a picture.
   editor_ai_fill: {},
   // Photo Editor: which AI style gave a picture.

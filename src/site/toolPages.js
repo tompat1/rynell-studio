@@ -1025,14 +1025,15 @@ export const TOOL_PAGES = [
     ],
     faq: [
       { q: 'What do I do first?', a: 'Open a photo, or drop one on the poster. You can add text, crop and use effects right away. To move things, press Find all objects, or Pick one myself for just one thing.' },
-      { q: 'Is it free?', a: 'Yes: layers, moving and removing, the eight photo effects, two post templates, text, crop and saving, with no watermark and no sign-up. [Pro](/pro) adds extras, shown further down this page.' },
+      { q: 'How do I fix a dark or dull photo?', a: 'Open it and press Enhance in the toolbar. It’s free, works on your device and keeps the original, so you can turn it down or take it off again. For many photos at once, use [Enhance photos](/enhance-photos).' },
+      { q: 'Is it free?', a: 'Yes: layers, moving and removing, one-click enhance, the eight photo effects, two post templates, text, crop and saving, with no watermark and no sign-up. [Pro](/pro) adds extras, shown further down this page.' },
       { q: 'Are my photos uploaded?', a: 'Not by anything that is free: the work happens on your device. Only two [Pro](/pro) extras send something to Cloudflare, which runs the AI and doesn’t keep the picture. AI fill sends the part around the spot, which can be all of the photo for a big spot. AI styles send the whole picture, made smaller. Each asks before the first time.' },
-      { q: 'Why does it download up to 130 MB?', a: 'Finding objects and filling in what is behind them takes AI models, and they run on your device instead of on a server. It’s 65 MB if you only pick objects yourself, and your browser keeps it for next time. Text, crop, effects and adding images work without it.' },
+      { q: 'Why does it download up to 130 MB?', a: 'Finding objects and filling in what is behind them takes AI models, and they run on your device instead of on a server. It’s 65 MB if you only pick objects yourself, and your browser keeps it for next time. Enhance, text, crop, effects and adding images work without it.' },
       { q: 'Can I start without a photo?', a: 'Yes. Press Or make a post from a template on the opening poster, choose a design and a shape, and change the words. Headline and Quote are free, and the other six are in [Pro](/pro).' },
       { q: 'Does it work on a phone?', a: 'Yes, but a computer is faster and keeps more detail. On phones and tablets, the longest side of a photo becomes 2048 pixels.' },
       { q: 'What is a project file?', a: 'A .rynell file with the photo and all its layers, texts and crop. Open it here later to carry on. The undo steps aren’t kept.' }
     ],
-    related: ['/product-photos', '/remove-background-profile-picture', '/compress-image', '/convert', '/gif-maker']
+    related: ['/enhance-photos', '/product-photos', '/remove-background-profile-picture', '/compress-image', '/convert']
   }),
   page({
     path: '/product-photos',
@@ -1072,7 +1073,47 @@ export const TOOL_PAGES = [
       { q: 'Can I get a see-through background?', a: 'Yes. Choose See-through as the background, and save a PNG or WebP.' },
       { q: 'Can I use the pictures in my shop?', a: 'Yes. They are your photos, and we ask for nothing in return.' }
     ],
-    related: ['/photo-editor', '/compress-image', '/convert', '/remove-background-profile-picture']
+    related: ['/photo-editor', '/enhance-photos', '/compress-image', '/convert']
+  }),
+  page({
+    path: '/enhance-photos',
+    tool: 'enhance',
+    group: 'Photo Editor',
+    title: 'Photo enhancer · Fix light, colour and sharpness, free',
+    description:
+      'Fix dark, dull or yellow photos in one click: better light, colour and sharpness, one photo free or up to 50 at once with Pro. Nothing is uploaded.',
+    h1: 'Enhance photos',
+    crumb: 'Enhance photos',
+    appName: 'Enhance Photos',
+    lead: 'Drop in photos that are too dark, dull or yellow. Each one is measured and gets the light, colour and sharpness it needs. One photo at a time is free. Your photos stay on your device.',
+    steps: [
+      'Add your photos, up to 50 at once. There is nothing to download first.',
+      'Compare: before is on the left of each photo, and after on the right. Drag the line between them.',
+      'Too much? Turn down the strength. It counts for all the photos.',
+      'Save. One photo at a time is free. All of them in one ZIP is part of Pro.'
+    ],
+    sections: [
+      { h: 'What it does to a photo', blocks: [
+        { list: ['**Light:** a dark photo gets brighter, and a grey one gets real blacks and whites.', '**Colour:** a yellow or blue cast is made weaker, and pale colours get stronger. Skin changes less than the rest.', '**Sharpness:** edges get crisper. A grainy photo is sharpened less, so the grain doesn’t stand out.', '**A good photo stays much as it is.** Each one only gets what it needs.'] }
+      ] },
+      { h: 'Want to change more?', blocks: [
+        'The [Photo Editor](/photo-editor) has the same button. Press Open in editor under a photo, and it opens there in a new tab, still enhanced. There you can also move or remove things, add text and use effects.'
+      ] }
+    ],
+    notes: [
+      'It can’t bring back what the camera didn’t catch. Parts that are pure white or pure black stay that way, and a blurry photo gets crisper, not sharp.',
+      'A colour that is meant, such as a sunset, gets a little weaker too. Turn down the strength if you want it back.',
+      'Photos keep their size, up to 50 megapixels on a computer and about 12 on phones, tablets and computers with little memory. Bigger ones are made smaller, and you see that under the photo.',
+      'The saved photo doesn’t have the camera’s details in it, such as the date and the place.',
+      'It uses no AI. The same photo always gives the same result.'
+    ],
+    faq: [
+      { q: 'Are my photos uploaded?', a: 'No. All the work happens in your browser, on your device.' },
+      { q: 'What is free, and what is Pro?', a: 'Enhancing is free, and so is saving one photo at a time, at full size and without a watermark. [Pro](/pro) saves up to 50 photos in one ZIP.' },
+      { q: 'Does it change my original photos?', a: 'No. You get new files with “enhanced” in the name.' },
+      { q: 'Can it make a photo bigger?', a: 'No, the size stays the same. Bigger and sharper, in the [Photo Editor](/photo-editor), makes a picture up to four times as big. The first one is free, and the rest is part of [Pro](/pro).' }
+    ],
+    related: ['/photo-editor', '/product-photos', '/compress-image', '/convert']
   })
 ];
 

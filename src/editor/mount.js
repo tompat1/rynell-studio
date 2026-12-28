@@ -16,6 +16,7 @@ import { aiFill } from './aifill.js';
 import { AI_STYLES, aiStyle } from './aistyle.js';
 import { addTo, along, closeLayer, dab, openLayer } from './brush.js';
 import { HANDLES, handleAt, move, resize, shaped, whole } from './crop.js';
+import { enhance, measure, mild, sameFix } from './enhance.js';
 import { EFFECTS, LOOKS, dress, padOf } from './effects.js';
 import { FONTS, STYLE, drawText, fontsReady, isProFont, loadFont } from './text.js';
 import { boxMean, bounds, dilate, threshold } from './masks.js';
@@ -46,7 +47,7 @@ const AI_EXAMPLES = { game, manga, anime, cyber, eighties, sixties, soul, comic 
  * `ai`: { url, styleUrl, who } where AI fill sends part of the photo and AI styles the picture, and a
  * function with the fields that say who asks (the Pro key). Without it there is neither.
  * `onUse(what, detail)`: told when someone opens something ('open'), makes layers ('layers', 'all' or
- * 'pick', once each for a photo), uses AI fill ('fill'), begins with a template ('template', which), makes a picture
+ * 'pick', once each for a photo), enhances the photo ('enhance'), uses AI fill ('fill'), begins with a template ('template', which), makes a picture
  * bigger ('bigger', how much) or saves ('save', the format). For counting; never gets anything of the photo.
  */
 export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => true, askPro = () => {} } = {}) {
@@ -61,8 +62,8 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
   const o = $('over').getContext('2d'); // outlines and the brush, sharp at any zoom
 
   let photo = null; // the opened bitmap, for running it again
-  let doc = null; // { w, h, background, crop, look, style, design }; design: it began as a template
-  let layers = []; // bottom to top: { id, label, bitmap, x, y, scale, visible, home, group, look, fx, ai }; in a template also slot (the photo's place), sample, role and first (its words)
+  let doc = null; // { w, h, background, crop, look, fix, style, design }; design: it began as a template
+  let layers = []; // bottom to top: { id, label, bitmap, x, y, scale, visible, home, group, look, fx, fix, own, ai }; own: not a part of the photo; in a template also slot (the photo's place), sample, role and first (its words)
   let cuts = []; // everything that was cut out: { id, order, area, shape: { bitmap, x, y }, host, ai }
   let selected = new Set(); // layer ids
   let groups = {}; // group id: name
@@ -100,6 +101,7 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
   let drag = null;
   let marquee = null; // the box being drawn with Pick object: { a, b } in photo pixels
   let summary = null;
+  let showOld = false; // showing the photo as it was before it was enhanced
 
   const worker = steadyWorker(() => new Worker(new URL('./engine.worker.js', import.meta.url), { type: 'module' }));
 
@@ -113,12 +115,12 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
     $('status').classList.toggle('busy', busy);
   };
   /** Takes away a message about something that is over. */
-  const hush = () => { if (!$('status').classList.contains('busy')) $('status').classList.add('gone'); };
+  const hush = (busy = false) => { if (busy || !$('status').classList.contains('busy')) $('status').classList.add('gone'); };
   const chosen = () => layers.filter((l) => selected.has(l.id));
   const membersOf = (l) => (l.group ? layers.filter((o) => o.group === l.group) : [l]);
 
   // Everything undo has to bring back. `depth` tells how many picks the engine should have done.
-  const snapshot = () => ({ layers: layers.map((l) => ({ ...l })), groups: { ...groups }, background: doc.background, crop: doc.crop, look: doc.look, style: doc.style, cuts, depth });
+  const snapshot = () => ({ layers: layers.map((l) => ({ ...l })), groups: { ...groups }, background: doc.background, crop: doc.crop, look: doc.look, fix: doc.fix, style: doc.style, cuts, depth });
   const remember = (entry = snapshot()) => {
     future = [];
     history.push(entry);
@@ -128,15 +130,26 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
   // --- drawing ------------------------------------------------------------------------------------
   const drawLayer = (c, l) => c.drawImage(l.bitmap, l.x, l.y, l.bitmap.width * l.scale, l.bitmap.height * l.scale);
   const dressed = (l) => Boolean(l.look || l.fx);
+  /** A thousandth of the photo's short side. */
+  const pixel = () => Math.min(doc.w, doc.h) / 1000;
   /** One size of an effect, in the layer's own pixels: a thousandth of the photo's short side. */
   const unit = (l) => Math.min(doc.w, doc.h) / 1000 / l.home.scale;
-  /** The layer with its look and effect. */
+  /** The layer enhanced, and with its look and effect. */
   function showLayer(c, l) {
-    if (!dressed(l)) return drawLayer(c, l);
+    const fix = showOld ? null : l.fix;
+    if (!dressed(l) && !fix) return drawLayer(c, l);
     const fresh = stroke?.work.some((w) => w.l === l);
-    const { bitmap, pad, k } = dress(l, unit(l), { fresh, quick: fresh || sliding });
+    const { bitmap, pad, k } = dress({ ...l, fix }, unit(l), { fresh, quick: fresh || sliding });
     const s = l.scale / k;
     c.drawImage(bitmap, l.x - pad * s, l.y - pad * s, bitmap.width * s, bitmap.height * s);
+  }
+  /** The photo's own pixels, for a layer that is still in its place. */
+  function showPatch(c, l) {
+    const { bitmap: raw, x, y } = l.patch;
+    if (!l.fix || showOld) { c.drawImage(raw, x, y); return; }
+    const fresh = stroke?.work.some((w) => w.l === l);
+    const { bitmap } = dress({ bitmap: raw, fix: l.fix }, pixel(), { fresh, quick: fresh || sliding });
+    c.drawImage(bitmap, x, y, raw.width, raw.height);
   }
 
   // While a layer and everything it was cut out in front of are untouched, its original pixels are
@@ -155,7 +168,7 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
   const touch = (a, b) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
   function untouched(i, look = doc.look) {
     const l = layers[i];
-    if (look || dressed(l) || !l.patch || !atHome(l)) return false;
+    if (look || dressed(l) || !l.patch || !atHome(l) || !sameFix(l.fix, doc.fix)) return false;
     const area = box({ ...l.patch, scale: 1 });
     const below = layers.slice(0, i);
     if (below.some((o) => (!o.patch || !atHome(o) || dressed(o) || (o.minOrder ?? o.order) < l.order) && touch(area, wideBox(o)))) return false;
@@ -177,14 +190,14 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
   /** `k`: how big it is drawn. */
   function paintPlain(c, k = 1) {
     c.imageSmoothingQuality = 'high';
-    const back = dress({ bitmap: doc.background, look: doc.look }, Math.min(doc.w, doc.h) / 1000, { quick: sliding });
+    const back = dress({ bitmap: doc.background, look: doc.look, fix: showOld ? null : doc.fix }, pixel(), { quick: sliding });
     if (back.k === 1 && k === 1) draw(c, back.bitmap);
     else if (back.k === 1) drawSized(c, back.bitmap, 0, 0, 1);
     else c.drawImage(back.bitmap, 0, 0, doc.w, doc.h);
     if (stroke?.under) c.drawImage(stroke.under.canvas, 0, 0);
     layers.forEach((l, i) => {
       if (!l.visible) return;
-      if (untouched(i)) c.drawImage(l.patch.bitmap, l.patch.x, l.patch.y);
+      if (untouched(i)) showPatch(c, l);
       else showLayer(c, l);
     });
   }
@@ -313,7 +326,8 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
     const c = document.createElement('canvas');
     c.width = c.height = 88;
     const s = 84 / Math.max(doc.w, doc.h);
-    drawSized(c.getContext('2d'), doc.background, 44 - (doc.w * s) / 2, 44 - (doc.h * s) / 2, s);
+    const back = dress({ bitmap: doc.background, fix: doc.fix }, pixel(), { quick: true });
+    drawSized(c.getContext('2d'), back.bitmap, 44 - (doc.w * s) / 2, 44 - (doc.h * s) / 2, s / back.k);
     main.append(c, 'Background');
     main.onclick = () => { selected = new Set(); onBackground = true; update(); };
     li.append(main);
@@ -353,6 +367,7 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
     $('group').disabled = !whole && n < 2;
     $('crop-panel').hidden = tool !== 'crop';
     textPanel();
+    enhancePanel();
     stylesPanel();
     aiStylesPanel();
     stylePanel();
@@ -399,7 +414,7 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
   /** A typed name without its ending, and without what Windows or macOS doesn't allow. */
   const cleanName = (text) => text.replace(/\.(png|jpe?g|webp|rynell)$/i, '').replace(/[\\/:*?"<>|\p{Cc}]+/gu, '-').replace(/^[.\s]+|[.\s]+$/g, '') || 'picture';
 
-  /** Opens a photo or a project file. */
+  /** Opens a photo or a project file. For a photo it returns if it was opened 'whole' or 'smaller'. */
   async function openPhoto(blob) {
     try {
       if (await isProject(blob)) return await openProject(blob);
@@ -410,9 +425,18 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
       fileName = `${baseName(blob)}-edited`; // so it isn't mixed up with the original
       start(bmp);
       if (bmp !== whole) say(`Photo opened at ${bmp.width} × ${bmp.height} pixels. Its own ${size} is too big to edit here.`);
+      return bmp === whole ? 'whole' : 'smaller';
     } catch {
       say('That file could not be read as an image.');
     }
+    return null;
+  }
+  /** A photo from the Enhance photos page: the original, with the same change on top of it. */
+  async function openEnhanced(file, strength) {
+    const opened = await openPhoto(file);
+    if (!opened) return;
+    setFix({ recipe: measure(photo), strength });
+    if (opened === 'whole') say('Your photo is open, enhanced. The original is under it: use the slider, or Remove to take it off.');
   }
   async function openProject(blob) {
     let p;
@@ -431,9 +455,9 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
     counted = new Set();
     onUse('open');
     const background = asSheet(p.background);
-    Object.assign(doc, { design: p.design, background, crop: p.crop ?? null, look: renamed(p.look), style: renamed(p.style) });
+    Object.assign(doc, { design: p.design, background, crop: p.crop ?? null, look: renamed(p.look), fix: p.fix ?? null, style: renamed(p.style) });
     if (p.layers.length) $('styles').open = $('ai-styles').open = false;
-    layers = p.layers.map((l) => ({ ...l, ...(l.look && { look: renamed(l.look) }), ...(l.text && !FONTS[l.text.font] && { text: { ...l.text, font: STYLE.font } }) }));
+    layers = p.layers.map((l) => ({ ...l, own: l.own ?? !(l.src?.bitmap instanceof Sheet), ...(l.look && { look: renamed(l.look) }), ...(l.text && !FONTS[l.text.font] && { text: { ...l.text, font: STYLE.font } }) }));
     for (const l of layers) if (l.text) loadFont(l.text.font).catch(() => {}); // for when it is changed
     ({ cuts, groups } = p);
     nextId = Math.max(nextId, p.nextId);
@@ -471,7 +495,7 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
     afterStroke = [];
     backJobs = {};
     stroke = null;
-    onBackground = false;
+    onBackground = showOld = false;
     history = [];
     future = [];
     drag = marquee = pan = textAt = null;
@@ -483,7 +507,7 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
   function clear(bmp) {
     forgetAll();
     photo = bmp;
-    doc = { w: bmp.width, h: bmp.height, background: new Sheet(bmp), crop: null, look: null, style: null };
+    doc = { w: bmp.width, h: bmp.height, background: new Sheet(bmp), crop: null, look: null, fix: null, style: null };
     view.width = doc.w;
     view.height = doc.h;
     $('empty').hidden = true;
@@ -675,7 +699,7 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
       const { x, y, w, h } = now.slot;
       const scale = Math.max(w / bitmap.width, h / bitmap.height);
       const at = { x: x + (w - bitmap.width * scale) / 2, y: y + (h - bitmap.height * scale) * 0.3, scale };
-      Object.assign(now, { bitmap, ...at, home: at, src: { bitmap, x: 0, y: 0 }, sample: false });
+      Object.assign(now, { bitmap, ...at, home: at, src: { bitmap, x: 0, y: 0 }, sample: false, fix: now.fix && { ...now.fix, recipe: measure(bitmap) } });
       selected = new Set([now.id]);
       update();
       say('Drag the photo to choose what shows. Drag its orange corner to make it bigger.');
@@ -755,10 +779,12 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
     const layer = { id: nextId++, scale: 1, visible: true, group: null, auto: !top, ...l, base: l.label, label: same ? `${l.label} ${same + 1}` : l.label };
     layer.home = { x: layer.x, y: layer.y, scale: layer.scale };
     layer.src = top ? { bitmap: layer.bitmap, x: 0, y: 0 } : { bitmap: sceneWith(l.absorbed), x: layer.x, y: layer.y };
+    layer.own = top;
     if (top) {
       layers.push(layer);
       return;
     }
+    layer.fix = doc.fix;
     const background = doc.background.put(changed);
     // The engine finds things from front to back, so each new one goes under the rest.
     layer.order = cuts.length;
@@ -768,7 +794,7 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
     const insert = (state) => {
       if (l.absorbed?.length) state.layers = joinIn(state.layers, l.absorbed);
       state.cuts = without(state.cuts);
-      state.layers.unshift({ ...layer });
+      state.layers.unshift({ ...layer, fix: state.fix });
       state.background = background;
       state.cuts = [...state.cuts, cut];
     };
@@ -1187,7 +1213,8 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
         circle();
         o.clip();
         o.globalAlpha = 0.6;
-        drawSized(o, from.bitmap, at.x - from.x * at.scale, at.y - from.y * at.scale, at.scale);
+        const fix = l ? l.fix : doc.fix;
+        drawSized(o, fix ? enhance(from.bitmap, fix, l ? unit(l) : pixel()) : from.bitmap, at.x - from.x * at.scale, at.y - from.y * at.scale, at.scale);
         o.restore();
       }
     }
@@ -1237,7 +1264,7 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
       const c = blank(side, side);
       c.drawImage(mask.canvas, -x, -y);
       c.globalCompositeOperation = 'source-in';
-      c.drawImage(photo, -x, -y);
+      c.drawImage(doc.fix ? enhance(photo, doc.fix, pixel()) : photo, -x, -y);
       under.clearRect(x, y, side, side);
       under.drawImage(c.canvas, x, y);
     }
@@ -1534,7 +1561,7 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
       if (photo !== opened) return;
       remember();
       const f = frame();
-      const l = { id: nextId++, label: 'Your text', x: p.x, y: p.y, scale: 1, visible: true, group: null, auto: false, patch: null, text: { ...style, string: 'Your text', size: Math.round(Math.min(f.w, f.h) * 0.13), ax: 0, ay: 0, k: 1 } };
+      const l = { id: nextId++, label: 'Your text', own: true, x: p.x, y: p.y, scale: 1, visible: true, group: null, auto: false, patch: null, text: { ...style, string: 'Your text', size: Math.round(Math.min(f.w, f.h) * 0.13), ax: 0, ay: 0, k: 1 } };
       setText(l, {});
       // Clicked is the middle of the line, not its top.
       l.y -= (l.bitmap.height * l.scale) / 2 - l.text.ay * l.scale;
@@ -1568,6 +1595,8 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
     fileName = `${template.id}-${shape.id}`;
     onUse('open');
     onUse('template', template.id);
+    const slot = layers.find((l) => l.slot);
+    if (slot && shown.strength) slot.fix = { recipe: measure(slot.bitmap), strength: shown.strength };
     const example = layers.find((l) => l.slot && l.sample);
     selected = new Set(example ? [example.id] : []);
     update();
@@ -1583,7 +1612,7 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
       // A text that got its own size has line breaks where the template put them.
       const words = (o, string) => (o.text.room ? string : string.replace(/\s+/g, ' ')).trim();
       const own = Object.fromEntries(layers.filter((o) => o.role && o.text).map((o) => [o.role, words(o, o.text.string), words(o, o.first)]).filter(([, now, first]) => now && now !== first));
-      return { photo: l && { bitmap: l.bitmap, sample: l.sample }, own };
+      return { photo: l && { bitmap: l.bitmap, sample: l.sample, strength: l.fix?.strength }, own };
     }
     const f = frame();
     const c = new OffscreenCanvas(f.w, f.h);
@@ -1748,6 +1777,94 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
     $(id).oninput = () => restyle($(id), feature, (t) => change(t, $(id).value));
     $(id).addEventListener('change', () => { restyling = null; sliding = false; if (doc && $(id).type !== 'select-one') update(); });
   }
+  // --- enhance --------------------------------------------------------------------------------------
+  /**
+   * What the button is about: an image that was added and is selected, the photo in a design, an AI
+   * picture that covers the photo, or else the photo with everything that was cut out of it.
+   */
+  function enhanced() {
+    const picked = chosen();
+    if (picked.length === 1 && picked[0].own && !picked[0].text && picked[0].role !== 'logo') return picked;
+    const added = layers.filter((l) => l.own && l.visible);
+    if (doc.design && added.length) return added.filter((l) => l.slot).slice(0, 1);
+    const ai = added.findLast((l) => l.ai);
+    return ai ? [ai] : [doc, ...layers.filter((l) => !l.own)];
+  }
+  function enhancePanel() {
+    $('enhance-tool').disabled = !doc || tool === 'crop' || !enhanced().length;
+    $('enhance').hidden = !doc || tool === 'crop' || brushing();
+    if ($('enhance').hidden) return;
+    const [first] = enhanced();
+    $('enhance').hidden = !first;
+    if (!first) return;
+    $('enhance-go').hidden = Boolean(first.fix);
+    $('enhance-on').hidden = !first.fix;
+    $('enhance-name').textContent = first === doc || first.slot ? 'Enhance photo' : 'Enhance this image';
+    if (first.fix && !sliding) $('enhance-strength').value = first.fix.strength;
+  }
+  function setFix(fix) {
+    remember();
+    for (const t of enhanced()) t.fix = fix;
+    update();
+  }
+  $('enhance-go').onclick = () => {
+    if (drag || stroke) return;
+    const [first] = enhanced();
+    const opened = photo;
+    // Things that were cut out are no longer in the background: the opened photo has everything.
+    const from = first !== doc ? first.bitmap : doc.background.base === photo ? photo : doc.background;
+    say('Enhancing…', true);
+    // After a moment, so that the message can be seen: a big photo takes about a second.
+    setTimeout(() => {
+      if (photo !== opened || drag || stroke || enhanced()[0] !== first) { hush(true); return; }
+      const recipe = measure(from);
+      setFix({ recipe, strength: 100 });
+      onUse('enhance');
+      say(mild(recipe) ? 'Enhanced. The light was good already, so you won’t see a big change.' : 'Enhanced: light, colour and sharpness. Hold “Show before” to compare.');
+      $('enhance-strength').focus({ preventScroll: true });
+    }, 40);
+  };
+  // The same button in the toolbar. What it did is in the panel, so that has to be in view.
+  $('enhance-tool').onclick = () => {
+    if (drag || stroke || $('enhance-tool').disabled) return;
+    if (brushing()) setTool('move');
+    if (mid.classList.contains('folded')) fold(false);
+    const done = enhanced()[0].fix;
+    const top = $('enhance').getBoundingClientRect().top - $('side').getBoundingClientRect().top;
+    if (top < 0 || top + 130 > $('side').clientHeight) $('side').scrollTop += top - 60; // 130: with the slider and its buttons
+    if (!done) { $('enhance-go').click(); return; }
+    $('enhance-strength').focus({ preventScroll: true });
+    say('Already enhanced. Use the slider for less or more, or Remove to take it off.');
+  };
+  $('enhance-off').onclick = () => {
+    if (drag || stroke) return;
+    setFix(null);
+    $('enhance-go').focus({ preventScroll: true });
+    say('Back to how it was.');
+  };
+  $('enhance-strength').oninput = () => {
+    const targets = enhanced();
+    if (drag || stroke || !targets[0]?.fix) return;
+    if (!sliding) remember();
+    sliding = true;
+    const fix = { ...targets[0].fix, strength: Number($('enhance-strength').value) };
+    for (const t of targets) t.fix = fix;
+    renderSoon();
+  };
+  $('enhance-strength').onchange = () => { sliding = false; if (doc) update(); };
+  const compare = (on) => {
+    if (showOld === on || !doc || drag || stroke) return;
+    showOld = on;
+    $('enhance-before').setAttribute('aria-pressed', on);
+    render();
+  };
+  const press = (e) => e.key === ' ' || e.key === 'Enter';
+  $('enhance-before').onpointerdown = (e) => { e.currentTarget.setPointerCapture(e.pointerId); compare(true); };
+  $('enhance-before').onkeydown = (e) => { if (press(e)) { e.preventDefault(); e.stopPropagation(); compare(true); } };
+  $('enhance-before').onkeyup = (e) => { if (press(e)) compare(false); };
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture', 'blur']) $('enhance-before').addEventListener(type, () => compare(false));
+  $('enhance-before').oncontextmenu = (e) => e.preventDefault(); // a long press on a phone
+
   // --- styles ---------------------------------------------------------------------------------------
   let stylesOn = 'all'; // the whole picture, or 'some': what is selected
   const styleGoesTo = () => (stylesOn === 'all' ? [doc] : styled());
@@ -1811,7 +1928,7 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
     const f = frame();
     const some = stylesOn === 'some' ? styled().filter((t) => t !== doc) : [];
     const b = some.length ? around(some) : { x0: f.x, y0: f.y, x1: f.x + f.w, y1: f.y + f.h };
-    const key = [doc.background, doc.look, b.x0, b.y0, b.x1, b.y1, ...layers.flatMap((l) => [l.bitmap, l.x, l.y, l.scale, l.visible, l.fx, some.includes(l) ? 0 : l.look])];
+    const key = [doc.background, doc.look, doc.fix, b.x0, b.y0, b.x1, b.y1, ...layers.flatMap((l) => [l.bitmap, l.x, l.y, l.scale, l.visible, l.fx, l.fix, some.includes(l) ? 0 : l.look])];
     if (previewed?.length === key.length && key.every((v, i) => v === previewed[i])) return;
     previewed = key;
     // Square, from the middle: twice as big as shown, so lines and dots have room.
@@ -1819,7 +1936,7 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
     const k = 320 / side;
     const small = blank(320, 320);
     small.setTransform(k, 0, 0, k, -((b.x0 + b.x1 - side) / 2) * k, -((b.y0 + b.y1 - side) / 2) * k);
-    if (some.length) for (const l of some) drawLayer(small, l);
+    if (some.length) for (const l of some) showLayer(small, { ...l, look: null, fx: null });
     else paintPlain(small, k);
     for (const { firstChild: c, dataset } of $('styles-list').children) {
       const to = c.getContext('2d');
@@ -1996,8 +2113,10 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
       return c;
     };
     const out = blank();
-    for (const l of ls) if (l.visible) showLayer(out, l);
-    const layer = { x, y, scale: 1, patch: null, look: null, fx: null };
+    // Enhanced alike: the new layer can be too. Otherwise it is drawn into the picture for good.
+    const alike = ls.every((l) => !dressed(l) && sameFix(l.fix, ls[0].fix));
+    for (const l of ls) if (l.visible) showLayer(out, alike ? { ...l, fix: null } : l);
+    const layer = { x, y, scale: 1, patch: null, look: null, fx: null, fix: alike ? ls[0].fix : null, own: ls.some((l) => l.own || (!alike && l.fix)) };
     if (inPlace) {
       // Cutting pieces apart leaves a thin seam between them. Where two pieces meet, and only there,
       // put the original pixels back.
@@ -2300,7 +2419,7 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
       layers = [];
       cuts = [];
       groups = {};
-      doc.look = doc.style = null;
+      doc.look = doc.fix = doc.style = null;
       selected = new Set();
       say('Everything is one picture now. Undo to get the layers back.');
     } };
@@ -2346,6 +2465,7 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
     hush(); // it was about what has just changed
     doc.background = s.background;
     doc.look = s.look;
+    doc.fix = s.fix;
     doc.style = s.style;
     selected = new Set(chosen().map((l) => l.id));
     const moved = doc.crop !== s.crop;
@@ -2644,13 +2764,13 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
       }
       say('Saving the project…', true);
       const at = history.at(-1);
-      const { layers: ls, cuts: cs, groups: gs, background, crop, look, style } = snapshot();
+      const { layers: ls, cuts: cs, groups: gs, background, crop, look, fix, style } = snapshot();
       const token = nextId++;
       const removed = await new Promise((done) => {
         answers[token] = done;
         worker.postMessage({ type: 'removed', token });
       });
-      const blob = await pack({ photo: opened, background, removed, crop, look, style, design: doc.design, groups: gs, cuts: cs, layers: ls, nextId });
+      const blob = await pack({ photo: opened, background, removed, crop, look, fix, style, design: doc.design, groups: gs, cuts: cs, layers: ls, nextId });
       if (file) {
         const to = await file.createWritable();
         await to.write(blob);
@@ -2742,6 +2862,7 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
       e.preventDefault(); // or the letter ends up in the text field
       setTool(next);
     }
+    if (e.key.toLowerCase() === 'h' && !e.repeat) $('enhance-tool').click();
     if (e.key.toLowerCase() === 'l' && doc && !e.repeat) $('fold').click();
     if (e.key.toLowerCase() === 'f' && !full.hidden && !e.repeat) full.click();
     if (brushing() && (e.key === '[' || e.key === ']')) {
@@ -2804,5 +2925,5 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
     delete window.editor;
     root.replaceChildren();
   };
-  return { stop, refresh };
+  return { stop, refresh, openEnhanced };
 }

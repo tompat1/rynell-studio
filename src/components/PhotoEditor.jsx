@@ -4,12 +4,14 @@ import { mountEditor } from '../editor/mount';
 import ProHint, { useProHint } from '../pro/ProHint';
 import { usePro } from '../pro/ProContext';
 import { getLicenseSnapshot } from '../pro/licenseStore';
+import { takePhoto } from '../utils/handPhoto';
 import { track, trackExport, trackToolStart } from '../utils/analytics';
 
 // What is counted: that a photo was opened, how layers were made, that AI fill, an AI style, a style or a template was used, and what was saved.
 const COUNT = {
   open: () => trackToolStart('editor'),
   layers: (how) => track('editor_layers', { how }),
+  enhance: () => track('editor_enhance'),
   fill: () => track('editor_ai_fill'),
   style: (style) => track('editor_style', { style }),
   aiStyle: (style) => track('editor_ai_style', { style }),
@@ -36,6 +38,7 @@ const PhotoEditor = () => {
   const { isPro, panel } = usePro();
   const pro = useRef(isPro);
   const { hint, showHint } = useProHint('editor');
+  const handed = useRef(null);
   const [spot, setSpot] = useState(null);
 
   useEffect(() => {
@@ -48,7 +51,11 @@ const PhotoEditor = () => {
         showHint(feature, { clicked: Boolean(feature) });
       }
     });
-    return () => editor.current.stop();
+    // A photo that comes along from Enhance photos. Taken out once, also if this runs twice.
+    let here = true;
+    handed.current ??= takePhoto();
+    handed.current.then((p) => { if (p && here) editor.current.openEnhanced(p.file, p.strength); });
+    return () => { here = false; editor.current.stop(); };
   }, [showHint]);
   useEffect(() => {
     pro.current = isPro;

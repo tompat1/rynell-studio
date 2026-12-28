@@ -45,23 +45,27 @@
   font: 400 1.12rem/1.6 var(--font-body);
   color: var(--text-secondary);
 }
-/* The Photo Editor's heading is one low band as wide as the editor, so more of the editor is in view. */
+/* A tool page's heading is one low band as wide as its tool, so more of the tool is in view. */
 @media (min-width: 900px) {
-  .page-main-editor { padding-top: 7.8rem; }
-  .page-main-editor .page-head {
+  .page-main-tool { --head: 1336px; --sides: 64px; padding-top: 7.8rem; }
+  .page-main-tool:is(.page-main-products, .page-main-enhance) { --head: 1436px; }
+  .page-main-gif { --head: 1300px; }
+  .page-main-editor { --head: 1500px; --sides: 32px; }
+  .page-main-tool .page-head {
     display: grid;
-    grid-template-columns: minmax(max-content, 29%) minmax(0, 1fr);
+    grid-template-columns: fit-content(56%) minmax(0, 1fr);
     align-items: center;
     column-gap: 2.5rem;
-    width: min(1500px, 100% - 32px);
+    width: min(var(--head), 100% - var(--sides));
     max-width: none;
     padding-inline: 0;
     margin-inline: auto;
   }
-  .page-main-editor .page-head > :is(.page-breadcrumbs, .page-draft) { grid-column: 1 / -1; }
-  .page-main-editor .page-breadcrumbs ol { margin-bottom: 0.7rem; }
-  .page-main-editor :is(.page-title, .page-lead) { margin-bottom: 1.2rem; }
-  .page-main-editor .page-lead { max-width: 56ch; }
+  .page-main-tool .page-head > :is(.page-breadcrumbs, .page-draft) { grid-column: 1 / -1; }
+  .page-main-tool .page-breadcrumbs ol { margin-bottom: 0.7rem; }
+  .page-main-tool :is(.page-title, .page-lead) { margin-bottom: 1.2rem; }
+  .page-main-tool .page-title { min-width: min(26rem, 29vw); text-wrap: balance; }
+  .page-main-tool .page-lead { max-width: 56ch; }
 }
 /* Page prose rules stop at the embedded tool (.tool-page-tool), which styles itself the same as on
    the home page. Without this, e.g. the orange link colour hid GIF Maker's "Download GIF" label. */
