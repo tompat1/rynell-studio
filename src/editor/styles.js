@@ -1,13 +1,20 @@
-// Styles: a photo redrawn as manga, a neon city, a 70s record sleeve and so on. Drawn by the graphics
+// Styles: a photo as an ink drawing, a screen print, halftone dots and so on. Drawn by the graphics
 // chip (WebGL) on this device, in three steps:
 //   1. a small copy is painted flat, like brush strokes that stop at edges (Kuwahara filter);
 //   2. lines are found in the small copy, as a soft number that is only made sharp in the last step,
 //      so they stay crisp in a big picture;
 //   3. at full size, each style mixes those with its own colours, dots, glow and grain.
+// 'twotone' is not called 'duotone', because that is one of the looks in effects.js.
 export const STYLES = {
-  game: 'Game cover', manga: 'Manga', anime: 'Anime', cyber: 'Cyberpunk',
-  eighties: 'Retro 80s', sixties: '60s hippie', soul: '70s soul', comic: 'Pop comic'
+  posterize: 'Posterize', ink: 'Ink', cel: 'Cel Shade', twotone: 'Duotone',
+  scanline: 'Scanline', screen: 'Screen Print', sepia: 'Sepia', halftone: 'Halftone'
 };
+// What they were called until December 2026, for project files from before that.
+const BEFORE = {
+  game: 'posterize', manga: 'ink', anime: 'cel', cyber: 'twotone',
+  eighties: 'scanline', sixties: 'screen', soul: 'sepia', comic: 'halftone'
+};
+export const renamed = (look) => (BEFORE[look?.id] ? { ...look, id: BEFORE[look.id] } : look ?? null);
 const NUMBER = Object.fromEntries(Object.keys(STYLES).map((id, i) => [id, i]));
 const SMALL = 1400; // longest side of the copy that is painted flat
 
@@ -76,7 +83,13 @@ float dots(vec2 p, float cell, float angle) {
 }
 float dotted(vec2 p, float cell, float angle, float dark) {
   float aa = 1.2 / cell;
-  return smoothstep(-aa, aa, sqrt(clamp(dark, 0., 1.)) * 1.02 - dots(p, cell, angle));
+  dark = clamp(dark, 0., 1.);                   // the dots cover that part of the paper, and all of it at 1
+  return smoothstep(-aa, aa, sqrt(dark) * mix(.80, 1.04, smoothstep(.6, 1., dark)) - dots(p, cell, angle)) * step(.015, dark);
+}
+/** Pen strokes next to each other, wider where it is darker. */
+float hatched(vec2 p, float cell, float angle, float dark) {
+  float d = abs(fract(dot(p, vec2(cos(angle), sin(angle))) / cell) - .5) * 2., aa = 1.6 / cell;
+  return smoothstep(-aa, aa, clamp(dark, 0., 1.) - d) * step(.02, dark);
 }
 vec3 ramp(float t, vec3 a, vec3 b, vec3 c, vec3 d, vec3 e) {
   t = clamp(t, 0., 1.) * 4.;
@@ -94,83 +107,60 @@ void main() {
   float down = 1. - uv.y, edge = length((uv - .5) * vec2(1.05, 1.));
   vec3 c = src;
 
-  if (style == 0) {          // game cover: painted, warm light above cold shadows, heavy ink
-    float t = level(l);
-    c = mix(flat_, src, .15) * mix(1., t / max(l, .02), .45);
-    c = cel(curve(vivid(c, 1.4), .5), 7., .22);
-    vec3 sky = ramp(down * 1.05, vec3(1., .42, .55), vec3(1., .56, .36), vec3(.98, .44, .56), vec3(.44, .36, .78), vec3(.14, .52, .70));
-    c = mix(c, soft(clamp(c, 0., 1.), sky), .8);
-    c = mix(c, mix(c, sky, .5) * vec3(.75, .60, .95), (1. - smoothstep(.12, .62, t)) * .7);
-    c = screen(clamp(c, 0., 1.), sky * smoothstep(.62, 1., t) * .22);
-    c = mix(c, vec3(.06, .03, .10), ink * .92);
-  } else if (style == 1) {   // manga: black, white and dots
+  if (style == 0) {          // posterize: a few flat steps of each colour
+    vec3 b = curve(clamp(vivid(flat_ * mix(1., level(l) / max(l, .02), .5), 1.2), 0., 1.), .35);
+    c = vec3(steps(b.r, 4., .05), steps(b.g, 4., .05), steps(b.b, 4., .05));
+  } else if (style == 1) {   // ink: black lines and pen strokes on paper
     float t = level(mix(l, luma(src), .15));
-    float tone = (1. - smoothstep(.26, .66, t)) * .60;
-    float black = 1. - smoothstep(.15, .18, t);
-    float v = 1. - max(max(dotted(q, 7.5, .785, tone * step(.03, tone)), black), ink);
-    c = vec3(mix(.045, .985, v));
-  } else if (style == 2) {   // anime: clean flat colours, blue shadows, light that spills over
+    float once = hatched(q, 6.5, .785, (1. - smoothstep(.24, .62, t)) * .55);
+    float twice = hatched(q, 6.5, -.60, (1. - smoothstep(.16, .36, t)) * .55);
+    float black = 1. - smoothstep(.13, .17, t);
+    c = mix(vec3(.98, .97, .94), vec3(.05, .05, .07), max(max(once, twice), max(black, ink)));
+  } else if (style == 2) {   // cel shade: clean flat colours, blue shadows, light that spills over
     c = vivid(pow(flat_, vec3(.80)), 1.5);
-    c = mix(c, cel(c, 5., .16), .8);
+    c = mix(c, cel(c, 5., .08), .92);
     c = mix(c, c * vec3(.72, .78, 1.18) + vec3(.02, .02, .07), 1. - smoothstep(.12, .52, l));
     c = screen(c, pow(glow, vec3(2.4)) * vec3(.55, .48, .42));
     c = mix(c, c * vec3(.22, .14, .24), fine * .95);
-  } else if (style == 3) {   // cyberpunk: night, magenta and cyan light
-    float s = 3.2 * unit / size.x;
-    vec3 split = vec3(texture(photo, uv + vec2(s, 0)).r, src.g, texture(photo, uv - vec2(s, 0)).b);
-    vec3 b = curve(mix(split, flat_, .35), 1.) * .92;
-    float t = mix(luma(b), level(luma(b)), .5);
-    c = mix(b, ramp(t * 1.08, vec3(.02, .01, .09), vec3(.20, .03, .42), vec3(.86, .07, .60), vec3(.14, .80, .95), vec3(.88, 1., 1.)), .68);
-    float side = smoothstep(.25, .75, uv.x + (down - .5) * .25);
-    c = soft(c, mix(vec3(.08, .62, .78), vec3(.82, .16, .62), side) * .8 + .1);
-    c = screen(c, pow(glow, vec3(2.)) * mix(vec3(.0, .75, .95), vec3(1., .12, .70), side) * .75);
-    c *= .90 + .10 * step(.38, fract(q.y / 4.));
-    c *= 1. - smoothstep(.42, .85, edge) * .6;
-  } else if (style == 4) {   // 80s: sunset colours on worn tape
-    float s = 4.5 * unit / size.x, wob = (noise(vec2(floor(q.y / 5.), 7.)) - .5) * 1.6 * unit / size.x;
+  } else if (style == 3) {   // duotone: one ink for the dark, one for the light
+    float t = curve(vec3(level(luma(mix(src, flat_, .25)))), .5).r;
+    c = mix(vec3(.21, .03, .47), vec3(.45, 1., .86), t);
+  } else if (style == 4) {   // scanline: an old screen, with lines, glow and colours that don't quite meet
+    float s = 3.5 * unit / size.x, wob = (noise(vec2(floor(q.y / 5.), 7.)) - .5) * 1.4 * unit / size.x;
     vec2 o = uv + vec2(wob, 0);
-    vec3 split = vec3(texture(photo, o + vec2(s, 0)).r, texture(photo, o).g, texture(photo, o - vec2(s, 0)).b);
-    vec3 b = curve(mix(split, flat_, .3), .6);
-    c = mix(vivid(b, 1.25), ramp(mix(luma(b), level(luma(b)), .6), vec3(.09, .02, .22), vec3(.42, .06, .55), vec3(.96, .16, .56), vec3(1., .55, .30), vec3(1., .93, .62)), .62);
-    c = mix(c, soft(c, mix(vec3(.72, .28, .85), vec3(1., .52, .32), down)), .5);
-    c = screen(c, pow(glow, vec3(2.2)) * vec3(.95, .30, .65) * .5);
-    c *= .87 + .13 * smoothstep(.2, .5, abs(fract(q.y / 3.6) - .5) * 2.);
-    c += grain * .07;
-  } else if (style == 5) {   // 60s: a concert poster, flat loud inks and waves in the light
-    float t = level(l);
-    vec2 m = (uv - vec2(.5, .42)) * size / unit;
-    float r = length(m), a = atan(m.y, m.x);
-    float wave = fract(r / 92. + .22 * sin(a * 6. + r / 120.) + .10 * sin(a * 3. - r / 60.));
-    vec3 sun = wave < .34 ? vec3(1., .80, .12) : wave < .67 ? vec3(1., .50, .10) : vec3(.98, .30, .52);
-    float w = .012;
+    vec3 b = curve(vec3(texture(photo, o + vec2(s, 0)).r, texture(photo, o).g, texture(photo, o - vec2(s, 0)).b), .5);
+    c = mix(vivid(b, 1.3), ramp(level(luma(b)), vec3(.05, .03, .20), vec3(.36, .08, .52), vec3(.88, .26, .56), vec3(1., .64, .48), vec3(1., .95, .80)), .22);
+    c = screen(c, pow(glow, vec3(2.)) * vec3(.50, .42, .60) * .7);
+    c *= mix(.42, 1.12, smoothstep(.15, .75, abs(fract(q.y / 5.) - .5) * 2.));
+    c *= 1. - smoothstep(.45, .85, edge) * .55;
+    c += grain * .05;
+  } else if (style == 5) {   // screen print: five flat inks on paper, the dark one printed a little off
+    float t = level(l), w = .012;
     c = vec3(.19, .04, .30);
     c = mix(c, vec3(.10, .42, .52), smoothstep(.20 - w, .20 + w, t));
     c = mix(c, vec3(.86, .12, .42), smoothstep(.36 - w, .36 + w, t));
     c = mix(c, vec3(1., .47, .13), smoothstep(.53 - w, .53 + w, t));
     c = mix(c, vec3(1., .84, .28), smoothstep(.68 - w, .68 + w, t));
-    // Waves only in skies and white things: on skin they would hide the face.
-    float most = max(flat_.r, max(flat_.g, flat_.b)), warm = (flat_.r - flat_.b) / max(most, .01);
-    c = mix(c, sun, smoothstep(.80 - w, .80 + w, t) * (1. - smoothstep(.14, .20, warm)));
-    c = mix(c, vivid(flat_, 1.6), .16);
-    c = mix(c, vec3(.16, .03, .24), ink * .9);
-    c += grain * .05;
-  } else if (style == 6) {   // 70s: a record sleeve, brown, orange and mustard on paper
-    vec3 b = mix(src, flat_, .55);
-    float t = steps(level(luma(b)), 6., .30);
-    c = ramp(t, vec3(.13, .06, .05), vec3(.46, .15, .07), vec3(.84, .37, .10), vec3(.93, .66, .22), vec3(.97, .90, .74));
-    c = mix(c, vivid(b, 1.1) * vec3(1.10, .94, .70), .34);
-    c = mix(c, c * vec3(.74, .52, .42), dotted(q, 5., .5, (1. - smoothstep(.2, .7, t)) * .35) * .55);
-    c = screen(c, vec3(1., .55, .20) * pow(luma(glow), 2.) * .22);
-    c = c * .93 + vec3(.055, .035, .02);
-    c *= 1. - smoothstep(.45, .85, edge) * .4;
-    c += grain * .12;
-  } else {                   // comic: bright inks, dots in the shade, heavy lines
-    vec3 b = curve(clamp(vivid(flat_ * mix(1., level(l) / max(l, .02), .4), 1.7), 0., 1.), .5);
-    c = cel(b, 4., .10);
-    float shade = 1. - smoothstep(.25, .80, level(l));
-    c = mix(mix(c, vec3(1., .97, .88), .30), c * vec3(.86, .74, .80), dotted(q, 9., .35, shade * .8));
-    c = mix(c, vec3(1., .98, .90), smoothstep(.80, .90, l) * .7);
-    c = mix(c, vec3(.05, .04, .09), max(ink, 1. - smoothstep(.10, .13, l)));
+    c = mix(c, vec3(.99, .95, .84), smoothstep(.84 - w, .84 + w, t));
+    float off = smoothstep(.56, .64, texture(lines, uv + vec2(-2.5, 2.) * unit / size).r);
+    c = mix(c, c * vec3(.22, .08, .34), off * .9);
+    c += grain * .06;
+  } else if (style == 6) {   // sepia: an old brown print
+    float t = level(luma(mix(src, flat_, .15)));
+    c = ramp(t, vec3(.13, .07, .04), vec3(.36, .22, .13), vec3(.62, .44, .28), vec3(.84, .69, .49), vec3(.98, .92, .79));
+    c *= 1. - smoothstep(.42, .85, edge) * .45;
+    c += grain * .07;
+  } else {                   // halftone: dots of four inks on paper, like a printed page
+    vec3 own = mix(flat_, src, .5);
+    vec3 b = pow(clamp(vivid(own * mix(1., level(luma(own)) / max(luma(own), .02), .5), 1.25), 0., 1.), vec3(.80));
+    vec3 inks = 1. - b;
+    float k = min(inks.r, min(inks.g, inks.b)) * .85;
+    inks = clamp((inks - k) / (1. - k), 0., 1.);
+    c = vec3(1., .98, .92);
+    c = mix(c, c * vec3(.08, .68, .92), dotted(q, 7.5, .26, inks.r));
+    c = mix(c, c * vec3(.92, .10, .50), dotted(q, 7.5, 1.31, inks.g));
+    c = mix(c, c * vec3(1., .88, .08), dotted(q, 7.5, 0., inks.b));
+    c = mix(c, vec3(.08, .07, .11), dotted(q, 7.5, .785, k));
   }
   result = vec4(mix(src, clamp(c, 0., 1.), strength), full.a);
 }`;

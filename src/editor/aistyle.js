@@ -1,6 +1,11 @@
 // AI styles: sends the picture, made small, to be redrawn in a style, and fits the answer to where it came from.
 import { LONG, ask } from './aifill.js';
 
+export const AI_STYLES = {
+  game: 'Game cover', manga: 'Manga', anime: 'Anime', cyber: 'Cyberpunk',
+  eighties: 'Retro 80s', sixties: '60s hippie', soul: '70s soul', comic: 'Pop comic'
+};
+
 /**
  * `scene(c, k)` draws the picture on a 2d context that is already placed, `k` being how big. `f` is the part
  * to redraw: { x, y, w, h }. `service` is { styleUrl, who }.

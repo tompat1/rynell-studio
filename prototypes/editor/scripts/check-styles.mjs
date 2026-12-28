@@ -39,13 +39,13 @@ try {
   const plain = await print();
   assert.equal(await page.locator('#styles .ed-pro').count(), 0); // all of it without Pro
   const all = new Set([plain]);
-  for (const id of ['game', 'manga', 'anime', 'cyber', 'eighties', 'sixties', 'soul', 'comic']) { await page.click(`[data-style=${id}]`); all.add(await print()); await page.locator('#view').screenshot({ path: path.join(out, `styles-face-${id}.png`) }); }
+  for (const id of ['posterize', 'ink', 'cel', 'twotone', 'scanline', 'screen', 'sepia', 'halftone']) { await page.click(`[data-style=${id}]`); all.add(await print()); await page.locator('#view').screenshot({ path: path.join(out, `styles-face-${id}.png`) }); }
   assert.equal(all.size, 9); assert.equal((await state()).steps, 8); assert.equal(await page.locator('.pro-hint').count(), 0); ok('eight styles on the whole picture, without Pro');
-  const comic = await print();
+  const last = await print();
   await page.locator('#styles-strength').fill('40'); await page.locator('#styles-strength').dispatchEvent('change');
-  const half = await print(); assert.ok(!all.has(half)); assert.equal((await state()).style.strength, 40); await undo(); assert.equal(await print(), comic); ok('strength, as one step');
+  const half = await print(); assert.ok(!all.has(half)); assert.equal((await state()).style.strength, 40); await undo(); assert.equal(await print(), last); ok('strength, as one step');
   await redo(); assert.equal(await print(), half); for (let i = 0; i < 9; i++) await undo(); assert.equal(await print(), plain); assert.ok(await page.isDisabled('#undo')); assert.equal((await state()).future, 9);
-  await page.click('#redo'); await page.click('[data-style=soul]'); assert.equal((await state()).future, 0); assert.ok(await page.isDisabled('#redo')); ok('redo, and a new change ends it');
+  await page.click('#redo'); await page.click('[data-style=screen]'); assert.equal((await state()).future, 0); assert.ok(await page.isDisabled('#redo')); ok('redo, and a new change ends it');
   await page.click('[data-style=""]'); assert.equal(await print(), plain);
 
   // With layers: redo also has to bring back what the engine cut out.
@@ -66,12 +66,19 @@ try {
 
   // On one layer or the background.
   await page.evaluate(() => window.editor.setSelected([window.editor.state().layers.at(-1).id]));
-  assert.equal(await page.locator('#styles').getAttribute('open'), null); await page.click('#styles summary'); await page.click('[data-on=some]'); await page.waitForTimeout(900); await page.click('[data-style=comic]');
-  let now = await state(); assert.equal(now.style, null); assert.equal(now.layers.at(-1).look.id, 'comic'); await shot('one-layer'); ok('a style on one layer');
-  await page.locator('[data-key=bg-row]').click(); await page.click('[data-style=cyber]'); assert.equal(await page.evaluate(() => window.editor.state().doc.look.id), 'cyber'); await shot('mixed');
-  await page.click('[data-on=all]'); await page.click('[data-style=eighties]'); const mix = await print(); ok('and another on the background, and one over it all');
+  assert.equal(await page.locator('#styles').getAttribute('open'), null); await page.click('#styles summary'); await page.click('[data-on=some]'); await page.waitForTimeout(900); await page.click('[data-style=halftone]');
+  let now = await state(); assert.equal(now.style, null); assert.equal(now.layers.at(-1).look.id, 'halftone'); await shot('one-layer'); ok('a style on one layer');
+  await page.locator('[data-key=bg-row]').click(); await page.click('[data-style=twotone]'); assert.equal(await page.evaluate(() => window.editor.state().doc.look.id), 'twotone'); await shot('mixed');
+  await page.click('[data-on=all]'); await page.click('[data-style=scanline]'); const mix = await print(); ok('and another on the background, and one over it all');
   await page.click('#save'); const [down] = await Promise.all([page.waitForEvent('download'), page.click('#project-save')]); const file = path.join(out, 'styles.rynell'); await down.saveAs(file);
   await page.waitForFunction(() => /^Project saved/.test(document.getElementById('status').textContent)); await page.setInputFiles('#file', file); await page.waitForFunction(() => /^Project opened/.test(document.getElementById('status').textContent)); assert.equal(await print(), mix); ok('kept in the project file');
+  // The same project with the names the styles had until December 2026.
+  const now2 = await fs.readFile(file); const size = now2.readUInt32LE(8);
+  const json = Buffer.from(now2.subarray(12, 12 + size).toString().replace('"id":"scanline"', '"id":"eighties"').replace('"id":"twotone"', '"id":"cyber"').replace('"id":"halftone"', '"id":"comic"'));
+  assert.ok(/eighties/.test(json) && /cyber/.test(json) && /comic/.test(json));
+  const head = Buffer.from(now2.subarray(0, 12)); head.writeUInt32LE(json.length, 8);
+  await page.evaluate(() => document.querySelector('[data-style=ink]').click()); assert.notEqual(await print(), mix); await page.setInputFiles('#file', { name: 'old.rynell', mimeType: 'application/octet-stream', buffer: Buffer.concat([head, json, now2.subarray(12 + size)]) });
+  await page.waitForFunction(() => window.editor.state().doc?.style?.id === 'scanline'); assert.equal(await print(), mix); ok('a project with the old names opens the same');
   await page.click('#save'); await page.waitForFunction(() => !document.getElementById('pic-save').disabled); const [pic] = await Promise.all([page.waitForEvent('download'), page.click('#pic-save')]); await pic.saveAs(path.join(out, 'styles-saved.png'));
 
   // Speed on a 24 megapixel photo.
@@ -84,8 +91,8 @@ try {
   }, van);
   await page.setInputFiles('#file', { name: 'big.jpg', mimeType: 'image/jpeg', buffer: Buffer.from(url.split(',')[1], 'base64') });
   await page.waitForFunction(() => window.editor.state().doc?.w === 4400);
-  const ms = await page.evaluate(async () => { const t = {}; for (const id of ['manga', 'cyber']) { const at = performance.now(); document.querySelector(`[data-style=${id}]`).click(); const c = new OffscreenCanvas(1, 1).getContext('2d'); c.drawImage(document.getElementById('view'), 0, 0); c.getImageData(0, 0, 1, 1); t[id] = Math.round(performance.now() - at); } const at = performance.now(); window.editor.update(); t.again = Math.round(performance.now() - at); return t; });
-  console.log('24 megapixels:', ms, 'ms'); assert.ok(ms.manga < 4000); await shot('big');
+  const ms = await page.evaluate(async () => { const t = {}; for (const id of ['ink', 'halftone']) { const at = performance.now(); document.querySelector(`[data-style=${id}]`).click(); const c = new OffscreenCanvas(1, 1).getContext('2d'); c.drawImage(document.getElementById('view'), 0, 0); c.getImageData(0, 0, 1, 1); t[id] = Math.round(performance.now() - at); } const at = performance.now(); window.editor.update(); t.again = Math.round(performance.now() - at); return t; });
+  console.log('24 megapixels:', ms, 'ms'); assert.ok(ms.ink < 4000); await shot('big');
   assert.deepEqual(problems, []); ok('no errors');
 } catch (err) { console.log(await page.textContent('#status').catch(() => ''), problems); await shot('failed').catch(() => {}); throw err; }
 await ctx.close();

@@ -23,7 +23,7 @@ const ALLOWED = {
   // Photo Editor: which AI style gave a picture.
   editor_ai_style: { style: ['game', 'manga', 'anime', 'cyber', 'eighties', 'sixties', 'soul', 'comic'] },
   // Photo Editor: which style was put on a picture.
-  editor_style: { style: ['game', 'manga', 'anime', 'cyber', 'eighties', 'sixties', 'soul', 'comic'] },
+  editor_style: { style: ['posterize', 'ink', 'cel', 'twotone', 'scanline', 'screen', 'sepia', 'halftone'] },
   pro_hint_click: { tool: TOOLS, feature: PRO_FEATURES.map((f) => f.id) },
   pro_cta_click: { location: ['nav', 'home', 'tool', 'footer', 'about', 'guide'] },
   pro_checkout_start: {},

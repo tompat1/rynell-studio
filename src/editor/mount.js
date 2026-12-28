@@ -13,7 +13,7 @@ import sixties from '../assets/styles/sixties.webp';
 import soul from '../assets/styles/soul.webp';
 import comic from '../assets/styles/comic.webp';
 import { aiFill } from './aifill.js';
-import { aiStyle } from './aistyle.js';
+import { AI_STYLES, aiStyle } from './aistyle.js';
 import { addTo, along, closeLayer, dab, openLayer } from './brush.js';
 import { HANDLES, handleAt, move, resize, shaped, whole } from './crop.js';
 import { EFFECTS, LOOKS, dress, padOf } from './effects.js';
@@ -23,7 +23,7 @@ import { isProject, pack, unpack } from './project.js';
 import { drawPoster } from './poster.js';
 import { Sheet, asSheet, draw, drawSized } from './sheet.js';
 import { SHAPES, canSlide, cutFor, drawShape, suggest } from './shapes.js';
-import { STYLES, canStyle, stylize } from './styles.js';
+import { STYLES, canStyle, renamed, stylize } from './styles.js';
 import { createZoom } from './zoom.js';
 import { steadyWorker } from '../utils/steady.js';
 
@@ -425,9 +425,9 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
     counted = new Set();
     onUse('open');
     const background = asSheet(p.background);
-    Object.assign(doc, { background, crop: p.crop ?? null, look: p.look ?? null, style: p.style ?? null });
+    Object.assign(doc, { background, crop: p.crop ?? null, look: renamed(p.look), style: renamed(p.style) });
     if (p.layers.length) $('styles').open = $('ai-styles').open = false;
-    layers = p.layers.map((l) => (l.text && !FONTS[l.text.font] ? { ...l, text: { ...l.text, font: STYLE.font } } : l));
+    layers = p.layers.map((l) => ({ ...l, ...(l.look && { look: renamed(l.look) }), ...(l.text && !FONTS[l.text.font] && { text: { ...l.text, font: STYLE.font } }) }));
     for (const l of layers) if (l.text) loadFont(l.text.font).catch(() => {}); // for when it is changed
     ({ cuts, groups } = p);
     nextId = Math.max(nextId, p.nextId);
@@ -1707,7 +1707,7 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
   function aiStylesPanel() {
     $('ai-styles').hidden = !ai || !doc || tool === 'crop' || brushing();
     for (const b of $('ai-styles-list').children) b.setAttribute('aria-pressed', b.dataset.ai === aiStyleId);
-    $('ai-style-go').textContent = `Redraw as ${STYLES[aiStyleId]}`;
+    $('ai-style-go').textContent = `Redraw as ${AI_STYLES[aiStyleId]}`;
     $('ai-style-go').disabled = picksRunning > 0;
   }
   $('ai-styles-list').append(...Object.entries(AI_EXAMPLES).map(([id, src]) => {
@@ -1717,7 +1717,7 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
     img.alt = '';
     img.src = src;
     b.dataset.ai = id;
-    b.append(img, STYLES[id]);
+    b.append(img, AI_STYLES[id]);
     b.onclick = () => { aiStyleId = id; aiStylesPanel(); };
     return b;
   }));
@@ -1750,7 +1750,7 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
     };
     picksRunning++;
     list();
-    say(`Redrawing as ${STYLES[id]}…`, true);
+    say(`Redrawing as ${AI_STYLES[id]}…`, true);
     try {
       const { left, ...picture } = await aiStyle({ f: { ...frame() }, scene }, id, ai, Math.floor(Math.random() * 1e9));
       if (photo !== opened) return;
@@ -1759,7 +1759,7 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
       remember();
       for (const l of layers) if (l.ai) l.visible = false;
       doc.style = null;
-      addLayer({ ...picture, label: `${STYLES[id]} (AI)`, ai: true }, true);
+      addLayer({ ...picture, label: `${AI_STYLES[id]} (AI)`, ai: true }, true);
       const layer = layers.pop();
       layers.splice(layers.findLastIndex((l) => !l.text) + 1, 0, layer);
       onUse('aiStyle', id);

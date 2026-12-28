@@ -78,7 +78,7 @@ try {
 
   // A second one: drawn from the photo, not from the first. The first is kept, hidden. A style over it all goes.
   if (!(await page.evaluate(() => document.getElementById('styles').open))) await page.click('#styles summary');
-  await page.click('[data-style=manga]'); assert.equal((await state()).style.id, 'manga');
+  await page.click('[data-style=ink]'); assert.equal((await state()).style.id, 'ink');
   await page.click('[data-ai=manga]'); answer = () => ({ json: { images: [blue], left: 1 } }); await page.click('#ai-style-go'); await said(/^Done.*1 AI style left/);
   assert.ok(asks[1].png.equals(asks[0].png)); s = await state(); assert.equal(s.style, null); assert.deepEqual(s.layers.map((l) => l.visible), [false, true]);
   const [r, g, b] = (await pixels())[4].split(','); assert.ok(r === g && g === b); ok('another is drawn from the photo again, the first is kept hidden, and manga is always grey');

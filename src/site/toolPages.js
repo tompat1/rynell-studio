@@ -1021,7 +1021,7 @@ export const TOOL_PAGES = [
     ],
     sections: [
       { h: 'What you can do with it', blocks: [
-        { list: ['**Move or remove something** in a photo. The space behind it is filled in.', '**Combine photos**: add another image as its own layer.', '**Make a post**: crop to a square, portrait, story or wide shape and add text with an outline or shadow.', '**Give it a style**: game cover, manga, anime, cyberpunk, 80s, 60s, 70s or pop comic, on the whole picture or one layer. Free, on your device, with no limit.', '**Clean up edges** with the Erase and Restore brushes.'] }
+        { list: ['**Move or remove something** in a photo. The space behind it is filled in.', '**Combine photos**: add another image as its own layer.', '**Make a post**: crop to a square, portrait, story or wide shape and add text with an outline or shadow.', '**Give it a style**: posterize, ink, cel shade, duotone, scanline, screen print, sepia or halftone, on the whole picture or one layer. Free, on your device, with no limit.', '**Clean up edges** with the Erase and Restore brushes.'] }
       ] }
     ],
     notes: [
