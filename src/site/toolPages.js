@@ -1025,7 +1025,8 @@ export const TOOL_PAGES = [
     ],
     notes: [
       'Automatic layers work best on photos with a few clear objects. In a busy photo some things are missed, and the filled-in parts are a guess: look at them closely before you use the picture.',
-      'Photos larger than 2048 pixels on the longest side are scaled down to that size.',
+      'On a computer, photos keep their full size up to about 24 megapixels, such as 6000 × 4000. Bigger ones are scaled down to that. On phones, tablets and computers with little memory, the longest side becomes 2048 pixels.',
+      'In a big photo, the filled-in parts are softer than the rest when you look at them at 100%.',
       'It works best on a computer. Chrome and Edge are the fastest, because they can use the graphics chip to find objects.',
       'The models are open source: RF-DETR, SlimSAM, MI-GAN and LaMa. Here are [their licences](/licenses/photo-editor.txt).'
     ],

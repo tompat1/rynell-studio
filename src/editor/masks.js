@@ -93,8 +93,32 @@ export function boxMean(src, w, h, r) {
 
 export const dilate = (m, w, h, r) => threshold(boxMean(Float32Array.from(m), w, h, r), 1e-6);
 
+/** The same as `resample` of the whole map, one row at a time: gives a function from y to that row. */
+export function rows(src, srcW, srcH, w, h) {
+  const out = new Float32Array(w);
+  const at = Float32Array.from({ length: w }, (_, x) => Math.min(srcW - 1, Math.max(0, ((x + 0.5) * srcW) / w - 0.5)));
+  return (y) => {
+    const fy = Math.min(srcH - 1, Math.max(0, ((y + 0.5) * srcH) / h - 0.5));
+    const y0 = Math.floor(fy) * srcW;
+    const y1 = Math.min(srcH - 1, Math.floor(fy) + 1) * srcW;
+    const ty = fy - Math.floor(fy);
+    for (let x = 0; x < w; x++) {
+      const x0 = Math.floor(at[x]);
+      const x1 = Math.min(srcW - 1, x0 + 1);
+      const tx = at[x] - x0;
+      out[x] = (src[y0 + x0] * (1 - tx) + src[y0 + x1] * tx) * (1 - ty) + (src[y1 + x0] * (1 - tx) + src[y1 + x1] * tx) * ty;
+    }
+    return out;
+  };
+}
+
 /** Snaps a soft mask to the edges of a grey guide image (He et al., guided filter). */
 export function guidedFilter(guide, p, w, h, r, eps) {
+  const { a, b } = guided(guide, p, w, h, r, eps);
+  return a.map((v, i) => v * guide[i] + b[i]);
+}
+/** What the filter found, before it is used: the mask is a × guide + b, also for a sharper guide. */
+export function guided(guide, p, w, h, r, eps) {
   const mul = (a, b) => a.map((v, i) => v * b[i]);
   const mI = boxMean(guide, w, h, r);
   const mP = boxMean(p, w, h, r);
@@ -106,9 +130,7 @@ export function guidedFilter(guide, p, w, h, r, eps) {
     a[i] = (cIP[i] - mI[i] * mP[i]) / (cII[i] - mI[i] * mI[i] + eps);
     b[i] = mP[i] - a[i] * mI[i];
   }
-  const mA = boxMean(a, w, h, r);
-  const mB = boxMean(b, w, h, r);
-  return mA.map((v, i) => v * guide[i] + mB[i]);
+  return { a: boxMean(a, w, h, r), b: boxMean(b, w, h, r) };
 }
 
 /** Drops islands smaller than `share` of the largest one. */

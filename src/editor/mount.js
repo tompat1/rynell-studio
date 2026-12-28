@@ -9,13 +9,19 @@ import { addTo, along, closeLayer, dab, openLayer } from './brush.js';
 import { HANDLES, handleAt, move, resize, shaped, whole } from './crop.js';
 import { EFFECTS, LOOKS, dress, padOf } from './effects.js';
 import { FONTS, STYLE, drawText, fontsReady, isProFont, loadFont } from './text.js';
-import { boxMean, dilate, threshold } from './masks.js';
+import { boxMean, bounds, dilate, threshold } from './masks.js';
 import { isProject, pack, unpack } from './project.js';
 import { drawPoster } from './poster.js';
+import { Sheet, asSheet, draw, drawSized } from './sheet.js';
 import { SHAPES, canSlide, cutFor, drawShape, suggest } from './shapes.js';
 import { createZoom } from './zoom.js';
 
-const MAX_SIDE = 2048; // bigger photos are scaled down
+// Bigger photos are scaled down. A computer can take the full size of most cameras: 24 megapixels.
+// Phones and tablets close a page that uses too much memory, and so may a computer with little of it.
+const { userAgent, maxTouchPoints, deviceMemory = 8 } = navigator;
+const LITTLE = /Android|iPhone|iPad|Mobile/.test(userAgent) || (/Mac/.test(userAgent) && maxTouchPoints > 1) || deviceMemory <= 4;
+const MAX_SIDE = LITTLE ? 2048 : 7000;
+const MAX_PIXELS = 24.6e6;
 const SAMPLES = [[van, 'a van'], [hoodie, 'a hoodie'], [billboard, 'a billboard'], [portrait, 'a portrait']];
 
 /**
@@ -105,8 +111,10 @@ export function mountEditor(root, { ai = false, onUse = () => {}, isPro = () => 
   /** The layer with its look and effect. */
   function showLayer(c, l) {
     if (!dressed(l)) return drawLayer(c, l);
-    const { bitmap, pad } = dress(l, unit(l), stroke?.work.some((w) => w.l === l));
-    c.drawImage(bitmap, l.x - pad * l.scale, l.y - pad * l.scale, bitmap.width * l.scale, bitmap.height * l.scale);
+    const fresh = stroke?.work.some((w) => w.l === l);
+    const { bitmap, pad, k } = dress(l, unit(l), { fresh, quick: fresh || sliding });
+    const s = l.scale / k;
+    c.drawImage(bitmap, l.x - pad * s, l.y - pad * s, bitmap.width * s, bitmap.height * s);
   }
 
   // While a layer and everything it was cut out in front of are untouched, its original pixels are
@@ -135,7 +143,9 @@ export function mountEditor(root, { ai = false, onUse = () => {}, isPro = () => 
 
   function paint(c) {
     c.imageSmoothingQuality = 'high';
-    c.drawImage(dress({ bitmap: doc.background, look: doc.look }, 1).bitmap, 0, 0);
+    const back = dress({ bitmap: doc.background, look: doc.look }, 1, { quick: sliding });
+    if (back.k === 1) draw(c, back.bitmap);
+    else c.drawImage(back.bitmap, 0, 0, doc.w, doc.h);
     if (stroke?.under) c.drawImage(stroke.under.canvas, 0, 0);
     layers.forEach((l, i) => {
       if (!l.visible) return;
@@ -268,7 +278,7 @@ export function mountEditor(root, { ai = false, onUse = () => {}, isPro = () => 
     const c = document.createElement('canvas');
     c.width = c.height = 88;
     const s = 84 / Math.max(doc.w, doc.h);
-    c.getContext('2d').drawImage(doc.background, 44 - (doc.w * s) / 2, 44 - (doc.h * s) / 2, doc.w * s, doc.h * s);
+    drawSized(c.getContext('2d'), doc.background, 44 - (doc.w * s) / 2, 44 - (doc.h * s) / 2, s);
     main.append(c, 'Background');
     main.onclick = () => { selected = new Set(); onBackground = true; update(); };
     li.append(main);
@@ -334,9 +344,12 @@ export function mountEditor(root, { ai = false, onUse = () => {}, isPro = () => 
     }
   }
 
-  async function shrink(bmp) {
-    const s = Math.min(1, MAX_SIDE / Math.max(bmp.width, bmp.height));
-    return s === 1 ? bmp : createImageBitmap(bmp, { resizeWidth: Math.round(bmp.width * s), resizeHeight: Math.round(bmp.height * s), resizeQuality: 'high' });
+  async function shrink(bmp, side = MAX_SIDE) {
+    const s = Math.min(1, side / Math.max(bmp.width, bmp.height), Math.sqrt(MAX_PIXELS / (bmp.width * bmp.height)));
+    if (s === 1) return bmp;
+    const less = await createImageBitmap(bmp, { resizeWidth: Math.round(bmp.width * s), resizeHeight: Math.round(bmp.height * s), resizeQuality: 'high' });
+    bmp.close();
+    return less;
   }
 
   const unsaved = () => Boolean(doc) && history.at(-1) !== savedAt;
@@ -349,10 +362,13 @@ export function mountEditor(root, { ai = false, onUse = () => {}, isPro = () => 
   async function openPhoto(blob) {
     try {
       if (await isProject(blob)) return await openProject(blob);
-      const bmp = await shrink(await decode(blob));
+      const whole = await decode(blob);
+      const size = `${whole.width} × ${whole.height}`;
+      const bmp = await shrink(whole);
       if (!mayDrop()) return;
       fileName = `${baseName(blob)}-edited`; // so it isn't mixed up with the original
       start(bmp);
+      if (bmp !== whole) say(`Photo opened at ${bmp.width} × ${bmp.height} pixels. Its own ${size} is too big to edit here.`);
     } catch {
       say('That file could not be read as an image.');
     }
@@ -373,13 +389,14 @@ export function mountEditor(root, { ai = false, onUse = () => {}, isPro = () => 
     reopened = true;
     counted = new Set();
     onUse('open');
-    Object.assign(doc, { background: p.background, crop: p.crop ?? null, look: p.look ?? null });
+    const background = asSheet(p.background);
+    Object.assign(doc, { background, crop: p.crop ?? null, look: p.look ?? null });
     layers = p.layers.map((l) => (l.text && !FONTS[l.text.font] ? { ...l, text: { ...l.text, font: STYLE.font } } : l));
     for (const l of layers) if (l.text) loadFont(l.text.font).catch(() => {}); // for when it is changed
     ({ cuts, groups } = p);
     nextId = Math.max(nextId, p.nextId);
     summary = { reopened: true };
-    worker.postMessage({ type: 'reopen', background: p.background, removed: p.removed });
+    worker.postMessage({ type: 'reopen', background: background.flat(), removed: p.removed });
     reframe();
     update();
     say('Project opened. You can carry on where you left off.');
@@ -423,7 +440,7 @@ export function mountEditor(root, { ai = false, onUse = () => {}, isPro = () => 
   function clear(bmp) {
     forgetAll();
     photo = bmp;
-    doc = { w: bmp.width, h: bmp.height, background: bmp, crop: null, look: null };
+    doc = { w: bmp.width, h: bmp.height, background: new Sheet(bmp), crop: null, look: null };
     view.width = doc.w;
     view.height = doc.h;
     $('empty').hidden = true;
@@ -469,7 +486,7 @@ export function mountEditor(root, { ai = false, onUse = () => {}, isPro = () => 
     list();
   }
   /** Nothing has been cut out or filled in yet, so finding all objects can't clash with it. */
-  const pristine = () => depth === 0 && !picksRunning && doc.background === photo;
+  const pristine = () => depth === 0 && !picksRunning && doc.background.base === photo && !doc.background.tiles.size;
   function findAll() {
     if (!have.all) {
       wantAll = photo;
@@ -580,7 +597,7 @@ export function mountEditor(root, { ai = false, onUse = () => {}, isPro = () => 
   async function addImage(blob) {
     if (!doc || await isProject(blob)) return openPhoto(blob);
     try {
-      const bmp = await shrink(await decode(blob));
+      const bmp = await shrink(await decode(blob), Math.min(MAX_SIDE, Math.max(2048, doc.w, doc.h))); // more than the photo has can't be saved
       const f = frame();
       const scale = Math.min(1, (f.w * 0.6) / bmp.width, (f.h * 0.6) / bmp.height);
       remember();
@@ -648,14 +665,11 @@ export function mountEditor(root, { ai = false, onUse = () => {}, isPro = () => 
   /** The background with some layers put back in it: what a new layer is cut from. */
   function sceneWith(ids) {
     if (!ids?.length) return doc.background;
-    const c = new OffscreenCanvas(doc.w, doc.h);
-    const cg = c.getContext('2d');
-    cg.drawImage(doc.background, 0, 0);
-    for (const l of layers) if (ids.includes(l.id) && l.patch) cg.drawImage(l.patch.bitmap, l.patch.x, l.patch.y);
-    return c.transferToImageBitmap();
+    return layers.filter((l) => ids.includes(l.id) && l.patch).reduce((sheet, l) => sheet.put(l.patch, true), doc.background);
   }
 
-  function addLayer(l, top, background) {
+  /** `changed`: the part of the background that is different now, as { bitmap, x, y }. */
+  function addLayer(l, top, changed) {
     const same = layers.filter((o) => o.base === l.label).length;
     const layer = { id: nextId++, scale: 1, visible: true, group: null, auto: !top, ...l, base: l.label, label: same ? `${l.label} ${same + 1}` : l.label };
     layer.home = { x: layer.x, y: layer.y, scale: layer.scale };
@@ -664,6 +678,7 @@ export function mountEditor(root, { ai = false, onUse = () => {}, isPro = () => 
       layers.push(layer);
       return;
     }
+    const background = doc.background.put(changed);
     // The engine finds things from front to back, so each new one goes under the rest.
     layer.order = cuts.length;
     const cut = { id: layer.id, order: layer.order, area: box({ ...layer.patch, scale: 1 }), shape: layer.patch };
@@ -805,10 +820,13 @@ export function mountEditor(root, { ai = false, onUse = () => {}, isPro = () => 
       pickWith({ type: 'pickSplit', id: host.id, bitmap: host.bitmap, box: { x: (m.x - host.x) / host.scale, y: (m.y - host.y) / host.scale, w: m.w / host.scale, h: m.h / host.scale } });
       return;
     }
+    // Only what can matter is sent along: what is near the box, or near a layer that may join in.
+    const pad = Math.max(m.w, m.h) * 0.15 + 20;
+    const spots = [{ x0: m.x - pad, y0: m.y - pad, x1: m.x + m.w + pad, y1: m.y + m.h + pad }, ...inside.map((l) => box({ ...l.patch, scale: 1 }))];
     pickWith({
       type: 'pickBox',
       box: m,
-      layers: shown.filter((l) => l.patch && atHome(l)).map((l) => ({ id: l.id, bitmap: l.bitmap, x: l.x, y: l.y, patch: l.patch, order: l.order, inside: inside.includes(l) }))
+      layers: shown.filter((l) => l.patch && atHome(l) && spots.some((s) => touch(s, box({ ...l.patch, scale: 1 })) || touch(s, box(l)))).map((l) => ({ id: l.id, bitmap: l.bitmap, x: l.x, y: l.y, patch: l.patch, order: l.order, inside: inside.includes(l) }))
     });
   }
 
@@ -1050,9 +1068,17 @@ export function mountEditor(root, { ai = false, onUse = () => {}, isPro = () => 
 
   function renderBrush(px) {
     // Rubbed out of the background, and being filled in.
-    const marks = [...waiting, ...(stroke?.mask && !stroke.under ? [{ canvas: stroke.mask.canvas, x: 0, y: 0 }] : [])];
+    const marks = [...waiting];
+    if (stroke?.mask && !stroke.under) {
+      const m = inPhoto(stroke.area);
+      if (m.w > 0 && m.h > 0) {
+        const c = blank(m.w, m.h);
+        c.drawImage(stroke.mask.canvas, -m.x, -m.y);
+        marks.push({ canvas: c.canvas, x: m.x, y: m.y });
+      }
+    }
     for (const m of marks) {
-      const c = context(m.canvas.width, m.canvas.height);
+      const c = blank(m.canvas.width, m.canvas.height);
       c.drawImage(m.canvas, 0, 0);
       c.globalCompositeOperation = 'source-in';
       c.fillStyle = '#ff6a00';
@@ -1079,7 +1105,7 @@ export function mountEditor(root, { ai = false, onUse = () => {}, isPro = () => 
         circle();
         o.clip();
         o.globalAlpha = 0.6;
-        o.drawImage(from.bitmap, at.x - from.x * at.scale, at.y - from.y * at.scale, from.bitmap.width * at.scale, from.bitmap.height * at.scale);
+        drawSized(o, from.bitmap, at.x - from.x * at.scale, at.y - from.y * at.scale, at.scale);
         o.restore();
       }
     }
@@ -1108,8 +1134,8 @@ export function mountEditor(root, { ai = false, onUse = () => {}, isPro = () => 
     if (restore && ls.length > 1) return no('Restore works on one layer at a time. Click one in the Layers list.');
     stroke = { before: snapshot(), restore, last: p, path: [p], r: radius(), area: { x0: p.x, y0: p.y, x1: p.x, y1: p.y }, work: ls.map((l) => openLayer(l, restore)) };
     if (!ls.length) {
-      stroke.mask = context(doc.w, doc.h);
-      if (restore) stroke.under = context(doc.w, doc.h);
+      stroke.mask = blank(doc.w, doc.h);
+      if (restore) stroke.under = blank(doc.w, doc.h);
     }
     touchAt(p);
     list();
@@ -1122,10 +1148,16 @@ export function mountEditor(root, { ai = false, onUse = () => {}, isPro = () => 
     for (const w of work) dab(w, p, r);
     if (mask) addTo(mask, p, r);
     if (under) {
-      under.globalCompositeOperation = 'copy';
-      under.drawImage(mask.canvas, 0, 0);
-      under.globalCompositeOperation = 'source-in';
-      under.drawImage(photo, 0, 0);
+      // Only around this touch: a big photo is too much to draw for each of them.
+      const x = Math.floor(p.x - r) - 1;
+      const y = Math.floor(p.y - r) - 1;
+      const side = Math.ceil(r * 2) + 3;
+      const c = blank(side, side);
+      c.drawImage(mask.canvas, -x, -y);
+      c.globalCompositeOperation = 'source-in';
+      c.drawImage(photo, -x, -y);
+      under.clearRect(x, y, side, side);
+      under.drawImage(c.canvas, x, y);
     }
     Object.assign(area, { x0: Math.min(area.x0, p.x - r), y0: Math.min(area.y0, p.y - r), x1: Math.max(area.x1, p.x + r), y1: Math.max(area.y1, p.y + r) });
   }
@@ -1207,12 +1239,16 @@ export function mountEditor(root, { ai = false, onUse = () => {}, isPro = () => 
     });
   }
 
-  /** The background is the engine's, so that later picks see it as it is now. */
-  function brushBackground(mask, area, restore, path, r) {
+  /** The part of an area that is in the photo, in whole pixels. */
+  function inPhoto(area) {
     const x = Math.max(0, Math.floor(area.x0));
     const y = Math.max(0, Math.floor(area.y0));
-    const w = Math.min(doc.w, Math.ceil(area.x1)) - x;
-    const h = Math.min(doc.h, Math.ceil(area.y1)) - y;
+    return { x, y, w: Math.min(doc.w, Math.ceil(area.x1)) - x, h: Math.min(doc.h, Math.ceil(area.y1)) - y };
+  }
+
+  /** The background is the engine's, so that later picks see it as it is now. */
+  function brushBackground(mask, area, restore, path, r) {
+    const { x, y, w, h } = inPhoto(area);
     if (w < 1 || h < 1) return;
     const part = context(w, h);
     part.drawImage(mask.canvas, -x, -y);
@@ -1281,7 +1317,7 @@ export function mountEditor(root, { ai = false, onUse = () => {}, isPro = () => 
     picksRunning--;
     remember();
     depth++;
-    doc.background = data.background;
+    doc.background = doc.background.put(data.background);
     done(data);
     update();
   }
@@ -1484,6 +1520,7 @@ export function mountEditor(root, { ai = false, onUse = () => {}, isPro = () => 
   // --- looks and effects ----------------------------------------------------------------------------
   /** What the panel changes: the selected layers, or the background, which has no effect around it. */
   const styled = () => (selected.size ? chosen() : onBackground && doc ? [doc] : []);
+  let sliding = false; // a slider or colour is being changed: quick drawings will do
   let restyling = null; // { key, entry }: dragging one slider is one step for undo
   function stylePanel() {
     const [first] = styled();
@@ -1514,7 +1551,8 @@ export function mountEditor(root, { ai = false, onUse = () => {}, isPro = () => 
       restyling = { key, entry: history.at(-1) };
     }
     for (const t of targets) change(t);
-    if (el.type === 'range') renderSoon();
+    sliding = el.type === 'range' || el.type === 'color';
+    if (sliding) renderSoon();
     else update();
   }
   for (const [id, feature, change] of [
@@ -1526,7 +1564,7 @@ export function mountEditor(root, { ai = false, onUse = () => {}, isPro = () => 
     ['s-colour', 'editor-effects', (t, v) => { if (t.fx) t.fx = { ...t.fx, colour: v }; }]
   ]) {
     $(id).oninput = () => restyle($(id), feature, (t) => change(t, $(id).value));
-    $(id).addEventListener('change', () => { restyling = null; if (doc && $(id).type === 'range') update(); });
+    $(id).addEventListener('change', () => { restyling = null; sliding = false; if (doc && $(id).type !== 'select-one') update(); });
   }
   /** Marks what needs Pro, for people who don't have it. */
   function refresh() {
@@ -1594,6 +1632,13 @@ export function mountEditor(root, { ai = false, onUse = () => {}, isPro = () => 
     } else layers = shift(blocks(), isOn, dir).flat();
   }
 
+  /** The part of a box that is in a w × h picture, in whole pixels. */
+  const within = (b, w, h) => {
+    const x = Math.max(0, Math.floor(b.x));
+    const y = Math.max(0, Math.floor(b.y));
+    return { x, y, w: Math.min(w, Math.ceil(b.x + b.w)) - x, h: Math.min(h, Math.ceil(b.y + b.h)) - y };
+  };
+
   /** Draws several layers into one. Pieces still in their place are joined with the photo's own pixels. */
   function flatten(ls) {
     const inPlace = ls.every((l) => l.patch && untouched(layers.indexOf(l), null));
@@ -1603,7 +1648,7 @@ export function mountEditor(root, { ai = false, onUse = () => {}, isPro = () => 
     const w = Math.ceil(b.x1) - x;
     const h = Math.ceil(b.y1) - y;
     const blank = () => {
-      const c = new OffscreenCanvas(w, h).getContext('2d', { willReadFrequently: true });
+      const c = new OffscreenCanvas(w, h).getContext('2d', { willReadFrequently: inPlace });
       c.imageSmoothingQuality = 'high';
       c.translate(-x, -y);
       return c;
@@ -1620,21 +1665,37 @@ export function mountEditor(root, { ai = false, onUse = () => {}, isPro = () => 
       const near = new Uint8Array(w * h);
       const all = new Uint8Array(w * h);
       for (const l of ls) {
-        const one = blank();
+        // Only around this layer: the others can be far away.
+        const own = box(l);
+        const s = within({ x: own.x0 - x - r - 1, y: own.y0 - y - r - 1, w: own.x1 - own.x0 + r * 2 + 2, h: own.y1 - own.y0 + r * 2 + 2 }, w, h);
+        const one = context(s.w, s.h);
+        one.translate(-x - s.x, -y - s.y);
         drawLayer(one, l);
-        const px = one.getImageData(0, 0, w, h).data;
-        const m = new Uint8Array(w * h).map((_, i) => (px[i * 4 + 3] > 127 ? 1 : 0));
-        dilate(m, w, h, r).forEach((v, i) => { near[i] += v; });
-        for (let i = 0; i < m.length; i++) all[i] |= m[i];
+        const px = one.getImageData(0, 0, s.w, s.h).data;
+        const m = new Uint8Array(s.w * s.h);
+        for (let i = 0; i < m.length; i++) m[i] = px[i * 4 + 3] > 127 ? 1 : 0;
+        const wide = dilate(m, s.w, s.h, r);
+        for (let j = 0; j < s.h; j++) for (let i = 0; i < s.w; i++) {
+          const to = (j + s.y) * w + i + s.x;
+          near[to] += wide[j * s.w + i];
+          all[to] |= m[j * s.w + i];
+        }
       }
-      const closed = threshold(boxMean(Float32Array.from(dilate(all, w, h, r)), w, h, r), 0.9999);
-      const to = out.getImageData(0, 0, w, h);
-      const from = original.getImageData(0, 0, w, h).data;
-      for (let i = 0; i < near.length; i++) {
-        if (near[i] < 2 || !closed[i] || from[i * 4 + 3] < 255) continue;
-        for (let k = 0; k < 4; k++) to.data[i * 4 + k] = from[i * 4 + k];
+      const meet = bounds(threshold(near, 1), w, h);
+      if (meet) {
+        const s = within({ x: meet.x - r * 3, y: meet.y - r * 3, w: meet.w + r * 6, h: meet.h + r * 6 }, w, h);
+        const here = new Uint8Array(s.w * s.h);
+        for (let j = 0; j < s.h; j++) here.set(all.subarray((j + s.y) * w + s.x, (j + s.y) * w + s.x + s.w), j * s.w);
+        const closed = threshold(boxMean(Float32Array.from(dilate(here, s.w, s.h, r)), s.w, s.h, r), 0.9999);
+        const to = out.getImageData(s.x, s.y, s.w, s.h);
+        const from = original.getImageData(s.x, s.y, s.w, s.h).data;
+        for (let j = 0; j < s.h; j++) for (let i = 0; i < s.w; i++) {
+          const n = j * s.w + i;
+          if (near[(j + s.y) * w + i + s.x] < 2 || !closed[n] || from[n * 4 + 3] < 255) continue;
+          for (let k = 0; k < 4; k++) to.data[n * 4 + k] = from[n * 4 + k];
+        }
+        out.putImageData(to, s.x, s.y);
       }
-      out.putImageData(to, 0, 0);
       layer.patch = { bitmap: original.canvas.transferToImageBitmap(), x, y };
       layer.order = Math.max(...ls.map((l) => l.order));
       layer.minOrder = Math.min(...ls.map((l) => l.minOrder ?? l.order));
@@ -1663,6 +1724,7 @@ export function mountEditor(root, { ai = false, onUse = () => {}, isPro = () => 
   }
 
   const context = (w, h) => new OffscreenCanvas(w, h).getContext('2d', { willReadFrequently: true });
+  const blank = (w, h) => new OffscreenCanvas(w, h).getContext('2d'); // for drawing only
   const stencil = (c, shape) => { if (shape) c.drawImage(shape.bitmap, shape.x, shape.y); };
   let paintJobs = {};
 
@@ -1686,7 +1748,7 @@ export function mountEditor(root, { ai = false, onUse = () => {}, isPro = () => 
       if (inPhoto.length) {
         // The photo with only what is still in its place, and the holes minus what stands in them.
         const scene = context(doc.w, doc.h);
-        scene.drawImage(doc.background, 0, 0);
+        draw(scene, doc.background);
         const hole = context(doc.w, doc.h);
         for (const c of inPhoto) stencil(hole, c.shape);
         hole.globalCompositeOperation = 'destination-out';
@@ -1740,7 +1802,7 @@ export function mountEditor(root, { ai = false, onUse = () => {}, isPro = () => 
     remember();
     if (background) {
       depth++;
-      doc.background = background;
+      doc.background = doc.background.put(background);
     }
     for (const r of results) {
       const only = (c, dx = 0, dy = 0) => {
@@ -1848,7 +1910,7 @@ export function mountEditor(root, { ai = false, onUse = () => {}, isPro = () => 
   function mergeAll() {
     if (!allReady()) return;
     // The flat picture becomes the background, also for the engine, so things can be picked from it again.
-    const flat = context(doc.w, doc.h);
+    const flat = blank(doc.w, doc.h);
     paint(flat);
     const token = nextId++;
     picksRunning++;
@@ -1861,7 +1923,8 @@ export function mountEditor(root, { ai = false, onUse = () => {}, isPro = () => 
       selected = new Set();
       say('Everything is one picture now. Undo to get the layers back.');
     } };
-    worker.postMessage({ type: 'paint', bitmap: snap(flat), x: 0, y: 0, token, flat: true });
+    const bitmap = flat.canvas.transferToImageBitmap();
+    worker.postMessage({ type: 'paint', bitmap, x: 0, y: 0, token, flat: true }, [bitmap]);
     list();
   }
   function deleteAll() {
@@ -2264,7 +2327,7 @@ export function mountEditor(root, { ai = false, onUse = () => {}, isPro = () => 
     if (step && document.activeElement === view) {
       e.preventDefault();
       remember();
-      const n = e.shiftKey ? 10 : 1;
+      const n = (e.shiftKey ? 10 : 1) * Math.max(1, Math.round(Math.max(doc.w, doc.h) / 2048)); // a step you can see, also in a big photo
       for (const l of chosen()) {
         l.x += step[0] * n;
         l.y += step[1] * n;

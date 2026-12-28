@@ -9,7 +9,7 @@
 import * as ort from 'onnxruntime-web/webgpu';
 import runtimeUrl from 'onnxruntime-web/ort-wasm-simd-threaded.asyncify.mjs?url';
 import {
-  sigmoid, area, overlap, iou, bounds, resample, threshold, boxMean, dilate, guidedFilter, dropIslands, fillSpecks, interiorPoints
+  sigmoid, area, overlap, iou, bounds, resample, threshold, boxMean, dilate, guided, guidedFilter, rows, dropIslands, fillSpecks, interiorPoints
 } from './masks.js';
 import { LABELS, SUPPORTS } from './labels.js';
 import { NEEDED, RUNTIME, getAll, haveAll, load, sizeOf } from './files.js';
@@ -124,7 +124,7 @@ async function samEncode(region, from = cur) {
   const th = Math.max(1, Math.round(region.h * s));
   const { data, px } = planar(region, tw, th, SAM, SAM, from);
   const out = await timed('samEncode', () => run('sam_encoder_fp16', { pixel_values: new ort.Tensor('float32', data, [1, 3, SAM, SAM]) }));
-  return { out, tw, th, px, region, mw: Math.max(1, Math.round((tw * LOW) / SAM)), mh: Math.max(1, Math.round((th * LOW) / SAM)) };
+  return { out, tw, th, px, region, from, mw: Math.max(1, Math.round((tw * LOW) / SAM)), mh: Math.max(1, Math.round((th * LOW) / SAM)) };
 }
 
 /**
@@ -305,6 +305,44 @@ async function matte(obj) {
   return { ...refine(e, soft, Float32Array.from(dropIslands(threshold(soft, 0.5), mw, mh))), fit: best?.fit ?? 0, useSam };
 }
 
+/**
+ * The edge of an object that is bigger in the photo than in the close-up. The close-up says how the
+ * edge follows the picture (`fit`: opacity = a × grey + b); that is read again from the photo itself.
+ */
+function sharpen({ region, from, tw, th }, fit, solid) {
+  const { x, y, w, h } = region;
+  const out = new Uint8Array(w * h);
+  const [a, b, inside] = [fit.a, fit.b, solid].map((map) => rows(map, tw, th, w, h));
+  const g = from.getContext('2d');
+  const STRIP = 512; // a few rows at a time: all of them can be 100 MB
+  const R = 2; // each spot is averaged with its neighbours, or the grain of the photo would end up in the edge
+  const side = R * 2 + 1;
+  for (let top = 0; top < h; top += STRIP) {
+    const many = Math.min(STRIP, h - top);
+    const first = Math.max(0, top - R);
+    const last = Math.min(h, top + many + R);
+    const px = g.getImageData(x, y + first, w, last - first).data;
+    const grey = new Float32Array(w * (last - first));
+    for (let i = 0; i < grey.length; i++) grey[i] = (px[i * 4] * 0.3 + px[i * 4 + 1] * 0.59 + px[i * 4 + 2] * 0.11) / 255;
+    const row = (j) => Math.min(last - 1, Math.max(first, j)) - first;
+    const sums = new Float32Array(w); // of the rows around this one
+    for (let j = top; j < top + many; j++) {
+      sums.fill(0);
+      for (let d = -R; d <= R; d++) for (let i = 0, k = row(j + d) * w; i < w; i++, k++) sums[i] += grey[k];
+      const [ra, rb, rs] = [a(j), b(j), inside(j)];
+      for (let i = 0; i < w; i++) {
+        let v = 0;
+        for (let d = -R; d <= R; d++) v += sums[Math.min(w - 1, Math.max(0, i + d))];
+        const edge = (ra[i] * v) / (side * side) + rb[i];
+        const t = Math.max(rs[i], Math.min(1, Math.max(0, (edge - 0.2) / 0.65)));
+        const s = Math.round(t * t * (3 - 2 * t) * 255);
+        out[j * w + i] = s < 30 ? 0 : s; // no faint haze: it would get filled for nothing
+      }
+    }
+  }
+  return out;
+}
+
 /** From the model's small soft mask to a full-size one with a sharp edge. `keep` is its solid part. */
 function refine(e, soft, keep) {
   const { mw, mh, tw, th, region } = e;
@@ -316,6 +354,7 @@ function refine(e, soft, keep) {
   const p = resample(soft, mw, mh, 0, 0, mw, mh, tw, th);
   const grey = new Float32Array(tw * th);
   for (let i = 0; i < grey.length; i++) grey[i] = (e.px[i * 4] * 0.3 + e.px[i * 4 + 1] * 0.59 + e.px[i * 4 + 2] * 0.11) / 255;
+  if (region.w > tw || region.h > th) return { region, a: sharpen(e, guided(grey, p, tw, th, 6, 0.0008), solid) };
   const g = guidedFilter(grey, p, tw, th, 6, 0.0008);
   const alpha = canvasOf(tw, th);
   const ag = ctxOf(alpha);
@@ -384,16 +423,17 @@ async function fillHole({ region, a }) {
   const cy = Math.min(H - ch, Math.max(0, region.y + b.y + b.h / 2 - ch / 2));
   const area2 = clampRegion(cx, cy, cw, ch);
 
-  // The hole, a bit bigger than the object, in the coordinates of the area.
-  const m = new Uint8Array(area2.w * area2.h);
-  for (let y = 0; y < region.h; y++) for (let x = 0; x < region.w; x++) {
+  // The hole, a bit bigger than the object. Only the spot around it is worked on at full size.
+  const spot = clampRegion(region.x + b.x - grow - 2, region.y + b.y - grow - 2, b.w + grow * 2 + 4, b.h + grow * 2 + 4);
+  const m = new Uint8Array(spot.w * spot.h);
+  for (let y = b.y; y < b.y + b.h; y++) for (let x = b.x; x < b.x + b.w; x++) {
     if (!hole[y * region.w + x]) continue;
-    const X = x + region.x - area2.x;
-    const Y = y + region.y - area2.y;
-    if (X >= 0 && Y >= 0 && X < area2.w && Y < area2.h) m[Y * area2.w + X] = 1;
+    const X = x + region.x - spot.x;
+    const Y = y + region.y - spot.y;
+    if (X >= 0 && Y >= 0 && X < spot.w && Y < spot.h) m[Y * spot.w + X] = 1;
   }
-  const big = dilate(m, area2.w, area2.h, grow);
-  const small = resample(Float32Array.from(big), area2.w, area2.h, 0, 0, area2.w, area2.h, FILL, FILL);
+  const big = dilate(m, spot.w, spot.h, grow);
+  const small = resample(Float32Array.from(big), spot.w, spot.h, area2.x - spot.x, area2.y - spot.y, area2.w, area2.h, FILL, FILL);
   const { px } = planar(area2, FILL, FILL);
   const o = await timed('fill', () => FILLERS[filler](px, small));
   const fc = canvasOf(FILL, FILL);
@@ -404,35 +444,37 @@ async function fillHole({ region, a }) {
     fi.data[i * 4 + 3] = 255;
   }
   fg.putImageData(fi, 0, 0);
-  const uc = ctxOf(canvasOf(area2.w, area2.h));
+  const uc = ctxOf(canvasOf(spot.w, spot.h));
   uc.imageSmoothingQuality = 'high';
-  uc.drawImage(fc, 0, 0, area2.w, area2.h);
-  const filled = uc.getImageData(0, 0, area2.w, area2.h).data;
+  uc.drawImage(fc, area2.x - spot.x, area2.y - spot.y, area2.w, area2.h);
+  const filled = uc.getImageData(0, 0, spot.w, spot.h).data;
 
   const before = ctx.getImageData(region.x, region.y, region.w, region.h);
   const pg = peeled.getContext('2d');
-  const restore = { x: area2.x, y: area2.y, photo: ctx.getImageData(area2.x, area2.y, area2.w, area2.h), peeled: pg.getImageData(area2.x, area2.y, area2.w, area2.h) };
-  const now = ctx.getImageData(area2.x, area2.y, area2.w, area2.h);
+  const bb = bounds(big, spot.w, spot.h);
+  const changed = { x: spot.x + bb.x, y: spot.y + bb.y, w: bb.w, h: bb.h };
+  const restore = { ...changed, photo: ctx.getImageData(changed.x, changed.y, bb.w, bb.h), peeled: pg.getImageData(changed.x, changed.y, bb.w, bb.h) };
   // The original pixels of everything changed here. Shown while the layer hasn't been touched.
-  const untouched = ctx.getImageData(area2.x, area2.y, area2.w, area2.h);
-  for (let i = 0; i < big.length; i++) if (!big[i]) untouched.data[i * 4 + 3] = 0;
-  const bb = bounds(big, area2.w, area2.h);
+  const now = ctx.getImageData(spot.x, spot.y, spot.w, spot.h);
+  for (let i = 0; i < big.length; i++) if (!big[i]) now.data[i * 4 + 3] = 0;
   const sc = canvasOf(bb.w, bb.h);
-  sc.getContext('2d').putImageData(untouched, -bb.x, -bb.y);
-  const patch = { bitmap: sc.transferToImageBitmap(), x: area2.x + bb.x, y: area2.y + bb.y };
+  sc.getContext('2d').putImageData(now, -bb.x, -bb.y);
+  const patch = { bitmap: sc.transferToImageBitmap(), x: changed.x, y: changed.y };
+  const alphas = ctx.getImageData(spot.x, spot.y, spot.w, spot.h).data;
+  for (let i = 3; i < alphas.length; i += 4) now.data[i] = alphas[i];
   // Fully filled under the object, fading out over the margin around it.
-  const fade = boxMean(Float32Array.from(big), area2.w, area2.h, Math.max(1, Math.floor(grow / 2)));
+  const fade = boxMean(Float32Array.from(big), spot.w, spot.h, Math.max(1, Math.floor(grow / 2)));
   for (let i = 0; i < m.length; i++) {
     if (!big[i]) continue;
     const t = m[i] ? 1 : Math.min(1, Math.max(0, (fade[i] - 0.5) * 2));
     for (let k = 0; k < 3; k++) now.data[i * 4 + k] = now.data[i * 4 + k] * (1 - t) + filled[i * 4 + k] * t;
   }
-  ctx.putImageData(now, area2.x, area2.y);
-  const mark = ctxOf(canvasOf(area2.w, area2.h));
-  const mi = mark.createImageData(area2.w, area2.h);
+  ctx.putImageData(now, spot.x, spot.y);
+  const mark = ctxOf(canvasOf(spot.w, spot.h));
+  const mi = mark.createImageData(spot.w, spot.h);
   for (let i = 0; i < m.length; i++) mi.data[i * 4 + 3] = m[i] ? 255 : 0;
   mark.putImageData(mi, 0, 0);
-  pg.drawImage(mark.canvas, area2.x, area2.y);
+  pg.drawImage(mark.canvas, spot.x, spot.y);
   return { before, patch, restore };
 }
 
@@ -467,19 +509,29 @@ async function carve(cut) {
   return { canvas, x: region.x + b.x, y: region.y + b.y, patch, restore };
 }
 
+/** The current photo, only the box around the spots that changed. */
+async function partOf(spots) {
+  const x = Math.min(...spots.map((s) => s.x));
+  const y = Math.min(...spots.map((s) => s.y));
+  const w = Math.max(...spots.map((s) => s.x + s.w)) - x;
+  const h = Math.max(...spots.map((s) => s.y + s.h)) - y;
+  return { bitmap: await createImageBitmap(cur, x, y, w, h), x, y };
+}
+
 async function peel(obj, mine, picked = false) {
   const cut = obj.cut ?? await matte(obj);
   if (mine !== job) return false;
   const c = await carve(cut);
   if (!c || mine !== job) return false;
-  if (picked) undoPicks.push([...(obj.restore ?? []), c.restore]);
+  const all = [...(obj.restore ?? []), c.restore];
+  if (picked) undoPicks.push(all);
   const bitmap = c.canvas.transferToImageBitmap();
-  const background = await createImageBitmap(cur);
+  const background = await partOf(all);
   if (mine !== job) return false;
   post('layer', {
     picked, absorbed: obj.absorbed ?? [], label: obj.label, x: c.x, y: c.y, bitmap, background, patch: c.patch,
     info: { fit: +(cut.fit ?? 1).toFixed(2), sam: cut.useSam ?? true }
-  }, [bitmap, background, c.patch.bitmap]);
+  }, [bitmap, background.bitmap, c.patch.bitmap]);
   return true;
 }
 
@@ -492,6 +544,7 @@ async function open(bitmap, mine) {
   cur = canvasOf(W, H);
   ctx = ctxOf(cur);
   ctx.drawImage(bitmap, 0, 0);
+  bitmap.close();
   peeled = canvasOf(W, H);
   undoPicks = [];
   const step = (text) => { if (mine === job) post('status', { text }); };
@@ -560,7 +613,9 @@ function alphaIn(region, image, x, y) {
   const c = ctxOf(canvasOf(region.w, region.h));
   c.drawImage(image, x - region.x, y - region.y);
   const px = c.getImageData(0, 0, region.w, region.h).data;
-  return Uint8Array.from({ length: region.w * region.h }, (_, i) => px[i * 4 + 3]);
+  const a = new Uint8Array(region.w * region.h);
+  for (let i = 0; i < a.length; i++) a[i] = px[i * 4 + 3];
+  return a;
 }
 
 /**
@@ -597,7 +652,7 @@ async function pickBox(b, layers, mine) {
   const pg = peeled.getContext('2d');
   const restore = absorbed.map((l) => {
     const r = clampRegion(l.patch.x, l.patch.y, l.patch.bitmap.width, l.patch.bitmap.height);
-    const old = { x: r.x, y: r.y, photo: ctx.getImageData(r.x, r.y, r.w, r.h), peeled: pg.getImageData(r.x, r.y, r.w, r.h) };
+    const old = { ...r, photo: ctx.getImageData(r.x, r.y, r.w, r.h), peeled: pg.getImageData(r.x, r.y, r.w, r.h) };
     const back = canvasOf(r.w, r.h);
     const bg = back.getContext('2d');
     bg.translate(-r.x, -r.y);
@@ -661,14 +716,14 @@ async function splitLayer(id, b, bitmap, mine) {
 /** AI fill made better pixels for a hole: put them in the photo. Undone like a pick. */
 async function paintIn({ bitmap, x, y, token, flat }, mine) {
   const r = clampRegion(x, y, bitmap.width, bitmap.height);
-  undoPicks.push([{ x: r.x, y: r.y, photo: ctx.getImageData(r.x, r.y, r.w, r.h), peeled: peeled.getContext('2d').getImageData(r.x, r.y, r.w, r.h) }]);
+  undoPicks.push([{ ...r, photo: ctx.getImageData(r.x, r.y, r.w, r.h), peeled: peeled.getContext('2d').getImageData(r.x, r.y, r.w, r.h) }]);
   if (flat) { // everything merged: nothing is missing from this picture
     ctx.clearRect(0, 0, W, H);
     peeled.getContext('2d').clearRect(0, 0, W, H);
   }
   ctx.drawImage(bitmap, x, y);
-  const background = await createImageBitmap(cur);
-  if (mine === job) post('painted', { background, token }, [background]);
+  const background = await partOf([flat ? { x: 0, y: 0, w: W, h: H } : r]);
+  if (mine === job) post('painted', { background, token }, [background.bitmap]);
 }
 
 /** A saved project: carry on with its photo as it was left. */
@@ -678,6 +733,7 @@ function reopen({ background, removed }) {
   cur = canvasOf(W, H);
   ctx = ctxOf(cur);
   ctx.drawImage(background, 0, 0);
+  background.close();
   peeled = canvasOf(W, H);
   if (removed) peeled.getContext('2d').drawImage(removed, 0, 0);
   undoPicks = [];
@@ -714,8 +770,8 @@ async function heal({ parts, token }, mine) {
   for (const p of patches) pg.drawImage(p.bitmap, p.x - x, p.y - y);
   pg.globalCompositeOperation = 'source-in';
   pg.drawImage(cur, -x, -y);
-  const background = await createImageBitmap(cur);
-  if (mine === job) post('painted', { background, token, piece: { bitmap: piece.transferToImageBitmap(), x, y } }, [background]);
+  const background = await partOf(undo);
+  if (mine === job) post('painted', { background, token, piece: { bitmap: piece.transferToImageBitmap(), x, y } }, [background.bitmap]);
 }
 
 /** Puts back what the latest pick took out of the photo. */

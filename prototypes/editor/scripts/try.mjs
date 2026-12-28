@@ -44,7 +44,7 @@ for (const p of photos) {
     let changed = 0;
     for (let i = 0; i < A.length; i += 4) if (Math.max(Math.abs(A[i] - B[i]), Math.abs(A[i + 1] - B[i + 1]), Math.abs(A[i + 2] - B[i + 2])) > 24) changed++;
     g.drawImage(flat, 0, 0, w, h);
-    g.drawImage(doc.background, w, 0, w, h);
+    g.drawImage(doc.background.flat(), w, 0, w, h);
     for (const l of layers) g.drawImage(l.bitmap, w * 2 + l.x * s, l.y * s, l.bitmap.width * s, l.bitmap.height * s);
     return { url: c.toDataURL('image/png'), status: document.getElementById('status').textContent, summary, changed: (100 * changed / (doc.w * doc.h)).toFixed(2), size: [doc.w, doc.h], layers: layers.map((l) => `${l.label} ${l.info?.fit}${l.info?.sam ? '' : ' rough'}`) };
   });

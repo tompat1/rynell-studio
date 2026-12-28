@@ -3,6 +3,7 @@
 //
 //   look: { id, strength, tint }     fx: { kind, size, colour }
 import { applyLookToImageData } from '../pro/photoLooks';
+import { draw, drawSized } from './sheet.js';
 
 export const LOOKS = { bw: 'Black & white', duotone: 'Duotone', warm: 'Warm', cool: 'Cool', punchy: 'Punchy' };
 /** `reach`: how far it goes around the layer, in sizes. */
@@ -14,12 +15,13 @@ export const EFFECTS = {
   glow: { name: 'Glow', colour: '#00e5ff', size: 16, reach: 4 }
 };
 const LONGEST = 8000; // browsers can't make bigger canvases safely
+const QUICK = 2048; // big enough to judge a look by, while a slider is moving
 
 const blank = (w, h) => new OffscreenCanvas(w, h).getContext('2d');
 
 function toned(image, look) {
   const c = new OffscreenCanvas(image.width, image.height).getContext('2d', { willReadFrequently: true });
-  c.drawImage(image, 0, 0);
+  draw(c, image);
   const data = c.getImageData(0, 0, image.width, image.height);
   c.putImageData(applyLookToImageData(data, { look: look.id, strength: look.strength, tint: look.tint }), 0, 0);
   return c.canvas;
@@ -82,6 +84,14 @@ function withEffect(image, { kind, colour }, px, pad) {
 }
 
 const made = new WeakMap(); // the latest result for each picture
+const smaller = new WeakMap(); // a small version of each big picture
+
+function small(image, k) {
+  const c = blank(Math.round(image.width * k), Math.round(image.height * k));
+  c.imageSmoothingQuality = 'high';
+  drawSized(c, image, 0, 0, k);
+  return c.canvas;
+}
 
 /** How far the effect goes around the picture, and its size, in the picture's own pixels. `unit` is one size. */
 function measure({ bitmap, fx }, unit) {
@@ -93,15 +103,24 @@ function measure({ bitmap, fx }, unit) {
 }
 export const padOf = (l, unit) => measure(l, unit).pad;
 
-/** The picture as it should look, and how much wider it is on each side. `fresh`: it is being brushed. */
-export function dress(l, unit, fresh = false) {
+/**
+ * The picture as it should look: { bitmap, pad, k }. It is `pad` wider on each side, and drawn `k`
+ * times as big as asked for. `fresh`: it is being brushed. `quick`: a big one may be drawn smaller.
+ */
+export function dress(l, unit, { fresh = false, quick = false } = {}) {
   const { bitmap, look, fx } = l;
+  const k = Math.min(1, QUICK / Math.max(bitmap.width, bitmap.height));
+  if (quick && k < 1 && (look || fx)) {
+    const less = (!fresh && smaller.get(bitmap)) || small(bitmap, k);
+    if (!fresh) smaller.set(bitmap, less);
+    return { ...dress({ bitmap: less, look, fx }, unit * k, { fresh }), k };
+  }
   const old = fresh ? {} : made.get(bitmap) ?? {};
   const tone = LOOKS[look?.id] ? JSON.stringify(look) : '';
   const base = !tone ? bitmap : old.tone === tone ? old.base : toned(bitmap, look);
   const { px, pad } = measure(l, unit);
   const key = px ? `${tone} ${fx.kind} ${fx.colour} ${px}` : tone;
-  const out = old.key === key && old.out ? old.out : { bitmap: px ? withEffect(base, fx, px, pad) : base, pad };
+  const out = old.key === key && old.out ? old.out : { bitmap: px ? withEffect(base, fx, px, pad) : base, pad, k: 1 };
   if (!fresh) made.set(bitmap, { tone, base, key, out });
   return out;
 }

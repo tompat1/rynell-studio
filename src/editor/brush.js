@@ -2,6 +2,8 @@
 //
 // A layer has `src`: { bitmap, x, y }, the picture it was cut from and where the layer's own top
 // left corner is in it. Restore paints from there, also past the edge of the cut.
+import { draw } from './sheet.js';
+
 const blank = (w, h) => new OffscreenCanvas(w, h).getContext('2d');
 
 /** A soft-edged round tip, drawn with whatever blending the context has. */
@@ -77,7 +79,7 @@ export function dab({ l, restore }, p, radius) {
     paint = blank(side, side);
     tip(paint, x - left, y - top, r);
     paint.globalCompositeOperation = 'source-in';
-    paint.drawImage(l.src.bitmap, -l.src.x - left, -l.src.y - top);
+    draw(paint, l.src.bitmap, -l.src.x - left, -l.src.y - top);
   }
   for (const [canvas, px, py] of places) {
     const c = canvas.getContext('2d');
