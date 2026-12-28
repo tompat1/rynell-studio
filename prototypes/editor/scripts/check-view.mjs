@@ -54,7 +54,7 @@ try {
   // Everything about the file on one row, on a phone and a small laptop; messages stay off the zoom buttons and the panel.
   for (const width of [390, 1024]) {
     await page.setViewportSize({ width, height: 800 }); await page.waitForTimeout(200);
-    const y = await page.evaluate(() => ['open', 'ai', 'undo', 'save', 'close'].map((id) => { const b = document.getElementById(id).getBoundingClientRect(); return b.top + b.height / 2; }));
+    const y = await page.evaluate(() => ['open', 'ai', 'undo', 'redo', 'save', 'close'].map((id) => { const b = document.getElementById(id).getBoundingClientRect(); return b.top + b.height / 2; }));
     assert.ok(Math.max(...y) - Math.min(...y) < 6, `${width}: ${y}`);
     assert.ok(await page.evaluate(() => { const [m, z, s] = ['status', 'zoom', 'stage'].map((id) => document.getElementById(id).getBoundingClientRect()); return m.bottom <= z.top && m.bottom <= s.bottom; }), `${width}: the message covers something`);
   }

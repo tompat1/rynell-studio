@@ -20,6 +20,8 @@ const ALLOWED = {
   editor_layers: { how: ['all', 'pick'] },
   // Photo Editor: AI fill gave a picture.
   editor_ai_fill: {},
+  // Photo Editor: which style was put on a picture.
+  editor_style: { style: ['game', 'manga', 'anime', 'cyber', 'eighties', 'sixties', 'soul', 'comic'] },
   pro_hint_click: { tool: TOOLS, feature: PRO_FEATURES.map((f) => f.id) },
   pro_cta_click: { location: ['nav', 'home', 'tool', 'footer', 'about', 'guide'] },
   pro_checkout_start: {},

@@ -97,6 +97,7 @@ let W = 0, H = 0;
 let cur = null; // canvas: the photo with every layer so far removed
 let ctx = null;
 let undoPicks = []; // for each pick, the pixels it changed
+let redoPicks = []; // the same for picks that were undone
 let peeled = null; // canvas: white where something was removed and filled
 let job = 0; // changes with every new photo, which stops work on the old one
 
@@ -524,7 +525,7 @@ async function peel(obj, mine, picked = false) {
   const c = await carve(cut);
   if (!c || mine !== job) return false;
   const all = [...(obj.restore ?? []), c.restore];
-  if (picked) undoPicks.push(all);
+  if (picked) { undoPicks.push(all); redoPicks = []; }
   const bitmap = c.canvas.transferToImageBitmap();
   const background = await partOf(all);
   if (mine !== job) return false;
@@ -547,6 +548,7 @@ async function open(bitmap, mine) {
   bitmap.close();
   peeled = canvasOf(W, H);
   undoPicks = [];
+  redoPicks = [];
   const step = (text) => { if (mine === job) post('status', { text }); };
 
   step('Getting ready…');
@@ -716,6 +718,7 @@ async function splitLayer(id, b, bitmap, mine) {
 /** AI fill made better pixels for a hole: put them in the photo. Undone like a pick. */
 async function paintIn({ bitmap, x, y, token, flat }, mine) {
   const r = clampRegion(x, y, bitmap.width, bitmap.height);
+  redoPicks = [];
   undoPicks.push([{ ...r, photo: ctx.getImageData(r.x, r.y, r.w, r.h), peeled: peeled.getContext('2d').getImageData(r.x, r.y, r.w, r.h) }]);
   if (flat) { // everything merged: nothing is missing from this picture
     ctx.clearRect(0, 0, W, H);
@@ -737,12 +740,15 @@ function reopen({ background, removed }) {
   peeled = canvasOf(W, H);
   if (removed) peeled.getContext('2d').drawImage(removed, 0, 0);
   undoPicks = [];
+  redoPicks = [];
 }
 
 /** Something was rubbed out of the background: fill the spots in, one by one. Undone like a pick. */
 async function heal({ parts, token }, mine) {
   const patches = [];
   const undo = [];
+  const redo = redoPicks; // still good if this comes to nothing
+  redoPicks = [];
   undoPicks.push(undo);
   try {
     for (const { bitmap, x, y } of parts) {
@@ -760,6 +766,7 @@ async function heal({ parts, token }, mine) {
     if (!patches.length) throw new Error('there was nothing to fill in');
   } catch (err) {
     unpick();
+    redoPicks = redo;
     throw err;
   }
   // The new pixels on their own.
@@ -774,13 +781,21 @@ async function heal({ parts, token }, mine) {
   if (mine === job) post('painted', { background, token, piece: { bitmap: piece.transferToImageBitmap(), x, y } }, [background.bitmap]);
 }
 
-/** Puts back what the latest pick took out of the photo. */
-function unpick() {
-  for (const r of (undoPicks.pop() ?? []).reverse()) {
+/** Swaps the latest step in one list back into the photo, and keeps what was there in the other. */
+function swapPick(from, to) {
+  const now = [];
+  const pg = peeled.getContext('2d');
+  for (const r of (from.pop() ?? []).reverse()) {
+    now.push({ ...r, photo: ctx.getImageData(r.x, r.y, r.w, r.h), peeled: pg.getImageData(r.x, r.y, r.w, r.h) });
     ctx.putImageData(r.photo, r.x, r.y);
-    peeled.getContext('2d').putImageData(r.peeled, r.x, r.y);
+    pg.putImageData(r.peeled, r.x, r.y);
   }
+  to.push(now);
 }
+/** Puts back what the latest pick took out of the photo. */
+const unpick = () => swapPick(undoPicks, redoPicks);
+/** Takes it out again. */
+const repick = () => swapPick(redoPicks, undoPicks);
 
 // If the models are already on this device, get them ready before a photo is opened.
 const whatIsHere = async () => ({ all: await haveAll(NEEDED.all), pick: await haveAll(NEEDED.pick) });
@@ -844,6 +859,7 @@ self.onmessage = ({ data }) => {
       if (data.type === 'paint') return paintIn(data, mine);
       if (data.type === 'heal') return heal(data, mine);
       if (data.type === 'pickSplit') return splitLayer(data.id, data.box, data.bitmap, mine);
+      if (data.type === 'repick') return repick();
       return data.type === 'unpick' ? unpick() : pick(data.x, data.y, mine);
     })
     .catch((err) => {

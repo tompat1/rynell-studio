@@ -9,6 +9,7 @@ export const PRO_FEATURES = [
   { id: 'backdrops', tool: 'Profile Pic', title: 'Backdrops', text: 'Put a gradient, a spotlight glow, halftone dots or a blurred copy of your own background behind the cut-out.' },
   { id: 'looks', tool: 'Profile Pic', title: 'Photo looks', text: 'Black & white, duotone in your frame colour, warm, cool or punchy, with a strength slider.' },
   { id: 'banner', tool: 'Profile Pic', title: 'Matching banner', text: 'A LinkedIn cover (1584 × 396) or X header (1500 × 500) in your frame colours and font, with your own line of text.' },
+  { id: 'editor-styles', tool: 'Photo Editor', title: 'Photo styles', text: 'Turn a photo into a game cover, manga, anime, cyberpunk, retro 80s, a 60s hippie poster, a 70s soul sleeve or a pop comic. On the whole picture or one layer, with a strength slider. It runs on your device, with no limit.' },
   { id: 'editor-effects', tool: 'Photo Editor', title: 'Layer effects', text: 'A sticker edge, outline, pop shadow, soft shadow or glow around any cut-out, image or text, in your own size and colour.' },
   { id: 'editor-looks', tool: 'Photo Editor', title: 'Looks for each layer', text: 'Black & white, duotone in your colour, warm, cool or punchy, on one layer or only the background. Keep a person in colour on a black-and-white photo.' },
   { id: 'editor-fonts', tool: 'Photo Editor', title: 'Premium text fonts', text: 'Bangers, Anton, Bungee and Archivo Black in the Text tool.' },

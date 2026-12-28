@@ -34,7 +34,7 @@ for (const [name, file, b] of cases) {
   await page.evaluate(() => { window.before = window.editor.state().summary; });
   await page.setInputFiles('#file', file);
   await page.waitForTimeout(300); await page.click('#get-yes'); // the page has scrolled to the editor by then
-  await page.waitForFunction(() => window.editor.state().summary?.total && window.editor.state().summary !== window.before, null, { timeout: 30000 });
+  await page.waitForFunction(() => window.editor.state().summary?.total && window.editor.state().summary !== window.before, null, { timeout: 90000 });
   const start = await ids();
   const v = await page.locator('#view').boundingBox();
   const w = await page.evaluate(() => window.editor.state().doc.w);

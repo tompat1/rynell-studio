@@ -2,8 +2,10 @@
 // layer). Both are only drawn on top: the layer's own picture stays as it is.
 //
 //   look: { id, strength, tint }     fx: { kind, size, colour }
+// The look can also be one of the styles in styles.js.
 import { applyLookToImageData } from '../pro/photoLooks';
 import { draw, drawSized } from './sheet.js';
+import { STYLES, stylize } from './styles.js';
 
 export const LOOKS = { bw: 'Black & white', duotone: 'Duotone', warm: 'Warm', cool: 'Cool', punchy: 'Punchy' };
 /** `reach`: how far it goes around the layer, in sizes. */
@@ -19,9 +21,11 @@ const QUICK = 2048; // big enough to judge a look by, while a slider is moving
 
 const blank = (w, h) => new OffscreenCanvas(w, h).getContext('2d');
 
-function toned(image, look) {
-  const c = new OffscreenCanvas(image.width, image.height).getContext('2d', { willReadFrequently: true });
+function toned(image, look, unit) {
+  const drawn = Boolean(STYLES[look.id]);
+  const c = new OffscreenCanvas(image.width, image.height).getContext('2d', { willReadFrequently: !drawn });
   draw(c, image);
+  if (drawn) return stylize(c.canvas, look, unit);
   const data = c.getImageData(0, 0, image.width, image.height);
   c.putImageData(applyLookToImageData(data, { look: look.id, strength: look.strength, tint: look.tint }), 0, 0);
   return c.canvas;
@@ -116,8 +120,8 @@ export function dress(l, unit, { fresh = false, quick = false } = {}) {
     return { ...dress({ bitmap: less, look, fx }, unit * k, { fresh }), k };
   }
   const old = fresh ? {} : made.get(bitmap) ?? {};
-  const tone = LOOKS[look?.id] ? JSON.stringify(look) : '';
-  const base = !tone ? bitmap : old.tone === tone ? old.base : toned(bitmap, look);
+  const tone = LOOKS[look?.id] ? JSON.stringify(look) : STYLES[look?.id] ? `${JSON.stringify(look)} ${unit}` : '';
+  const base = !tone ? bitmap : old.tone === tone ? old.base : toned(bitmap, look, unit);
   const { px, pad } = measure(l, unit);
   const key = px ? `${tone} ${fx.kind} ${fx.colour} ${px}` : tone;
   const out = old.key === key && old.out ? old.out : { bitmap: px ? withEffect(base, fx, px, pad) : base, pad, k: 1 };

@@ -14,6 +14,7 @@ import { isProject, pack, unpack } from './project.js';
 import { drawPoster } from './poster.js';
 import { Sheet, asSheet, draw, drawSized } from './sheet.js';
 import { SHAPES, canSlide, cutFor, drawShape, suggest } from './shapes.js';
+import { STYLES, canStyle, stylize } from './styles.js';
 import { createZoom } from './zoom.js';
 
 // Bigger photos are scaled down. A computer can take the full size of most cameras: 24 megapixels.
@@ -45,7 +46,7 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
   const o = $('over').getContext('2d'); // outlines and the brush, sharp at any zoom
 
   let photo = null; // the opened bitmap, for running it again
-  let doc = null; // { w, h, background, crop, look }
+  let doc = null; // { w, h, background, crop, look, style }
   let layers = []; // bottom to top: { id, label, bitmap, x, y, scale, visible, home, group, look, fx }
   let cuts = []; // everything that was cut out: { id, order, area, shape: { bitmap, x, y }, host, ai }
   let selected = new Set(); // layer ids
@@ -74,6 +75,7 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
   let afterStroke = []; // answers from the engine that came in during a stroke
   let backJobs = {}; // what to do when the engine has changed the background, by token
   let history = [];
+  let future = []; // what undo took back: { now, step }
   let savedAt; // the latest step when the work was last saved
   let reopened = false; // this came from a project file
   let fileName = 'picture'; // without the ending
@@ -101,8 +103,9 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
   const membersOf = (l) => (l.group ? layers.filter((o) => o.group === l.group) : [l]);
 
   // Everything undo has to bring back. `depth` tells how many picks the engine should have done.
-  const snapshot = () => ({ layers: layers.map((l) => ({ ...l })), groups: { ...groups }, background: doc.background, crop: doc.crop, look: doc.look, cuts, depth });
+  const snapshot = () => ({ layers: layers.map((l) => ({ ...l })), groups: { ...groups }, background: doc.background, crop: doc.crop, look: doc.look, style: doc.style, cuts, depth });
   const remember = (entry = snapshot()) => {
+    future = [];
     history.push(entry);
     if (history.length > 60) history.shift();
   };
@@ -145,10 +148,23 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
     return cuts.every((o) => o.order <= l.order || !touch(area, o.area) || below.some((b) => (b.id === o.id || b.merged?.includes(o.id)) && atHome(b) && !dressed(b)));
   }
 
+  /** The picture as it is seen and saved. */
   function paint(c) {
+    if (!doc.style) { paintPlain(c); return; }
+    // The style is drawn over everything together. While something moves, a smaller drawing will do.
+    const k = drag || stroke || sliding ? Math.min(1, 1200 / Math.max(doc.w, doc.h)) : 1;
+    const plain = blank(Math.round(doc.w * k), Math.round(doc.h * k));
+    plain.scale(k, k);
+    paintPlain(plain, k);
     c.imageSmoothingQuality = 'high';
-    const back = dress({ bitmap: doc.background, look: doc.look }, 1, { quick: sliding });
-    if (back.k === 1) draw(c, back.bitmap);
+    c.drawImage(stylize(plain.canvas, doc.style, (Math.min(doc.w, doc.h) / 1000) * k), 0, 0, doc.w, doc.h);
+  }
+  /** `k`: how big it is drawn. */
+  function paintPlain(c, k = 1) {
+    c.imageSmoothingQuality = 'high';
+    const back = dress({ bitmap: doc.background, look: doc.look }, Math.min(doc.w, doc.h) / 1000, { quick: sliding });
+    if (back.k === 1 && k === 1) draw(c, back.bitmap);
+    else if (back.k === 1) drawSized(c, back.bitmap, 0, 0, 1);
     else c.drawImage(back.bitmap, 0, 0, doc.w, doc.h);
     if (stroke?.under) c.drawImage(stroke.under.canvas, 0, 0);
     layers.forEach((l, i) => {
@@ -320,10 +336,12 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
     $('group').disabled = !whole && n < 2;
     $('crop-panel').hidden = tool !== 'crop';
     textPanel();
+    stylesPanel();
     stylePanel();
     $('brush').hidden = !brushing();
     $('brush-on').textContent = `${tool === 'erase' ? 'Erase' : 'Restore'}: ${n > 1 ? `${n} layers` : n ? chosen()[0].label : onBackground ? 'Background' : 'nothing selected yet'}`;
     $('undo').disabled = tool !== 'crop' && (!history.length || picksRunning > 0);
+    $('redo').disabled = tool === 'crop' || !future.length || picksRunning > 0;
     $('reset').disabled = $('save').disabled = !doc;
     askPanel();
     $('ai').disabled = !summary || picksRunning > 0 || !openHoles().length;
@@ -395,7 +413,8 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
     counted = new Set();
     onUse('open');
     const background = asSheet(p.background);
-    Object.assign(doc, { background, crop: p.crop ?? null, look: p.look ?? null });
+    Object.assign(doc, { background, crop: p.crop ?? null, look: p.look ?? null, style: p.style ?? null });
+    if (p.layers.length) $('styles').open = false;
     layers = p.layers.map((l) => (l.text && !FONTS[l.text.font] ? { ...l, text: { ...l.text, font: STYLE.font } } : l));
     for (const l of layers) if (l.text) loadFont(l.text.font).catch(() => {}); // for when it is changed
     ({ cuts, groups } = p);
@@ -436,6 +455,7 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
     stroke = null;
     onBackground = false;
     history = [];
+    future = [];
     drag = marquee = pan = textAt = null;
     selected = new Set();
     summary = null;
@@ -445,11 +465,12 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
   function clear(bmp) {
     forgetAll();
     photo = bmp;
-    doc = { w: bmp.width, h: bmp.height, background: new Sheet(bmp), crop: null, look: null };
+    doc = { w: bmp.width, h: bmp.height, background: new Sheet(bmp), crop: null, look: null, style: null };
     view.width = doc.w;
     view.height = doc.h;
     $('empty').hidden = true;
     view.hidden = $('zoom').hidden = $('close').hidden = false;
+    $('styles').open = innerWidth > 760; // the first thing to try, until there are layers
     setTool(tool);
     zoom.fit();
     root.scrollIntoView(); // all of it, on a page with more on it
@@ -494,6 +515,7 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
   function findObjects() {
     summary = null;
     looking = true;
+    $('styles').open = false; // room for the layers
     pending = null;
     say('Starting…', true);
     worker.postMessage({ type: 'open', bitmap: photo, filler: $('filler').value });
@@ -714,6 +736,7 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
     } else {
       // Automatic layers aren't a step: earlier steps get them too.
       for (const state of history) insert(state);
+      for (const { now } of future) insert(now);
       if (drag) insert(drag.before);
     }
     if (l.absorbed?.length) {
@@ -1542,9 +1565,9 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
     if (!first) return;
     const { look, fx } = first;
     $('s-look').value = LOOKS[look?.id] ? look.id : '';
-    $('s-strength-row').hidden = !look;
+    $('s-strength-row').hidden = !LOOKS[look?.id];
     $('s-tint-row').hidden = look?.id !== 'duotone';
-    if (look) { $('s-strength').value = look.strength; $('s-tint').value = look.tint; }
+    if (LOOKS[look?.id]) { $('s-strength').value = look.strength; $('s-tint').value = look.tint; }
     $('s-fx-row').hidden = first === doc;
     $('s-fx').value = EFFECTS[fx?.kind] ? fx.kind : '';
     $('s-fx-more').hidden = first === doc || !fx;
@@ -1580,6 +1603,91 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
     $(id).oninput = () => restyle($(id), feature, (t) => change(t, $(id).value));
     $(id).addEventListener('change', () => { restyling = null; sliding = false; if (doc && $(id).type !== 'select-one') update(); });
   }
+  // --- styles ---------------------------------------------------------------------------------------
+  let stylesOn = 'all'; // the whole picture, or 'some': what is selected
+  const styleGoesTo = () => (stylesOn === 'all' ? [doc] : styled());
+  /** On the whole picture a style is drawn last, over everything; on a layer it is the layer's look. */
+  const styleOf = (t) => (stylesOn === 'all' ? doc.style : STYLES[t?.look?.id] ? t.look : null);
+  const setStyle = (t, style) => { if (stylesOn === 'all') doc.style = style; else t.look = style; };
+  function stylesPanel() {
+    $('styles').hidden = !doc || tool === 'crop' || brushing() || !canStyle();
+    if ($('styles').hidden) return;
+    const some = styled();
+    if (!some.length) stylesOn = 'all';
+    for (const b of $('styles-on').children) {
+      b.setAttribute('aria-pressed', b.dataset.on === stylesOn);
+      if (b.dataset.on === 'some') {
+        b.disabled = !some.length;
+        b.textContent = selected.size > 1 ? `${selected.size} layers` : selected.size ? chosen()[0].label : onBackground ? 'Background' : 'Selected layer';
+      }
+    }
+    const style = styleOf(styleGoesTo()[0]);
+    for (const b of $('styles-list').children) b.setAttribute('aria-pressed', b.dataset.style === (style?.id ?? ''));
+    $('styles-strength-row').hidden = !style;
+    if (style && !sliding) $('styles-strength').value = style.strength;
+    previewSoon();
+  }
+  for (const b of $('styles-on').children) b.onclick = () => { stylesOn = b.dataset.on; stylesPanel(); };
+  $('styles-list').append(...Object.entries({ '': 'None', ...STYLES }).map(([id, name]) => {
+    const b = document.createElement('button');
+    const c = document.createElement('canvas');
+    c.width = c.height = 160;
+    b.dataset.style = id;
+    b.append(c, name);
+    b.onclick = () => {
+      if (drag || stroke) return;
+      if (id && !isPro()) { askPro('editor-styles'); return; }
+      askPro(null);
+      const targets = styleGoesTo();
+      if ((styleOf(targets[0])?.id ?? '') === id) return;
+      remember();
+      for (const t of targets) setStyle(t, id ? { id, strength: 100 } : null);
+      if (id) onUse('style', id);
+      update();
+    };
+    return b;
+  }));
+  $('styles-strength').oninput = () => {
+    const targets = styleGoesTo();
+    if (drag || stroke || !styleOf(targets[0])) return;
+    if (!isPro()) { stylesPanel(); askPro('editor-styles'); return; }
+    if (!sliding) remember();
+    sliding = true;
+    for (const t of targets) if (styleOf(t)) setStyle(t, { ...styleOf(t), strength: Number($('styles-strength').value) });
+    renderSoon();
+  };
+  $('styles-strength').onchange = () => { sliding = false; if (doc) update(); };
+  // The small pictures show the photo as it is now. Only made while someone can see them.
+  let previewTimer = 0;
+  let previewed = null;
+  function previewSoon() {
+    clearTimeout(previewTimer);
+    if ($('styles').open) previewTimer = setTimeout(preview, 250);
+  }
+  function preview() {
+    if (!doc || drag || stroke || $('styles').hidden) return;
+    const f = frame();
+    const some = stylesOn === 'some' ? styled().filter((t) => t !== doc) : [];
+    const b = some.length ? around(some) : { x0: f.x, y0: f.y, x1: f.x + f.w, y1: f.y + f.h };
+    const key = [doc.background, doc.look, b.x0, b.y0, b.x1, b.y1, ...layers.flatMap((l) => [l.bitmap, l.x, l.y, l.scale, l.visible, l.fx, some.includes(l) ? 0 : l.look])];
+    if (previewed?.length === key.length && key.every((v, i) => v === previewed[i])) return;
+    previewed = key;
+    // Square, from the middle: twice as big as shown, so lines and dots have room.
+    const side = Math.min(b.x1 - b.x0, b.y1 - b.y0);
+    const k = 320 / side;
+    const small = blank(320, 320);
+    small.setTransform(k, 0, 0, k, -((b.x0 + b.x1 - side) / 2) * k, -((b.y0 + b.y1 - side) / 2) * k);
+    if (some.length) for (const l of some) drawLayer(small, l);
+    else paintPlain(small, k);
+    for (const { firstChild: c, dataset } of $('styles-list').children) {
+      const to = c.getContext('2d');
+      to.imageSmoothingQuality = 'high';
+      to.clearRect(0, 0, 160, 160);
+      to.drawImage(dataset.style ? stylize(small.canvas, { id: dataset.style }, 0.5) : small.canvas, 0, 0, 160, 160);
+    }
+  }
+  $('styles').ontoggle = previewSoon;
+
   /** Marks what needs Pro, for people who don't have it. */
   function refresh() {
     const mark = (name, pro = true) => (pro && !isPro() ? `${name} (Pro)` : name);
@@ -1969,7 +2077,7 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
       layers = [];
       cuts = [];
       groups = {};
-      doc.look = null;
+      doc.look = doc.style = null;
       selected = new Set();
       say('Everything is one picture now. Undo to get the layers back.');
     } };
@@ -1992,18 +2100,36 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
   function undo() {
     if (tool === 'crop') return endCrop(false);
     if (!history.length || drag || stroke || picksRunning) return;
-    const s = history.pop();
+    const step = history.pop();
+    future.push({ now: snapshot(), step });
+    bringBack(step);
+  }
+  $('undo').onclick = undo;
+  function redo() {
+    if (tool === 'crop' || !future.length || drag || stroke || picksRunning) return;
+    const { now, step } = future.pop();
+    history.push(step);
+    bringBack(now);
+  }
+  $('redo').onclick = redo;
+  /** Makes everything as it was in a snapshot. */
+  function bringBack(s) {
     for (; depth > s.depth; depth--) worker.postMessage({ type: 'unpick' });
-    ({ layers, groups, cuts } = s);
+    for (; depth < s.depth; depth++) worker.postMessage({ type: 'repick' });
+    // Copies: the snapshot can be needed again.
+    layers = s.layers.map((l) => ({ ...l }));
+    groups = { ...s.groups };
+    cuts = s.cuts;
+    hush(); // it was about what has just changed
     doc.background = s.background;
     doc.look = s.look;
+    doc.style = s.style;
     selected = new Set(chosen().map((l) => l.id));
     const moved = doc.crop !== s.crop;
     doc.crop = s.crop;
     if (moved) reframe();
     update();
   }
-  $('undo').onclick = undo;
   $('reset').onclick = () => { remember(); for (const l of layers) { Object.assign(l, l.home); l.visible = true; } update(); };
   function setTool(name) {
     if (stroke) return;
@@ -2265,13 +2391,13 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
       }
       say('Saving the project…', true);
       const at = history.at(-1);
-      const { layers: ls, cuts: cs, groups: gs, background, crop, look } = snapshot();
+      const { layers: ls, cuts: cs, groups: gs, background, crop, look, style } = snapshot();
       const token = nextId++;
       const removed = await new Promise((done) => {
         answers[token] = done;
         worker.postMessage({ type: 'removed', token });
       });
-      const blob = await pack({ photo: opened, background, removed, crop, look, groups: gs, cuts: cs, layers: ls, nextId });
+      const blob = await pack({ photo: opened, background, removed, crop, look, style, groups: gs, cuts: cs, layers: ls, nextId });
       if (file) {
         const to = await file.createWritable();
         await to.write(blob);
@@ -2330,7 +2456,8 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
       if (e.key === 'Escape') toPhoto();
       return;
     }
-    if ((e.metaKey || e.ctrlKey) && e.key === 'z') { e.preventDefault(); undo(); return; }
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); if (e.shiftKey) redo(); else undo(); return; }
+    if (e.ctrlKey && !e.metaKey && e.key.toLowerCase() === 'y') { e.preventDefault(); redo(); return; }
     if (!e.altKey && doc && !typing(e)) {
       const look = { '+': () => zoom.step(1), '=': () => zoom.step(1), '-': () => zoom.step(-1), 0: zoom.fit, 1: () => zoom.to(1) }[e.key];
       if (look && !((e.metaKey || e.ctrlKey) && e.key === '1')) {
@@ -2399,7 +2526,7 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
   }
 
   // For the test script.
-  window.editor = { state: () => ({ zoom: { ...zoom.at }, photo, doc, layers, groups, cuts, holes: openHoles().map((c) => c.id), selected: [...selected], summary, history, ready }), paint, update, setSelected: (ids) => { selected = new Set(ids); update(); } };
+  window.editor = { state: () => ({ future: future.length, zoom: { ...zoom.at }, photo, doc, layers, groups, cuts, holes: openHoles().map((c) => c.id), selected: [...selected], summary, history, ready }), paint, update, setSelected: (ids) => { selected = new Set(ids); update(); } };
 
   // The poster behind the opening page: redrawn when the window or the text (font, samples) changes size.
   const poster = new ResizeObserver(() => {
@@ -2416,6 +2543,7 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
     worker.terminate();
     poster.disconnect();
     clearTimeout(hideTimer);
+    clearTimeout(previewTimer);
     delete window.editor;
     root.replaceChildren();
   };

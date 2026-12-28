@@ -47,6 +47,7 @@ What's left after trim-3. Everything here needs your accounts or your decisions.
   - A matching LinkedIn cover or X header in your frame colours and font
 
   **Photo Editor**
+  - Photo styles: game cover, manga, anime, cyberpunk, retro 80s, 60s hippie, 70s soul and pop comic, on the whole picture or one layer
   - Layer effects: a sticker edge, outline, pop shadow, soft shadow or glow around any cut-out, image or text
   - Looks for one layer or only the background: black & white, duotone, warm, cool or punchy
   - Premium text fonts: Bangers, Anton, Bungee and Archivo Black
