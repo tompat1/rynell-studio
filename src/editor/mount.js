@@ -25,6 +25,8 @@ import { Sheet, asSheet, draw, drawSized } from './sheet.js';
 import { SHAPES, canSlide, cutFor, drawShape, suggest } from './shapes.js';
 import { createBigger } from './bigger.js';
 import { STYLES, canStyle, renamed, stylize } from './styles.js';
+import { createPosts } from './posts.js';
+import { layOut } from './templates.js';
 import { createZoom } from './zoom.js';
 import { steadyWorker } from '../utils/steady.js';
 
@@ -44,7 +46,7 @@ const AI_EXAMPLES = { game, manga, anime, cyber, eighties, sixties, soul, comic 
  * `ai`: { url, styleUrl, who } where AI fill sends part of the photo and AI styles the picture, and a
  * function with the fields that say who asks (the Pro key). Without it there is neither.
  * `onUse(what, detail)`: told when someone opens something ('open'), makes layers ('layers', 'all' or
- * 'pick', once each for a photo), uses AI fill ('fill'), makes a picture
+ * 'pick', once each for a photo), uses AI fill ('fill'), begins with a template ('template', which), makes a picture
  * bigger ('bigger', how much) or saves ('save', the format). For counting; never gets anything of the photo.
  */
 export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => true, askPro = () => {} } = {}) {
@@ -59,8 +61,8 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
   const o = $('over').getContext('2d'); // outlines and the brush, sharp at any zoom
 
   let photo = null; // the opened bitmap, for running it again
-  let doc = null; // { w, h, background, crop, look, style }
-  let layers = []; // bottom to top: { id, label, bitmap, x, y, scale, visible, home, group, look, fx, ai }
+  let doc = null; // { w, h, background, crop, look, style, design }; design: it began as a template
+  let layers = []; // bottom to top: { id, label, bitmap, x, y, scale, visible, home, group, look, fx, ai }; in a template also slot (the photo's place), sample, role and first (its words)
   let cuts = []; // everything that was cut out: { id, order, area, shape: { bitmap, x, y }, host, ai }
   let selected = new Set(); // layer ids
   let groups = {}; // group id: name
@@ -341,6 +343,8 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
     const whole = wholeGroup();
     $('hint').hidden = layers.length < 2 || n > 1;
     $('actions').hidden = !n;
+    $('swap').hidden = n !== 1 || !chosen()[0].slot;
+    brandPanel();
     $('all-actions').hidden = !layers.length;
     $('merge-all').disabled = $('delete-all').disabled = !allReady();
     $('merge').textContent = n > 1 ? `Merge ${n} layers` : 'Merge down';
@@ -427,7 +431,7 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
     counted = new Set();
     onUse('open');
     const background = asSheet(p.background);
-    Object.assign(doc, { background, crop: p.crop ?? null, look: renamed(p.look), style: renamed(p.style) });
+    Object.assign(doc, { design: p.design, background, crop: p.crop ?? null, look: renamed(p.look), style: renamed(p.style) });
     if (p.layers.length) $('styles').open = $('ai-styles').open = false;
     layers = p.layers.map((l) => ({ ...l, ...(l.look && { look: renamed(l.look) }), ...(l.text && !FONTS[l.text.font] && { text: { ...l.text, font: STYLE.font } }) }));
     for (const l of layers) if (l.text) loadFont(l.text.font).catch(() => {}); // for when it is changed
@@ -559,7 +563,8 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
   let wantAll = null; // the photo to find all objects in after the download
   let pending = null; // the pick to do after the download
   function askPanel() {
-    const offer = Boolean(doc && have) && !reopened && !looking && !summary?.total;
+    $('filler-row').hidden = Boolean(doc?.design);
+    const offer = Boolean(doc && have) && !doc.design && !reopened && !looking && !summary?.total;
     const free = !getting && !need;
     $('get').hidden = !getting && !need && !offer;
     $('get-ask').hidden = !(free && offer && asking);
@@ -657,6 +662,32 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
     } catch {
       say('That file could not be read as an image.');
     }
+  }
+
+  /** Puts another photo in the place that a template has for one. */
+  async function swapPhoto(l, blob) {
+    try {
+      const opened = photo;
+      const bitmap = await shrink(await decode(blob), Math.min(MAX_SIDE, 3000));
+      const now = layers.find((o) => o.id === l.id);
+      if (photo !== opened || !now?.slot || drag || stroke) return;
+      remember();
+      const { x, y, w, h } = now.slot;
+      const scale = Math.max(w / bitmap.width, h / bitmap.height);
+      const at = { x: x + (w - bitmap.width * scale) / 2, y: y + (h - bitmap.height * scale) * 0.3, scale };
+      Object.assign(now, { bitmap, ...at, home: at, src: { bitmap, x: 0, y: 0 }, sample: false });
+      selected = new Set([now.id]);
+      update();
+      say('Drag the photo to choose what shows. Drag its orange corner to make it bigger.');
+    } catch {
+      say('That file could not be read as an image.');
+    }
+  }
+  /** Dropped or pasted: takes the place of a template's example photo, or goes on top. */
+  async function dropIn(blob) {
+    const example = layers.find((l) => l.slot && l.sample);
+    if (example && !(await isProject(blob))) swapPhoto(example, blob);
+    else addImage(blob);
   }
 
   /** Removes layers that went into a new one, and shows them again in the patches of layers cut after them. */
@@ -1476,12 +1507,20 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
   function setText(l, change) {
     const old = l.text;
     const text = { ...old, ...change };
+    // With a size of its own, a template's text keeps its lines but no longer minds the room it had.
+    if (text.room && 'size' in change) Object.assign(text, { string: drawText(old).lines.join('\n'), room: null });
     text.size = Math.min(4000, Math.max(4, text.size));
-    const { bitmap, k, ax, ay } = drawText(text);
+    const { bitmap, k, ax, ay, size, up, down } = drawText(text);
+    Object.assign(text, { size, up, down });
     // The size is in photo pixels, so the scale only makes up for a text that was too big to draw.
     const scale = 1 / k;
-    const x = l.x + old.ax * l.scale - ax * scale;
-    const y = l.y + old.ay * l.scale - ay * scale;
+    const room = text.room ?? null;
+    const side = { left: 0, center: 0.5, right: 1 };
+    // In a room, the top, middle or bottom stays where it is, and the text goes to the side it is aligned to.
+    const right = room ? (side[text.align] - side[old.align]) * room.w : 0;
+    const lower = room ? { top: up - old.up, middle: (up - down - old.up + old.down) / 2, bottom: old.down - down }[room.v] : 0;
+    const x = l.x + old.ax * l.scale - ax * scale + right;
+    const y = l.y + old.ay * l.scale - ay * scale + lower;
     Object.assign(l, { bitmap, x, y, scale, home: { x, y, scale }, src: { bitmap, x: 0, y: 0 }, text: { ...text, k, ax, ay } });
     if (l.label === nameFor(old.string)) l.label = nameFor(text.string);
   }
@@ -1510,6 +1549,98 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
     $('t-string').focus();
     $('t-string').select();
   }
+
+  // --- templates and the brand kit --------------------------------------------------------------------
+  /** Lays out a template and opens it as a new picture. */
+  function begin({ template, shape, lead, kit, photo: shown, own }) {
+    if (picksRunning || drag || stroke) { say('Wait until the current step is done.'); return false; }
+    if (doc?.design ? history.length && !confirm('Your words and photo come along to the new design. Other changes will be lost. Go on?')
+      : !mayDrop('They go into the design as one picture, so the layers will be gone. To keep them, save a project first. Go on?')) return false;
+    const { background, parts } = layOut(template, { kit, w: shape.w, h: shape.h, lead, photo: shown, own });
+    const bitmap = background.transferToImageBitmap();
+    clear(bitmap);
+    doc.design = template.id;
+    $('styles').open = false;
+    counted = new Set();
+    summary = { plain: true };
+    worker.postMessage({ type: 'reopen', background: bitmap });
+    for (const part of parts) addLayer(part, true);
+    fileName = `${template.id}-${shape.id}`;
+    onUse('open');
+    onUse('template', template.id);
+    const example = layers.find((l) => l.slot && l.sample);
+    selected = new Set(example ? [example.id] : []);
+    update();
+    say(example ? 'Press Change photo to use your own. Select a text to change it.' : 'Select a text to change it, and drag anything to move it.');
+    return true;
+  }
+  /** What a template can take from what is open: the photo, and the words someone wrote. */
+  function current() {
+    if (!doc) return {};
+    if (tool === 'crop') setTool('move');
+    if (doc.design) {
+      const l = layers.find((o) => o.slot);
+      // A text that got its own size has line breaks where the template put them.
+      const words = (o, string) => (o.text.room ? string : string.replace(/\s+/g, ' ')).trim();
+      const own = Object.fromEntries(layers.filter((o) => o.role && o.text).map((o) => [o.role, words(o, o.text.string), words(o, o.first)]).filter(([, now, first]) => now && now !== first));
+      return { photo: l && { bitmap: l.bitmap, sample: l.sample }, own };
+    }
+    const f = frame();
+    const c = new OffscreenCanvas(f.w, f.h);
+    const cg = c.getContext('2d');
+    cg.translate(-f.x, -f.y);
+    paint(cg);
+    return { photo: { bitmap: c.transferToImageBitmap() } };
+  }
+  let example = null;
+  const posts = createPosts({
+    $, isPro, askPro, say, current, begin,
+    sample: () => (example ??= fetch(portrait).then((r) => r.blob()).then(decode)),
+    read: async (file) => shrink(await decode(file), Math.min(MAX_SIDE, 3000)),
+    changed: () => { brandPanel(); refresh(); },
+    back: () => { if (doc && !root.querySelector('dialog[open]')) toPhoto(); }
+  });
+  function brandPanel() {
+    const kit = posts.kit();
+    $('brand').hidden = !doc || tool === 'crop' || brushing();
+    $('brand-none').hidden = Boolean(kit);
+    $('brand-add').hidden = !kit?.logo;
+    $('brand-open').textContent = kit ? 'Edit brand kit' : 'Set up your brand kit';
+    const colours = kit ? [...new Set(Object.values(kit.colours))] : [];
+    if ($('brand-list').dataset.now === colours.join()) return;
+    $('brand-list').dataset.now = colours.join();
+    $('brand-list').replaceChildren(...colours.map((c) => new Option('', c)));
+    for (const input of root.querySelectorAll('.panel input[type=color]')) if (!input.closest('dialog')) input.setAttribute('list', 'brand-list');
+    for (const [host, input] of [['t-swatches', 't-colour'], ['s-swatches', 's-colour']]) {
+      $(host).hidden = !kit;
+      $(host).replaceChildren(...colours.map((c) => {
+        const b = document.createElement('button');
+        b.style.background = c;
+        b.setAttribute('aria-label', c);
+        b.title = c;
+        b.onclick = () => { $(input).value = c; $(input).oninput(); $(input).dispatchEvent(new Event('change')); };
+        return b;
+      }));
+    }
+  }
+  $('brand-add').onclick = () => {
+    const logo = posts.kit()?.logo;
+    if (!logo || drag || stroke) return;
+    const f = frame();
+    const m = Math.min(f.w, f.h) * 0.06;
+    const scale = Math.min((f.w * 0.3) / logo.width, (f.h * 0.2) / logo.height);
+    remember();
+    addLayer({ label: 'logo', bitmap: logo, x: f.x + f.w - m - logo.width * scale, y: f.y + f.h - m - logo.height * scale, scale }, true);
+    selected = new Set([layers.at(-1).id]);
+    update();
+  };
+  $('swap').onclick = () => $('file-swap').click();
+  $('file-swap').onchange = (e) => {
+    const file = e.target.files[0];
+    const [l] = chosen();
+    e.target.value = '';
+    if (file && l?.slot) swapPhoto(l, file);
+  };
 
   const FIELDS = { string: 't-string', font: 't-font', size: 't-size', align: 't-align', colour: 't-colour', outline: 't-outline', outlineColour: 't-outline-colour', shadow: 't-shadow', shadowColour: 't-shadow-colour' };
   function textPanel() {
@@ -1785,6 +1916,7 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
     fill('s-fx', [new Option('None', ''), ...Object.entries(EFFECTS).map(([id, e]) => new Option(mark(e.name), id))]);
     if (doc) list();
     bigger.refresh();
+    posts.refresh();
   }
 
 
@@ -2518,7 +2650,7 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
         answers[token] = done;
         worker.postMessage({ type: 'removed', token });
       });
-      const blob = await pack({ photo: opened, background, removed, crop, look, style, groups: gs, cuts: cs, layers: ls, nextId });
+      const blob = await pack({ photo: opened, background, removed, crop, look, style, design: doc.design, groups: gs, cuts: cs, layers: ls, nextId });
       if (file) {
         const to = await file.createWritable();
         await to.write(blob);
@@ -2552,13 +2684,14 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
   listen('drop', (e) => {
     e.preventDefault();
     $('stage').classList.remove('over');
+    if (root.querySelector('dialog[open]')) return;
     const f = e.dataTransfer.files[0];
-    if (f) (doc ? addImage : openPhoto)(f);
+    if (f) (doc ? dropIn : openPhoto)(f);
   });
   listen('paste', (e) => {
     if (!mine(e)) return;
     const f = [...e.clipboardData.files].find((x) => x.type.startsWith('image/'));
-    if (f) (doc ? addImage : openPhoto)(f);
+    if (f) (doc ? dropIn : openPhoto)(f);
   });
   listen('keydown', (e) => {
     if (root.querySelector('dialog[open]') || !mine(e)) return;

@@ -25,6 +25,7 @@
         <button id="drop" class="big"><span class="mouse">Drop a photo here</span><span class="touch">Open a photo</span></button>
         <p id="promise">Turn the things in it into layers you can drag. Your photo stays on this device.</p>
         <div id="samples"></div>
+        <button id="to-templates">Or make a post from a template</button>
         <a id="to-products" href="/product-photos">Photos of things you sell? Do up to 50 at once</a>
       </div>
     </div>
@@ -46,7 +47,9 @@
       <button id="fold" class="left" aria-label="Layers panel" aria-expanded="true" aria-controls="side" data-tip="Hide this panel to see more of the photo. Shortcut: L" aria-description="Hide this panel to see more of the photo. Shortcut: L"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4z"/><path d="M15 5v14"/></svg><span>Layers</span></button>
     </div>
     <div id="add-row">
+      <button id="swap" class="main" hidden data-tip="Put another photo in the same place." aria-description="Put another photo in the same place.">Change photo</button>
       <button id="add" data-tip="Put another image on top of this one, as its own layer." aria-description="Put another image on top of this one, as its own layer."><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h12v12H4z"/><path d="M20 9v11H9"/><path d="M10 7v6"/><path d="M7 10h6"/></svg>Add image</button>
+      <button id="templates-open" class="left" data-tip="Make a post from a ready design, with this picture in it." aria-description="Make a post from a ready design, with this picture in it."><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4z"/><path d="M4 13h16"/><path d="M8 17h8"/></svg>Templates</button>
     </div>
     <div id="get" class="panel" hidden>
       <div id="get-ask">
@@ -95,6 +98,7 @@
         <label>Size <input id="t-size" type="number" min="4" max="4000"></label>
         <label>Colour <input id="t-colour" type="color"></label>
       </div>
+      <div id="t-swatches" class="swatches" role="group" aria-label="Brand colours for the text" hidden></div>
       <label>Align <select id="t-align"><option value="left">Left</option><option value="center">Middle</option><option value="right">Right</option></select></label>
       <div class="pair"><label>Outline <input id="t-outline" type="range" min="0" max="20" step="0.5"></label><input id="t-outline-colour" type="color" aria-label="Outline colour"></div>
       <div class="pair"><label>Shadow <input id="t-shadow" type="range" min="0" max="20" step="0.5"></label><input id="t-shadow-colour" type="color" aria-label="Shadow colour"></div>
@@ -120,7 +124,13 @@
       <label id="s-tint-row">Colour <input id="s-tint" type="color"></label>
       <label id="s-fx-row">Effect <select id="s-fx"></select></label>
       <div id="s-fx-more" class="pair"><label>Size <input id="s-size" type="range" min="2" max="50"></label><input id="s-colour" type="color" aria-label="Effect colour"></div>
+      <div id="s-swatches" class="swatches" role="group" aria-label="Brand colours for the effect" hidden></div>
       <div id="style-hint"></div>
+    </details>
+    <details id="brand" class="panel" hidden>
+      <summary>Brand kit <span class="ed-pro">PRO</span></summary>
+      <p id="brand-none" class="quiet">Save your logo, colours and fonts once, then use them in everything you make here.</p>
+      <div class="pair"><button id="brand-add">Add logo</button><button id="brand-open">Set up</button></div>
     </details>
     <ul id="layers"></ul>
     <p id="hint" hidden>Shift-click to select several layers, here or in the photo.</p>
@@ -198,6 +208,53 @@
     <div id="bigger-hint"></div>
   </div>
 </dialog>
+<dialog id="templates-box" aria-labelledby="templates-title">
+  <div class="panel-head"><h2 id="templates-title">Templates</h2><button id="templates-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12"/><path d="M18 6L6 18"/></svg></button></div>
+  <div class="panel">
+    <p class="quiet">Choose a design. Every word, picture and logo in it can be changed afterwards.</p>
+    <div id="templates-shapes" role="group" aria-label="Shape"></div>
+    <div class="pair wrap">
+      <div id="templates-lead" role="group" aria-label="Main colour of the design"></div>
+      <span class="pair"><button id="templates-photo">Use your own photo</button><button id="brand-from-templates">Add your brand</button></span>
+    </div>
+    <p id="templates-note" role="status" hidden></p>
+    <div id="templates-hint"></div>
+    <ul id="templates"></ul>
+  </div>
+</dialog>
+<dialog id="brand-box" aria-labelledby="brand-title">
+  <div class="panel-head"><h2 id="brand-title">Brand kit <span class="ed-pro">PRO</span></h2><button id="brand-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12"/><path d="M18 6L6 18"/></svg></button></div>
+  <div class="panel">
+    <div id="brand-form">
+      <div class="fields">
+        <label class="tall">Name <input id="brand-name" type="text" maxlength="60" autocomplete="off" placeholder="Your brand"></label>
+        <label class="tall">Web address or @name <input id="brand-handle" type="text" maxlength="60" autocomplete="off" spellcheck="false" autocapitalize="off" placeholder="yourbrand.com"></label>
+        <div class="group"><h3>Logo</h3>
+          <canvas id="brand-logo" role="img" aria-label="Your logo" hidden></canvas>
+          <div class="pair"><button id="brand-logo-pick">Choose a logo</button><button id="brand-logo-gone" hidden>Remove</button></div>
+        </div>
+        <div class="group"><h3>Colours</h3>
+          <div id="brand-colours"><label>Main <input id="brand-main" type="color"></label><label>Accent <input id="brand-accent" type="color"></label><label>Dark <input id="brand-dark" type="color"></label><label>Light <input id="brand-light" type="color"></label></div>
+          <button id="brand-from-logo" hidden>Take the colours from the logo</button>
+        </div>
+        <div class="group"><h3>Fonts</h3>
+          <label>Headings <select id="brand-heading"></select></label>
+          <label>Other text <select id="brand-body"></select></label>
+        </div>
+      </div>
+      <div id="brand-examples" role="img" aria-label="Four example posts in your brand"><canvas data-example="split" width="400" height="500"></canvas><canvas data-example="quote" width="400" height="500"></canvas><canvas data-example="event" width="400" height="500"></canvas><canvas data-example="tips" width="400" height="500"></canvas></div>
+    </div>
+    <p id="brand-note" role="status" hidden></p>
+    <div id="brand-hint"></div>
+    <div class="pair wrap"><button id="brand-save" class="main">Save brand kit</button><button id="brand-use">Try it without saving</button><button id="brand-gone" hidden>Remove kit</button></div>
+    <p class="quiet">Your brand kit stays on this device.</p>
+  </div>
+</dialog>
+<input id="file-swap" type="file" accept="image/*" hidden>
+<input id="file-template" type="file" accept="image/*" hidden>
+<input id="file-logo" type="file" accept="image/*,.svg" hidden>
+<input id="file-font" type="file" accept=".ttf,.otf,.woff,.woff2,font/*" hidden>
+<datalist id="brand-list"></datalist>
 <input id="file" type="file" accept="image/*,.rynell" hidden>
 <input id="file-add" type="file" accept="image/*" hidden>
 <dialog id="ai-box" aria-labelledby="ai-title">

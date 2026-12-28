@@ -1025,9 +1025,10 @@ export const TOOL_PAGES = [
     ],
     faq: [
       { q: 'What do I do first?', a: 'Open a photo, or drop one on the poster. You can add text, crop and use effects right away. To move things, press Find all objects, or Pick one myself for just one thing.' },
-      { q: 'Is it free?', a: 'Yes: layers, moving and removing, the eight photo effects, text, crop and saving, with no watermark and no sign-up. [Pro](/pro) adds extras, shown further down this page.' },
+      { q: 'Is it free?', a: 'Yes: layers, moving and removing, the eight photo effects, two post templates, text, crop and saving, with no watermark and no sign-up. [Pro](/pro) adds extras, shown further down this page.' },
       { q: 'Are my photos uploaded?', a: 'Not by anything that is free: the work happens on your device. Only two [Pro](/pro) extras send something to Cloudflare, which runs the AI and doesn’t keep the picture. AI fill sends the part around the spot, which can be all of the photo for a big spot. AI styles send the whole picture, made smaller. Each asks before the first time.' },
       { q: 'Why does it download up to 130 MB?', a: 'Finding objects and filling in what is behind them takes AI models, and they run on your device instead of on a server. It’s 65 MB if you only pick objects yourself, and your browser keeps it for next time. Text, crop, effects and adding images work without it.' },
+      { q: 'Can I start without a photo?', a: 'Yes. Press Or make a post from a template on the opening poster, choose a design and a shape, and change the words. Headline and Quote are free, and the other six are in [Pro](/pro).' },
       { q: 'Does it work on a phone?', a: 'Yes, but a computer is faster and keeps more detail. On phones and tablets, the longest side of a photo becomes 2048 pixels.' },
       { q: 'What is a project file?', a: 'A .rynell file with the photo and all its layers, texts and crop. Open it here later to carry on. The undo steps aren’t kept.' }
     ],

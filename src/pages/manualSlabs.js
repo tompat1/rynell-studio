@@ -69,6 +69,29 @@ export const EDITOR_MANUAL = [
     ]
   },
   {
+    id: 'templates', title: 'Templates and brand kit',
+    intro: 'Ready designs for posts, in your own colours, fonts and logo. Headline and Quote are free. The other six, and keeping your brand kit, are [Pro](/pro).',
+    shots: [
+      { src: pic('template-kit'), name: 'A brand kit', kind: 'top', alt: 'A logo, letters in two fonts, and four colours: orange, light blue, navy and white' },
+      { src: pic('template-headline'), name: 'Headline', kind: 'top', alt: 'A photo with a big headline over the lower half' },
+      { src: pic('template-split'), name: 'Split', alt: 'A portrait above a slanted orange panel with a headline' },
+      { src: pic('template-sale'), name: 'Sale', alt: 'A photo with a star that says 30% off, and Weekend sale below' },
+      { src: pic('template-quote'), name: 'Quote', alt: 'A quote in big letters on orange, with a dot pattern' },
+      { src: pic('template-product'), name: 'Product', alt: 'A framed photo with a name and a price tag below' },
+      { src: pic('template-event'), name: 'Event', alt: 'A photo with a date block, and the words Open house' },
+      { src: pic('template-tips'), name: 'Tips', alt: 'A big number 5 and the headline of a list' },
+      { src: pic('template-review'), name: 'Review', alt: 'A round portrait with five stars and what a customer said' }
+    ],
+    items: [
+      ['Start with a design', 'Press **Or make a post from a template** on the opening poster, or **Templates** in the panel to use the photo you have open.'],
+      ['Choose the shape first', 'Square, portrait, story, wide or link picture. Each design lays itself out again for the shape.'],
+      ['Make it yours', 'Select a text to change it. It gets smaller by itself if you write more. Select the photo and press **Change photo**.'],
+      ['Try another one', 'Press **Templates** again. Your words and your photo come along.'],
+      ['Set up your brand', 'Open **Brand kit** in the panel and choose your logo. The colours come from it, and you can change them and the fonts.'],
+      ['Use it anywhere', '**Add logo** puts your logo on any picture, and your colours are beside the text colour.']
+    ]
+  },
+  {
     id: 'pro', title: 'What Pro adds here', link: { href: '/pro#pro-tool-photo-editor', text: 'See Pro →' },
     intro: 'Everything above is free. [Pro](/pro) is one payment, with no subscription.',
     shots: [
@@ -84,6 +107,7 @@ export const EDITOR_MANUAL = [
     ],
     items: [
       ['AI styles', 'The whole picture redrawn, with a new background. 20 a month. Sends the picture to Cloudflare, and asks first.'],
+      ['Brand kit and all templates', 'Your logo, colours and fonts, saved on your device, and eight designs to use them in.'],
       ['Bigger and sharper', 'Two or four times the size, or sharper at the same size. No limit, on your device, and the first one is free.'],
       ['Effects and looks', 'A sticker edge, outline, shadow or glow around a layer, and colour looks for one layer or only the background.'],
       ['Every post shape at once', 'One design as five shapes, in one ZIP.'],

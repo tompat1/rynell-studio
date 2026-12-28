@@ -189,6 +189,7 @@ export const PrivacyPage = ({ route }) => (
       <ul>
         <li>your Pro license key and device ID, if you unlocked Pro;</li>
         <li>your saved Profile Pic presets, if you made any;</li>
+        <li>your brand kit from the Photo Editor (name, web address, logo, colours and fonts), if you saved one;</li>
         <li>
           how many files you have exported with each tool, so we can show a one-time note about Pro after the fifth. It
           never limits anything and is never sent to us;

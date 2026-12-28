@@ -24,6 +24,8 @@ const ALLOWED = {
   editor_ai_style: { style: ['game', 'manga', 'anime', 'cyber', 'eighties', 'sixties', 'soul', 'comic'] },
   // Photo Editor: which style was put on a picture.
   editor_style: { style: ['posterize', 'ink', 'cel', 'twotone', 'scanline', 'screen', 'sepia', 'halftone'] },
+  // Photo Editor: which template a post was made from.
+  editor_template: { template: ['headline', 'split', 'sale', 'quote', 'product', 'event', 'tips', 'review'] },
   // Photo Editor: a picture was saved bigger or sharper.
   editor_bigger: { size: ['1x', '2x', '4x'] },
   pro_hint_click: { tool: TOOLS, feature: PRO_FEATURES.map((f) => f.id) },

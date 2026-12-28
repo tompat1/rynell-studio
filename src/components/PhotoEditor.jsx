@@ -6,20 +6,21 @@ import { usePro } from '../pro/ProContext';
 import { getLicenseSnapshot } from '../pro/licenseStore';
 import { track, trackExport, trackToolStart } from '../utils/analytics';
 
-// What is counted: that a photo was opened, how layers were made, that AI fill, an AI style or a style was used, and what was saved.
+// What is counted: that a photo was opened, how layers were made, that AI fill, an AI style, a style or a template was used, and what was saved.
 const COUNT = {
   open: () => trackToolStart('editor'),
   layers: (how) => track('editor_layers', { how }),
   fill: () => track('editor_ai_fill'),
   style: (style) => track('editor_style', { style }),
   aiStyle: (style) => track('editor_ai_style', { style }),
+  template: (template) => track('editor_template', { template }),
   bigger: (size) => track('editor_bigger', { size }),
   // A project isn't a finished picture, so it doesn't count towards the note about Pro.
   save: (format) => (format === 'project' ? track('tool_export', { tool: 'editor', format }) : trackExport('editor', format))
 };
 const onUse = (what, detail) => COUNT[what](detail);
 // Where the note about each Pro extra goes in the editor's panel.
-const NOTES = { 'editor-looks': 'style-hint', 'editor-effects': 'style-hint', 'editor-fonts': 'font-hint', 'editor-shapes': 'shapes-hint', 'editor-bigger': 'bigger-hint', 'editor-ai-fill': 'ai-hint', 'editor-ai-styles': 'ai-styles-hint' };
+const NOTES = { 'editor-looks': 'style-hint', 'editor-effects': 'style-hint', 'editor-fonts': 'font-hint', 'editor-shapes': 'shapes-hint', 'editor-bigger': 'bigger-hint', 'editor-ai-fill': 'ai-hint', 'editor-ai-styles': 'ai-styles-hint', 'editor-templates': 'templates-hint', 'editor-brand': 'brand-hint' };
 // AI fill and AI styles run on the gateway, which checks the Pro key and counts them.
 const GATEWAY = import.meta.env.VITE_CLOUDFLARE_WORKER_URL || 'https://rynell-ai-gateway.thomasrynell.workers.dev';
 const ai = {
