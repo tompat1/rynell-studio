@@ -5,7 +5,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { usePro } from './ProContext';
 import ProKeyForm from './ProKeyForm';
-import { AI_CREDITS, AI_PACK, PRO_FEATURES } from './proFeatures';
+import { AI_CREDITS, AI_PACK, PACK_IS, PACK_MONTHS, PRO_FEATURES } from './proFeatures';
 import { loadCredits, packUrl } from './credits';
 import { creditsPriceLabel, PRO_CHECKOUT_URL, proPriceLabel } from '../config/site';
 import { track } from '../utils/analytics';
@@ -24,7 +24,8 @@ const PRO_POINTS = [
   'Animated frames, video and PDF export'
 ];
 const PACK_POINTS = [
-  'For AI styles and AI fill in the Photo Editor',
+  `Enough for ${PACK_IS}`,
+  `That is ${PACK_MONTHS}`,
   'They don’t expire',
   `Your ${AI_CREDITS} monthly credits are used first`,
   'For your Pro key, in every browser where you unlocked it'

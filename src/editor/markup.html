@@ -119,12 +119,13 @@
       <label id="styles-strength-row">Strength <input id="styles-strength" type="range" min="10" max="100" value="100"></label>
     </details>
     <details id="ai-styles" class="panel" hidden>
-      <summary>AI styles <span class="ed-pro">PRO</span><span id="credits"></span></summary>
+      <summary>AI styles <span class="ed-pro">PRO</span><span id="credits"><i class="ring"></i><span></span></span></summary>
       <p class="quiet">AI redraws the whole picture, with a new background. These are examples.</p>
       <div id="ai-styles-list"></div>
       <button id="ai-style-go" class="main">Redraw</button>
-      <p id="ai-style-cost" class="quiet"></p>
+      <div class="credits-row"><i class="ring big"></i><p id="ai-style-cost" class="quiet"></p></div>
       <button id="credits-buy" hidden></button>
+      <p id="credits-about" class="quiet" hidden></p>
       <div id="ai-styles-hint"></div>
       <p class="quiet">You get a new layer over your photo, about 1000 pixels on its longest side. Sends the picture to Cloudflare. Asks first.</p>
     </details>
@@ -281,8 +282,11 @@
 <dialog id="credits-box" aria-labelledby="credits-title">
   <div class="panel-head"><h2 id="credits-title">AI credits</h2></div>
   <div class="panel">
-    <p id="credits-none"></p>
-    <p id="credits-pack">Need more now? Bought credits don’t expire, and are used after your monthly ones. The payment opens in a new tab, and your photo stays open here.</p>
+    <div class="credits-row"><i class="ring big"></i><p id="credits-none"></p></div>
+    <div id="credits-pack">
+      <p><b id="credits-worth"></b></p>
+      <p>Bought credits don’t expire, and are used after your monthly ones. The payment opens in a new tab, and your photo stays open here.</p>
+    </div>
     <div class="pair"><button id="credits-more" class="main" hidden></button><button id="credits-no">Close</button></div>
   </div>
 </dialog>

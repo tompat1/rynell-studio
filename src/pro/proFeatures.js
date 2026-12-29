@@ -4,6 +4,9 @@ import { CREDITS_CHECKOUT_URL, creditsPriceLabel } from '../config/site';
 export const AI_CREDITS = 30;
 /** In one bought pack: PACK in execution/ai_credits.ts, and the product in Polar. */
 export const AI_PACK = 150;
+/** What a pack is good for, in the editor, the checkout and the questions. */
+export const PACK_IS = `${AI_PACK} AI styles or ${AI_PACK} spots with AI fill, or any mix of the two`;
+export const PACK_MONTHS = `${AI_PACK / AI_CREDITS} times what Pro gives you in a month`;
 
 // What Rynell Studio Pro unlocks, per tool. Shared by the Pro panel, /pro, the Pro note and JSON-LD.
 // Only new features go here: nothing that is free today moves behind Pro (PRO_FREE_PROMISE).
@@ -95,7 +98,7 @@ export const PRO_FAQ = [
   },
   ...(CREDITS_CHECKOUT_URL ? [{
     q: 'What if I need more AI credits?',
-    a: `With Pro you can buy ${AI_PACK} more for ${creditsPriceLabel()}, in the Photo Editor or on this page. Your monthly credits are used first, and bought credits don’t expire. They belong to your Pro key, so they work in every browser where you unlocked it. It is a single payment, and nothing is bought by itself. You can get your money back within 14 days if you haven’t used any of them.`
+    a: `With Pro you can buy ${AI_PACK} more for ${creditsPriceLabel()}, in the Photo Editor or on this page. That is enough for ${PACK_IS}: ${PACK_MONTHS}. Your monthly credits are used first, and bought credits don’t expire. They belong to your Pro key, so they work in every browser where you unlocked it. It is a single payment, and nothing is bought by itself. You can get your money back within 14 days if you haven’t used any of them.`
   }] : []),
   {
     q: 'How good are AI styles?',

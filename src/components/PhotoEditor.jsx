@@ -4,7 +4,7 @@ import { mountEditor } from '../editor/mount';
 import ProHint, { useProHint } from '../pro/ProHint';
 import { usePro } from '../pro/ProContext';
 import { GATEWAY, loadCredits, who } from '../pro/credits';
-import { AI_PACK } from '../pro/proFeatures';
+import { AI_PACK, PACK_IS, PACK_MONTHS } from '../pro/proFeatures';
 import { CREDITS_CHECKOUT_URL, creditsPriceLabel } from '../config/site';
 import { takePhoto } from '../utils/handPhoto';
 import { track, trackExport, trackToolStart } from '../utils/analytics';
@@ -31,7 +31,7 @@ const ai = {
   styleUrl: `${GATEWAY}/api/style`,
   credits: loadCredits,
   // This page can't hold the payment form. The Pro page opens beside it, so no work is lost.
-  buy: CREDITS_CHECKOUT_URL ? { label: `Get ${AI_PACK} more for ${creditsPriceLabel()}`, open: () => window.open('/pro?credits', '_blank', 'noopener') } : null,
+  buy: CREDITS_CHECKOUT_URL ? { label: `Get ${AI_PACK} more for ${creditsPriceLabel()}`, pack: AI_PACK, about: `${AI_PACK} credits are enough for ${PACK_IS}. That is ${PACK_MONTHS}.`, open: () => window.open('/pro?credits', '_blank', 'noopener') } : null,
   who
 };
 

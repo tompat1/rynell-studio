@@ -38,7 +38,7 @@ What's left after trim-3. Everything here needs your accounts or your decisions.
   1. Polar → Products → New product. Name: `150 AI credits`. One-time purchase, €5, tax the same way as Pro. **No benefits: not the license key**, or buyers get a second Pro key. Description:
 
      ```markdown
-     150 extra AI credits for Rynell Studio Pro, for AI styles and AI fill in the Photo Editor. One picture or one spot uses one credit.
+     150 extra AI credits for Rynell Studio Pro. Enough for 150 AI styles or 150 spots with AI fill in the Photo Editor, or any mix of the two: 5 times what Pro gives you in a month.
 
      You need Rynell Studio Pro. **Buy them with the button in the Photo Editor or on the Pro page**, so they end up on your key. They are added by themselves within a minute.
 

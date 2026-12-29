@@ -46,7 +46,8 @@ const AI_EXAMPLES = { game, manga, anime, cyber, eighties, sixties, soul, comic 
  * extra, and with null when a note about it can go.
  * `ai`: { url, styleUrl, who, credits, buy } where AI fill sends part of the photo and AI styles the picture;
  * `who` gives the fields that say who asks (the Pro key). Without `ai` there is neither. `credits` asks how many
- * AI credits are left: { left, extra, each, renews }, or null. `buy`: { label, open } to get more of them.
+ * AI credits are left: { left, extra, each, renews }, or null. `buy`: { label, about, pack, open }
+ * to get more of them, `pack` at a time.
  * `onUse(what, detail)`: told when someone opens something ('open'), makes layers ('layers', 'all' or
  * 'pick', once each for a photo), enhances the photo ('enhance'), uses AI fill ('fill'), begins with a template ('template', which), makes a picture
  * bigger ('bigger', how much) or saves ('save', the format). For counting; never gets anything of the photo.
@@ -1958,16 +1959,26 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
   const sum = (c) => c.left + c.extra;
   const noCredits = () => isPro() && credits && !sum(credits);
   const renewal = (c) => (c.renews ? ` You get ${c.each} new ones on ${c.renews}.` : '');
+  /** What is left as a part of a ring: this month's in orange, bought ones in blue. The numbers are always beside it. */
+  function drawRings(c) {
+    const whole = c && (c.each ?? 0) + Math.ceil(c.extra / (ai?.buy?.pack ?? 150)) * (ai?.buy?.pack ?? 150);
+    const arc = (n, from, name) => (n ? `<circle class="${name}" cx="18" cy="18" r="14" pathLength="100" stroke-dasharray="${(n / whole) * 100} 100" stroke-dashoffset="${(-from / whole) * 100}"/>` : '');
+    for (const ring of root.querySelectorAll('.ring')) {
+      ring.hidden = !whole;
+      ring.innerHTML = whole ? `<svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="14"/>${arc(c.left, 0, 'month')}${arc(c.extra, c.left, 'extra')}${ring.classList.contains('big') ? `<text x="18" y="18">${sum(c)}</text>` : ''}</svg>` : '';
+    }
+  }
   function showCredits() {
     const c = isPro() ? credits : null;
-    $('credits').textContent = c ? `${sum(c)} credit${sum(c) === 1 ? '' : 's'}` : '';
+    drawRings(c);
+    $('credits').lastElementChild.textContent = c ? `${sum(c)} credit${sum(c) === 1 ? '' : 's'}` : '';
     const has = !c ? '' : [c.left || !c.extra ? `${c.left}${c.each ? ` of ${c.each}` : ''} left this month` : '', c.extra ? `${c.extra} bought${c.left ? '' : ` credit${c.extra === 1 ? '' : 's'}`}` : ''].filter(Boolean).join(', and ');
     const none = c && !sum(c) ? `No AI credits left.${renewal(c)}` : '';
     $('ai-style-cost').textContent = none || `Uses 1 AI credit.${has && ` You have ${has}.`}`;
     for (const p of [$('ai-left'), $('ai-style-left')]) { p.textContent = none || (has && `You have ${has}.`); p.hidden = !has; }
     $('credits-none').textContent = c && !none ? `You have ${has}.` : `You have used all your AI credits.${c ? renewal(c) : ''}`;
     $('credits-pack').hidden = $('credits-more').hidden = !ai?.buy;
-    $('credits-buy').hidden = !ai?.buy || !c;
+    $('credits-buy').hidden = $('credits-about').hidden = !ai?.buy || !c;
     if (!ai) return;
     const about = `${aboutFill} ${none || `Each spot uses 1 AI credit.${has && ` You have ${has}.`}`}`;
     $('ai').dataset.tip = about;
@@ -2002,6 +2013,7 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
     return false;
   }
   if (ai?.buy) {
+    $('credits-about').textContent = $('credits-worth').textContent = ai.buy.about;
     for (const b of [$('credits-buy'), $('credits-more')]) {
       b.textContent = ai.buy.label;
       b.onclick = () => { buying = credits?.extra ?? 0; ai.buy.open(); };
