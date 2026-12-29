@@ -50,16 +50,16 @@ What's left after trim-3. Everything here needs your accounts or your decisions.
   5. Buy a pack once with a one-use 100% discount code, and see that 150 credits show up in the editor. Then refund it in Polar if you can, and see that they go away.
 
   Refunds: a pack is only refunded if none of it was used. Ask Claude to look up the order, or see `execution/ai_credits.ts` (`/api/credits/order`). If an order has no Pro key on it, you get an email.
-- [x] **5a. Update the Pro description in Polar** (added 2026-12-20; done 2026-12-25; done again 2026-12-28 with the Photo Editor and the €9 price; done again 2026-12-29 with batch product photos, AI styles, bigger and sharper, the brand kit with templates, and batch enhance; **needs doing again** now that AI credits are live: three lines about AI under Photo Editor). Pro now has extras in all five tools, so the live product "Rynell Studio Pro" should list them. Paste this into the product's description (Polar takes Markdown). It matches the feature list in `src/pro/proFeatures.js`, so if Pro changes, update both. Check that "up to 3 browsers" still matches the License Keys activation limit.
+- [x] **5a. Update the Pro description in Polar** (added 2026-12-20; done 2026-12-25; done again 2026-12-28 with the Photo Editor and the €9 price; done again 2026-12-29 with batch product photos, AI styles, bigger and sharper, the brand kit with templates, and batch enhance; and once more 2026-12-29 with AI credits and the layer and text effects). Pro now has extras in all five tools, so the live product "Rynell Studio Pro" should list them. Paste this into the product's description (without `**`: Polar shows the stars). It matches the feature list in `src/pro/proFeatures.js`, so if Pro changes, update both. Check that "up to 3 browsers" still matches the License Keys activation limit.
 
   Short version, where Polar asks for one: "One-time unlock: extra features in Profile Pic, Photo Editor, GIF Maker, Convert and Vector. No subscription, no account."
 
   ```markdown
   A one-time unlock for extra features in every Rynell Studio tool. No subscription, no account. Everything that is free today stays free, at the same quality, with no watermark.
 
-  **€9 now, paid once.** The price will go up to €19 later. Buy now and you keep Pro, with nothing more to pay.
+  €9 now, paid once. The price will go up to €19 later. Buy now and you keep Pro, with nothing more to pay.
 
-  **Profile Pic**
+  PROFILE PIC
   - Premium frame styles: halftone burst, comic panel, neon outline and split two-tone
   - Premium badge fonts: Bangers, Anton, Bungee and Archivo Black
   - Animated frames, saved as a GIF or a video (MP4 or WebM)
@@ -69,21 +69,21 @@ What's left after trim-3. Everything here needs your accounts or your decisions.
   - Photo looks: black & white, duotone, warm, cool or punchy
   - A matching LinkedIn cover or X header in your frame colours and font
 
-  **Photo Editor**
+  PHOTO EDITOR
   - 30 AI credits every month, for AI styles and AI fill. They are yours alone, and a try that fails is free
   - AI styles: your picture redrawn as a game cover, manga, anime, cyberpunk, retro 80s, 60s hippie, 70s soul or pop comic, with a new background to match. Uses 1 AI credit
+  - AI fill: redraw the space behind something you moved or removed with a bigger AI model. Uses 1 AI credit
+  - Layer and text effects: drop shadow, halo, outline, sticker edge, pop shadow, 3D block, inner shadow and inner glow. Combine them, and set opacity, size, distance, angle and colour
   - Batch product photos: up to 50 at once, cut out and put on a clean background with a shadow, at the sizes Shopify, Amazon, Etsy, eBay and Instagram use, in one ZIP
   - Batch enhance: better light, colour and sharpness for up to 50 photos at once, in one ZIP. One photo at a time is free
   - Brand kit: your name, web address, logo, four colours and two fonts (also your own font files), saved on your device and used in everything you make in the editor
   - The template collection: eight designs, such as a sale, an event, a new product or a review, in five post shapes and in your brand. Headline and Quote are free
   - Bigger and sharper: a picture two or four times as big, or sharper at the same size, with detail drawn by AI on your device. No limit
-  - Layer and text effects: drop shadow, halo, outline, sticker edge, pop shadow, 3D block, inner shadow and inner glow. Combine them, and set opacity, size, distance, angle and colour
   - Looks for one layer or only the background: black & white, duotone, warm, cool or punchy
   - Premium text fonts: Bangers, Anton, Bungee and Archivo Black
   - Every post shape at once: one design as a square, portrait, story, wide and link picture, in one ZIP
-  - AI fill: redraw the space behind something you moved or removed with a bigger AI model. Uses 1 AI credit
 
-  **GIF Maker**
+  GIF MAKER
   - Video export (MP4 or WebM), for places that take video but not GIFs
   - Captions over every frame, at the top or bottom, in five bold fonts
   - Video to GIF: an MP4, WebM or MOV clip becomes frames, with start, end, frame rate and width
@@ -91,21 +91,21 @@ What's left after trim-3. Everything here needs your accounts or your decisions.
   - Animated WebP and APNG: full colour and transparency, usually much smaller than GIF
   - A look and crop on every frame: B&W, duotone, warm, cool or punchy, plus zoom
 
-  **Convert**
+  CONVERT
   - Batch image conversion: many images at once, same settings, one ZIP
   - Resize on export: longest side, exact size or a percentage
   - Keep under a file size: the best JPG or WebP quality that fits a limit like 500 KB
   - Images to one PDF: photos or scans as one multi-page PDF, on A4, Letter or fitted pages
   - PDF to images: every page as a PNG or JPG at 72, 150 or 300 DPI, in one ZIP
 
-  **Vector**
+  VECTOR
   - Batch tracing: many images traced with the same settings, one ZIP of SVGs
   - Colour layers: each colour as its own aligned SVG, for screen printing and vinyl or laser cutters
   - Large PNG export at 4096 or 8192 px, for print
   - Outline mode: strokes only, with a line width, for cutters, plotters and line art
   - Smaller SVG: rounded numbers, merged same-colour shapes and less markup, with the bytes saved shown
 
-  **How it works**
+  HOW IT WORKS
   After checkout you get a license key by email. Paste it into "I have a key" on studio.rynell.org and Pro unlocks in that browser. One key works on up to 3 browsers. Your files stay on your device, except with AI fill and AI styles, which send the photo or part of it to Cloudflare and ask first. Unlocking Pro sends the key and a device label, to check the key.
 
   Full refund within 14 days of buying.
