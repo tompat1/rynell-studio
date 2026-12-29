@@ -77,7 +77,7 @@ What's left after trim-3. Everything here needs your accounts or your decisions.
   - Brand kit: your name, web address, logo, four colours and two fonts (also your own font files), saved on your device and used in everything you make in the editor
   - The template collection: eight designs, such as a sale, an event, a new product or a review, in five post shapes and in your brand. Headline and Quote are free
   - Bigger and sharper: a picture two or four times as big, or sharper at the same size, with detail drawn by AI on your device. No limit
-  - Layer effects: a sticker edge, outline, pop shadow, soft shadow or glow around any cut-out, image or text
+  - Layer and text effects: drop shadow, halo, outline, sticker edge, pop shadow, 3D block, inner shadow and inner glow. Combine them, and set opacity, size, distance, angle and colour
   - Looks for one layer or only the background: black & white, duotone, warm, cool or punchy
   - Premium text fonts: Bangers, Anton, Bungee and Archivo Black
   - Every post shape at once: one design as a square, portrait, story, wide and link picture, in one ZIP

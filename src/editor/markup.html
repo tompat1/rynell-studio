@@ -108,6 +108,7 @@
       <label>Align <select id="t-align"><option value="left">Left</option><option value="center">Middle</option><option value="right">Right</option></select></label>
       <div class="pair"><label>Outline <input id="t-outline" type="range" min="0" max="20" step="0.5"></label><input id="t-outline-colour" type="color" aria-label="Outline colour"></div>
       <div class="pair"><label>Shadow <input id="t-shadow" type="range" min="0" max="20" step="0.5"></label><input id="t-shadow-colour" type="color" aria-label="Shadow colour"></div>
+      <button id="t-more">More text effects</button>
     </div>
     <div id="tab-layers" role="tabpanel" aria-labelledby="to-layers">
     <div id="add-row">
@@ -117,13 +118,13 @@
     </div>
     <label id="filler-row" class="tip-up" data-tip="How the space behind an object is filled. Crisp is quick but can invent details. Calm is slower and blurrier, and downloads 37 MB more the first time."><span>Fill gaps</span> <select id="filler" aria-label="Fill" aria-description="How the space behind an object is filled."><option value="migan">Crisp (quick)</option><option value="lama">Calm (slower)</option></select></label>
     <details id="style" class="panel" hidden>
-      <summary>Look and effects <span class="ed-pro">PRO</span></summary>
+      <summary>Effects and looks <span class="ed-pro">PRO</span></summary>
+      <label id="s-opacity-row">Opacity <input id="s-opacity" type="range" min="0" max="100"><output id="s-opacity-now"></output></label>
+      <div id="fx-list"></div>
+      <div id="s-swatches" class="swatches" role="group" aria-label="Brand colours for the effect" hidden></div>
       <label>Look <select id="s-look"></select></label>
       <label id="s-strength-row">Strength <input id="s-strength" type="range" min="10" max="100"></label>
       <label id="s-tint-row">Colour <input id="s-tint" type="color"></label>
-      <label id="s-fx-row">Effect <select id="s-fx"></select></label>
-      <div id="s-fx-more" class="pair"><label>Size <input id="s-size" type="range" min="2" max="50"></label><input id="s-colour" type="color" aria-label="Effect colour"></div>
-      <div id="s-swatches" class="swatches" role="group" aria-label="Brand colours for the effect" hidden></div>
       <div id="style-hint"></div>
     </details>
     <ul id="layers"></ul>

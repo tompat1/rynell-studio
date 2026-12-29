@@ -18,7 +18,7 @@ import { areaOf, boxOf, corners, createMagnet, oval, pathOf } from './lasso.js';
 import { addTo, along, closeLayer, dab, openLayer } from './brush.js';
 import { HANDLES, handleAt, move, resize, shaped, whole } from './crop.js';
 import { enhance, measure, mild, sameFix } from './enhance.js';
-import { EFFECTS, LOOKS, dress, padOf } from './effects.js';
+import { EFFECTS, LOOKS, SETTINGS, dress, effect, effectsOf, padOf } from './effects.js';
 import { FONTS, STYLE, drawText, fontsReady, isProFont, loadFont } from './text.js';
 import { boxMean, bounds, dilate, threshold } from './masks.js';
 import { isProject, pack, unpack } from './project.js';
@@ -1802,14 +1802,14 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
     $('brand-list').dataset.now = colours.join();
     $('brand-list').replaceChildren(...colours.map((c) => new Option('', c)));
     for (const input of root.querySelectorAll('.panel input[type=color]')) if (!input.closest('dialog')) input.setAttribute('list', 'brand-list');
-    for (const [host, input] of [['t-swatches', 't-colour'], ['s-swatches', 's-colour']]) {
+    for (const [host, input] of [['t-swatches', () => 't-colour'], ['s-swatches', () => `fx-${openFx}-colour`]]) {
       $(host).hidden = !kit;
       $(host).replaceChildren(...colours.map((c) => {
         const b = document.createElement('button');
         b.style.background = c;
         b.setAttribute('aria-label', c);
         b.title = c;
-        b.onclick = () => { $(input).value = c; $(input).oninput(); $(input).dispatchEvent(new Event('change')); };
+        b.onclick = () => { const el = $(input()); if (!el) return; el.value = c; el.oninput(); el.dispatchEvent(new Event('change')); };
         return b;
       }));
     }
@@ -1899,20 +1899,37 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
     const [first] = styled();
     $('style').hidden = !first || tool === 'crop' || brushing();
     if (!first) return;
-    const { look, fx } = first;
+    const { look } = first;
     $('s-look').value = LOOKS[look?.id] ? look.id : '';
     $('s-strength-row').hidden = !LOOKS[look?.id];
     $('s-tint-row').hidden = look?.id !== 'duotone';
     if (LOOKS[look?.id]) { $('s-strength').value = look.strength; $('s-tint').value = look.tint; }
-    $('s-fx-row').hidden = first === doc;
-    $('s-fx').value = EFFECTS[fx?.kind] ? fx.kind : '';
-    $('s-fx-more').hidden = first === doc || !fx;
-    if (fx) { $('s-size').value = fx.size; $('s-colour').value = fx.colour; }
+    $('fx-list').hidden = $('s-opacity-row').hidden = first === doc;
+    if (first === doc) return;
+    const on = effectsOf(first);
+    $('s-opacity').value = on.find((e) => e.kind === 'layer')?.opacity ?? 100;
+    $('s-opacity-now').textContent = `${$('s-opacity').value}%`;
+    for (const kind of Object.keys(EFFECTS)) {
+      const now = on.find((e) => e.kind === kind);
+      $(`fx-${kind}`).checked = Boolean(now);
+      const open = Boolean(now) && openFx === kind;
+      $(`fx-${kind}-open`).hidden = !now;
+      $(`fx-${kind}-open`).setAttribute('aria-expanded', open);
+      $(`fx-${kind}-more`).hidden = !open;
+      if (open) for (const [key, value] of Object.entries(now)) {
+        const input = $(`fx-${kind}-${key}`);
+        if (!input) continue;
+        input.value = value;
+        if (SETTINGS[key]) $(`fx-${kind}-${key}-now`).textContent = `${Math.round(value)}${SETTINGS[key][3]}`;
+      }
+      if (open) $(`fx-${kind}-more`).append($('s-swatches')); // brand colours for the one that is open
+    }
   }
+  let openFx = null; // the effect whose settings are showing
   function restyle(el, feature, change) {
     const targets = styled();
     if (!targets.length || drag || stroke) return;
-    if (el.value !== '' && !isPro()) { // taking one off is always allowed
+    if (feature && (el.type === 'checkbox' ? el.checked : el.value !== '') && !isPro()) { // taking one off is always allowed
       stylePanel();
       askPro(feature);
       return;
@@ -1925,19 +1942,46 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
     }
     for (const t of targets) change(t);
     sliding = el.type === 'range' || el.type === 'color';
-    if (sliding) renderSoon();
-    else update();
+    if (sliding) { stylePanel(); renderSoon(); } else update();
   }
+  /** Changes one effect of a layer, or takes it off with null. */
+  function setEffect(t, kind, change) {
+    const now = effectsOf(t);
+    const old = now.find((e) => e.kind === kind);
+    const others = now.filter((e) => e.kind !== kind);
+    const all = change ? [...others, { ...(old ?? (kind === 'layer' ? { kind } : effect(kind))), ...change }] : others;
+    t.fx = all.length ? all : null;
+  }
+  $('fx-list').append(...Object.entries(EFFECTS).map(([kind, e]) => {
+    const row = document.createElement('div');
+    row.className = 'fx';
+    const sliders = Object.entries(SETTINGS).filter(([key]) => key in e).map(([key, [name, min, max]]) => `<label><span>${name}</span><input id="fx-${kind}-${key}" type="range" min="${min}" max="${max}"><output id="fx-${kind}-${key}-now"></output></label>`);
+    row.innerHTML = `<div class="fx-head"><label><input id="fx-${kind}" type="checkbox"> ${e.name}</label><button id="fx-${kind}-open" aria-label="Settings for ${e.name}" aria-controls="fx-${kind}-more"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.500l3 3 3-3"/></svg></button></div>
+      <div id="fx-${kind}-more" class="fx-more" hidden>${sliders.join('')}<label><span>Colour</span><input id="fx-${kind}-colour" type="color"></label></div>`;
+    return row;
+  }));
+  $('t-more').onclick = () => {
+    showTab('layers');
+    $('style').open = true;
+    $('style').scrollIntoView({ block: 'nearest' });
+    $('fx-shadow').focus({ preventScroll: true });
+  };
+  for (const kind of Object.keys(EFFECTS)) {
+    $(`fx-${kind}-open`).onclick = () => { openFx = openFx === kind ? null : kind; stylePanel(); };
+  }
+  const fxControls = Object.keys(EFFECTS).flatMap((kind) => [
+    [`fx-${kind}`, 'editor-effects', (t) => { const on = $(`fx-${kind}`).checked; if (on) openFx = kind; setEffect(t, kind, on ? {} : null); }],
+    ...Object.keys(effect(kind)).filter((key) => key !== 'kind').map((key) => [`fx-${kind}-${key}`, 'editor-effects', (t, v) => { if (effectsOf(t).some((e) => e.kind === kind)) setEffect(t, kind, { [key]: key === 'colour' ? v : Number(v) }); }])
+  ]);
   for (const [id, feature, change] of [
     ['s-look', 'editor-looks', (t, v) => { t.look = v ? { strength: 100, tint: '#ff6a00', ...t.look, id: v } : null; }],
     ['s-strength', 'editor-looks', (t, v) => { if (t.look) t.look = { ...t.look, strength: Number(v) }; }],
     ['s-tint', 'editor-looks', (t, v) => { if (t.look) t.look = { ...t.look, tint: v }; }],
-    ['s-fx', 'editor-effects', (t, v) => { t.fx = v ? { kind: v, size: EFFECTS[v].size, colour: EFFECTS[v].colour } : null; }],
-    ['s-size', 'editor-effects', (t, v) => { if (t.fx) t.fx = { ...t.fx, size: Number(v) }; }],
-    ['s-colour', 'editor-effects', (t, v) => { if (t.fx) t.fx = { ...t.fx, colour: v }; }]
+    ['s-opacity', null, (t, v) => setEffect(t, 'layer', Number(v) < 100 ? { opacity: Number(v) } : null)], // free
+    ...fxControls
   ]) {
     $(id).oninput = () => restyle($(id), feature, (t) => change(t, $(id).value));
-    $(id).addEventListener('change', () => { restyling = null; sliding = false; if (doc && $(id).type !== 'select-one') update(); });
+    $(id).addEventListener('change', () => { restyling = null; sliding = false; if (doc && !['select-one', 'checkbox'].includes($(id).type)) update(); });
   }
   // --- enhance --------------------------------------------------------------------------------------
   /**
@@ -2280,7 +2324,6 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
     root.classList.toggle('is-pro', isPro());
     fill('t-font', Object.entries(FONTS).map(([id, f]) => new Option(mark(f.name, isProFont(id)), id)));
     fill('s-look', [new Option('None', ''), ...Object.entries(LOOKS).map(([id, name]) => new Option(mark(name), id))]);
-    fill('s-fx', [new Option('None', ''), ...Object.entries(EFFECTS).map(([id, e]) => new Option(mark(e.name), id))]);
     if (doc) list();
     if (!isPro()) credits = null;
     showCredits();

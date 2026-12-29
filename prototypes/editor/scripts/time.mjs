@@ -71,7 +71,7 @@ try {
   await shot('look');
   await page.keyboard.press('Meta+z'); await page.keyboard.press('Meta+z');
   await page.evaluate(() => window.editor.setSelected([window.big]));
-  await step('sticker around a layer', () => smooth(async () => { await page.selectOption('#s-fx', 'sticker'); await page.waitForTimeout(100); }));
+  await step('sticker around a layer', () => smooth(async () => { await page.check('#fx-sticker'); await page.waitForTimeout(100); }));
   await shot('sticker');
   await page.keyboard.press('Meta+z');
   await step('erase on a layer', () => smooth(async () => { await page.evaluate(() => window.editor.setSelected([window.big])); await page.keyboard.press('e'); await page.mouse.move(...p); await page.mouse.down(); await page.mouse.move(p[0] + 80, p[1] + 20, { steps: 15 }); await page.mouse.up(); }));

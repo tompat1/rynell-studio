@@ -1,7 +1,10 @@
-// Looks (a tone for a layer or the background) and effects (an outline, shadow or glow around a
-// layer). Both are only drawn on top: the layer's own picture stays as it is.
+// Looks (a tone for a layer or the background) and effects (shadows, a halo, an edge … for a layer).
+// Both are only drawn on top: the layer's own picture stays as it is.
 //
-//   look: { id, strength, tint }     fx: { kind, size, colour }
+//   look: { id, strength, tint }     fx: [{ kind, size, colour, opacity, … }], one of each kind at most
+//
+// Sizes and distances are in thousandths of the photo's short side, opacity and spread in %, and the
+// angle says where a shadow falls: 0 is to the right, 90 straight down.
 // A `fix` (enhance.js) comes before both.
 // The look can also be one of the styles in styles.js.
 import { applyLookToImageData } from '../pro/photoLooks';
@@ -10,14 +13,29 @@ import { draw, drawSized } from './sheet.js';
 import { STYLES, stylize } from './styles.js';
 
 export const LOOKS = { bw: 'Black & white', duotone: 'Duotone', warm: 'Warm', cool: 'Cool', punchy: 'Punchy' };
-/** `reach`: how far it goes around the layer, in sizes. */
+/** The effects, and what each one starts with. Everything but the name is a setting. */
 export const EFFECTS = {
-  sticker: { name: 'Sticker', colour: '#ffffff', size: 12, reach: 4 },
-  outline: { name: 'Outline', colour: '#000000', size: 8, reach: 1.1 },
-  pop: { name: 'Pop shadow', colour: '#ff6a00', size: 16, reach: 1.1 },
-  shadow: { name: 'Soft shadow', colour: '#000000', size: 16, reach: 4 },
-  glow: { name: 'Glow', colour: '#00e5ff', size: 16, reach: 4 }
+  shadow: { name: 'Drop shadow', colour: '#000000', opacity: 70, size: 16, distance: 13, angle: 60, spread: 0 },
+  glow: { name: 'Halo', colour: '#00e5ff', opacity: 100, size: 16, spread: 0 },
+  outline: { name: 'Outline', colour: '#000000', opacity: 100, size: 8 },
+  sticker: { name: 'Sticker edge', colour: '#ffffff', opacity: 100, size: 12 },
+  pop: { name: 'Pop shadow', colour: '#ff6a00', opacity: 100, distance: 23, angle: 45 },
+  block: { name: '3D block', colour: '#0a4fd6', opacity: 100, distance: 30, angle: 45 },
+  innerShadow: { name: 'Inner shadow', colour: '#000000', opacity: 70, size: 10, distance: 10, angle: 60 },
+  innerGlow: { name: 'Inner glow', colour: '#ffffff', opacity: 80, size: 16 }
 };
+/** The settings with a slider: [name, lowest, highest, unit]. */
+export const SETTINGS = { opacity: ['Opacity', 0, 100, '%'], size: ['Size', 0, 100, ''], spread: ['Spread', 0, 100, '%'], distance: ['Distance', 0, 150, ''], angle: ['Angle', 0, 360, '°'] };
+/** What an effect starts with, as a setting of a layer. */
+export const effect = (kind) => Object.fromEntries([['kind', kind], ...Object.entries(EFFECTS[kind]).filter(([key]) => key !== 'name')]);
+
+/** The effects of a layer. Projects saved before 2026-12-29 have one, with only a size and a colour. */
+export function effectsOf({ fx }) {
+  if (Array.isArray(fx)) return fx;
+  if (!EFFECTS[fx?.kind]) return [];
+  const far = { shadow: 0.806, pop: Math.SQRT2 }[fx.kind];
+  return [{ ...effect(fx.kind), ...fx, ...(far && { distance: fx.size * far }) }];
+}
 const LONGEST = 8000; // browsers can't make bigger canvases safely
 const QUICK = 2048; // big enough to judge a look by, while a slider is moving
 
@@ -70,23 +88,96 @@ function shadowOf(c, image, { colour, blur, dx = 0, dy = 0, alpha = 1 }) {
   c.restore();
 }
 
-function withEffect(image, { kind, colour }, px, pad) {
+/** How far something falls. */
+const fall = ({ distance, angle }, px) => ({ dx: Math.cos((angle * Math.PI) / 180) * distance * px, dy: Math.sin((angle * Math.PI) / 180) * distance * px });
+
+/** A shape and everything it passes on its way to (dx, dy). In steps that double. */
+function dragged(shape, dx, dy) {
+  let now = shape;
+  const far = Math.hypot(dx, dy);
+  for (let done = 0, step = 1; done < far - 0.01; step *= 2) {
+    const s = Math.min(step, far - done);
+    const c = blank(shape.width, shape.height);
+    c.drawImage(now, 0, 0);
+    c.drawImage(now, (dx / far) * s, (dy / far) * s);
+    now = c.canvas;
+    done += s;
+  }
+  return now;
+}
+
+/** Draws the shadow or glow of the edge, on the inside of the picture. */
+function inner(c, image, { colour, blur, dx, dy, alpha }) {
+  const around = blank(image.width, image.height);
+  around.fillRect(0, 0, image.width, image.height);
+  around.globalCompositeOperation = 'destination-out';
+  around.drawImage(image, 0, 0);
+  const dark = blank(image.width, image.height);
+  shadowOf(dark, around.canvas, { colour, blur, dx, dy });
+  dark.globalCompositeOperation = 'destination-in';
+  dark.drawImage(image, 0, 0);
+  c.save();
+  c.globalAlpha = alpha;
+  c.globalCompositeOperation = 'source-atop';
+  c.drawImage(dark.canvas, 0, 0);
+  c.restore();
+}
+
+/** The picture with its effects. `px`: one size in its own pixels. From back to front: shadow, halo, 3D, edges. */
+function withEffects(image, effects, px, pad) {
   const w = image.width + pad * 2;
   const h = image.height + pad * 2;
+  const by = Object.fromEntries(effects.map((e) => [e.kind, { ...e, alpha: e.opacity / 100 }]));
   const roomy = blank(w, h);
   roomy.drawImage(image, pad, pad);
-  const c = blank(w, h);
-  if (kind === 'sticker') {
-    const edge = grown(filled(roomy.canvas, colour), px);
-    shadowOf(c, edge, { colour: '#000', blur: px * 1.5, dy: px * 0.5, alpha: 0.5 });
-    c.drawImage(edge, 0, 0);
+  const raw = roomy.canvas;
+  let shape = raw; // what throws the shadow: the picture with the edges around it
+  const behind = []; // from front to back
+  if (by.outline?.size) {
+    const edge = grown(filled(shape, by.outline.colour), by.outline.size * px);
+    behind.push((c) => { c.globalAlpha = by.outline.alpha; c.drawImage(edge, 0, 0); });
+    shape = edge;
   }
-  if (kind === 'outline') c.drawImage(grown(filled(roomy.canvas, colour), px), 0, 0);
-  if (kind === 'pop') c.drawImage(filled(roomy.canvas, colour), px, px);
-  if (kind === 'shadow') shadowOf(c, roomy.canvas, { colour, blur: px * 1.6, dx: px * 0.4, dy: px * 0.7, alpha: 0.7 });
-  if (kind === 'glow') for (const blur of [px * 2, px]) shadowOf(c, roomy.canvas, { colour, blur });
-  c.drawImage(roomy.canvas, 0, 0);
-  return c.canvas;
+  if (by.sticker?.size) {
+    const r = by.sticker.size * px;
+    const edge = grown(filled(shape, by.sticker.colour), r);
+    behind.push((c) => {
+      shadowOf(c, edge, { colour: '#000', blur: r * 1.5, dy: r * 0.5, alpha: 0.5 * by.sticker.alpha });
+      c.globalAlpha = by.sticker.alpha;
+      c.drawImage(edge, 0, 0);
+    });
+    shape = edge;
+  }
+  const solid = shape;
+  for (const kind of ['pop', 'block']) {
+    const e = by[kind];
+    if (!e?.distance) continue;
+    const { dx, dy } = fall(e, px);
+    const flat = filled(solid, e.colour);
+    const drawn = kind === 'block' ? dragged(flat, dx, dy) : flat;
+    behind.push((c) => { c.globalAlpha = e.alpha; c.drawImage(drawn, kind === 'block' ? 0 : dx, kind === 'block' ? 0 : dy); });
+  }
+  const spread = (e) => (e.spread && e.size ? grown(solid, (e.size * px * e.spread) / 100) : solid);
+  if (by.glow) {
+    const from = spread(by.glow);
+    behind.push((c) => { for (const blur of [2, 1]) shadowOf(c, from, { colour: by.glow.colour, blur: by.glow.size * px * blur, alpha: by.glow.alpha }); });
+  }
+  if (by.shadow) behind.push((c) => shadowOf(c, spread(by.shadow), { colour: by.shadow.colour, blur: by.shadow.size * px * 1.6, ...fall(by.shadow, px), alpha: by.shadow.alpha }));
+
+  const c = blank(w, h);
+  for (const draw of behind.reverse()) {
+    c.save();
+    draw(c);
+    c.restore();
+  }
+  if (by.innerGlow) for (const blur of [2, 1]) inner(roomy, raw, { colour: by.innerGlow.colour, blur: by.innerGlow.size * px * blur, dx: 0, dy: 0, alpha: by.innerGlow.alpha });
+  if (by.innerShadow) inner(roomy, raw, { colour: by.innerShadow.colour, blur: by.innerShadow.size * px * 1.6, ...fall(by.innerShadow, px), alpha: by.innerShadow.alpha });
+  c.drawImage(raw, 0, 0);
+  if (!by.layer) return c.canvas;
+  const faded = blank(w, h);
+  faded.globalAlpha = by.layer.alpha;
+  faded.drawImage(c.canvas, 0, 0);
+  return faded.canvas;
 }
 
 const made = new WeakMap(); // the latest result for each picture
@@ -99,13 +190,18 @@ function small(image, k) {
   return c.canvas;
 }
 
-/** How far the effect goes around the picture, and its size, in the picture's own pixels. `unit` is one size. */
-function measure({ bitmap, fx }, unit) {
-  const e = EFFECTS[fx?.kind];
-  if (!e) return { px: 0, pad: 0 };
-  const room = Math.max(0, (LONGEST - Math.max(bitmap.width, bitmap.height)) / 2 - 2);
-  const px = Math.min(fx.size * unit, room / e.reach);
-  return { px, pad: Math.ceil(px * e.reach) + 1 };
+/** How far the effects go around the picture, and one size, in the picture's own pixels. */
+function measure(l, unit) {
+  const effects = effectsOf(l);
+  if (!effects.length) return { px: 0, pad: 0 };
+  const of = (kind) => ({ size: 0, distance: 0, spread: 0, ...effects.find((e) => e.kind === kind) });
+  const sticker = of('sticker').size;
+  const edge = of('outline').size + sticker;
+  const soft = (kind, blur) => of(kind).size * (blur + of(kind).spread / 100) + of(kind).distance;
+  const reach = Math.max(edge + Math.max(sticker * 3, soft('shadow', 3), soft('glow', 4), of('pop').distance, of('block').distance), soft('innerShadow', 3), soft('innerGlow', 4));
+  const room = Math.max(0, (LONGEST - Math.max(l.bitmap.width, l.bitmap.height)) / 2 - 2);
+  const px = Math.min(unit, room / Math.max(1, reach));
+  return { px, pad: Math.ceil(px * reach) + 1 };
 }
 export const padOf = (l, unit) => measure(l, unit).pad;
 
@@ -126,8 +222,8 @@ export function dress(l, unit, { fresh = false, quick = false } = {}) {
   const tone = LOOKS[look?.id] ? JSON.stringify(look) : STYLES[look?.id] ? `${JSON.stringify(look)} ${unit}` : '';
   const base = !tone ? bitmap : old.tone === tone ? old.base : toned(bitmap, look, unit);
   const { px, pad } = measure(l, unit);
-  const key = px ? `${tone} ${fx.kind} ${fx.colour} ${px}` : tone;
-  const out = old.key === key && old.out ? old.out : { bitmap: px ? withEffect(base, fx, px, pad) : base, pad, k: 1 };
+  const key = pad ? `${tone} ${JSON.stringify(fx)} ${px}` : tone;
+  const out = old.key === key && old.out ? old.out : { bitmap: pad ? withEffects(base, effectsOf(l), px, pad) : base, pad, k: 1 };
   if (!fresh) made.set(bitmap, { tone, base, key, out });
   return out;
 }

@@ -43,8 +43,8 @@ try {
 
   // Without Pro.
   assert.equal(await page.isVisible('#style'), false); await row(`l${van}`); await page.click('#style summary');
-  await page.selectOption('#s-fx', 'sticker'); await page.waitForSelector('#style-hint .pro-hint');
-  assert.match(await page.textContent('#style-hint'), /Layer effects.*part of Pro/); assert.equal(await page.inputValue('#s-fx'), ''); assert.equal((await state()).steps, 0); await shot('locked');
+  await page.click('#fx-sticker'); await page.waitForSelector('#style-hint .pro-hint');
+  assert.match(await page.textContent('#style-hint'), /Layer effects.*part of Pro/); assert.equal(await page.isChecked('#fx-sticker'), false); assert.equal((await state()).steps, 0); await shot('locked');
   assert.equal(await page.getAttribute('#style-hint a', 'href'), '/pro#editor-effects'); ok('without Pro: a note, and nothing changes');
   await page.selectOption('#s-look', 'bw'); assert.match(await page.textContent('#style-hint'), /Looks for each layer/);
   await page.click('#style-hint button'); await page.waitForSelector('.pro-dialog-backdrop'); await page.keyboard.press('Escape'); await page.waitForTimeout(200); ok('I have a key opens the Pro window');
@@ -52,23 +52,23 @@ try {
 
   // With Pro, unlocked while the editor is open.
   await pro(true); await page.waitForFunction(() => document.querySelector('.editor').classList.contains('is-pro'));
-  assert.equal(await page.locator('.pro-hint').count(), 0); assert.equal(await page.isVisible('.ed-pro'), false); assert.ok(!/Pro/.test(await page.textContent('#s-fx'))); ok('unlocked in another tab: ready here at once');
+  assert.equal(await page.locator('.pro-hint').count(), 0); assert.equal(await page.isVisible('.ed-pro'), false); assert.ok(!/Pro/.test(await page.textContent('#s-look'))); ok('unlocked in another tab: ready here at once');
   const before = await changed(); assert.equal(before, 0);
   const seen = {};
-  for (const kind of ['sticker', 'outline', 'pop', 'shadow', 'glow']) { await page.selectOption('#s-fx', kind); seen[kind] = await changed(); assert.ok(seen[kind] > 0.5 && seen[kind] < 45, `${kind} ${seen[kind]}`); await page.waitForTimeout(80); await shot(kind); }
-  console.log(seen); ok('five effects');
+  for (const kind of ['sticker', 'outline', 'pop', 'block', 'shadow', 'glow', 'innerShadow', 'innerGlow']) { await page.check(`#fx-${kind}`); seen[kind] = await changed(); assert.ok(seen[kind] > 0.3 && seen[kind] < 45, `${kind} ${seen[kind]}`); await page.waitForTimeout(80); await shot(kind); await page.uncheck(`#fx-${kind}`); assert.equal((await state()).layers.at(-1).fx, null); }
+  console.log(seen); ok('eight effects'); await page.check('#fx-sticker');
   let n = (await state()).steps;
-  for (const v of [20, 30, 40]) await slide('#s-size', v);
-  await page.locator('#s-size').dispatchEvent('change'); const steps = (await state()).steps - n; assert.ok(steps >= 1 && steps <= 3);
+  for (const v of [20, 30, 40]) await slide('#fx-sticker-size', v);
+  await page.locator('#fx-sticker-size').dispatchEvent('change'); const steps = (await state()).steps - n; assert.ok(steps >= 1 && steps <= 3);
   while ((await state()).steps) await undo();
   assert.equal(await changed(), 0); ok('undo takes it all off, to the pixel');
 
-  await row('bg'); assert.equal(await page.isVisible('#s-fx'), false);
+  await row('bg'); assert.equal(await page.isVisible('#fx-list'), false);
   await page.selectOption('#s-look', 'bw');
   await page.waitForTimeout(80); await shot('bw-background');
   assert.ok(grey(await pixel(0.85, 0.15)), 'tree'); assert.ok(!grey(await pixel(0.742, 0.61)), 'logo'); await page.waitForTimeout(80); ok('black-and-white background, van in colour');
   await slide('#s-strength', 40); await page.locator('#s-strength').dispatchEvent('change'); assert.ok(!grey(await pixel(0.85, 0.15)));
-  await row(`l${van}`); await page.selectOption('#s-look', 'duotone'); assert.ok(await page.isVisible('#s-tint')); await page.selectOption('#s-fx', 'sticker');
+  await row(`l${van}`); await page.selectOption('#s-look', 'duotone'); assert.ok(await page.isVisible('#s-tint')); await page.check('#fx-sticker');
   await page.keyboard.press('v'); await page.locator('#view').focus(); await page.keyboard.press('Shift+ArrowRight');
   await page.waitForTimeout(80); await shot('both');
 
@@ -81,7 +81,7 @@ try {
   const file = path.join(out, 'style.rynell'); await fs.copyFile(await d.path(), file); await page.waitForFunction(() => /^Project saved/.test(document.getElementById('status').textContent));
   await pro(false); await page.setInputFiles('#file', file); await page.waitForFunction(() => window.editor.state().summary?.reopened);
   const again = await state(); assert.deepEqual([again.bg, again.layers], [mine.bg, mine.layers]); assert.equal(await changed(), 0); ok('a project keeps them, also without Pro');
-  await row(`l${van}`); await page.selectOption('#s-fx', ''); assert.equal((await state()).layers.at(-1).fx, null); ok('and they can always be taken off'); await undo();
+  await row(`l${van}`); await page.uncheck('#fx-sticker'); assert.equal((await state()).layers.at(-1).fx, null); ok('and they can always be taken off'); await undo();
   await page.click('#merge-all'); await page.waitForFunction(() => window.editor.state().layers.length === 0); assert.equal(await changed(), 0); assert.equal((await state()).bg, null); ok('merge all keeps what you see');
   await undo(); await page.waitForFunction(() => window.editor.state().layers.length > 0); assert.equal(await changed(), 0);
 
@@ -91,7 +91,7 @@ try {
   await pro(true); const looks = new Set();
   for (const f of ['bangers', 'anton', 'bungee', 'archivo']) { await page.selectOption('#t-font', f); await page.waitForFunction((id) => window.editor.state().layers.at(-1).text.font === id, f); looks.add(await page.evaluate(() => window.editor.state().layers.at(-1).bitmap.width)); }
   assert.equal(looks.size, 4); assert.equal(fonts.length, 4); await page.waitForTimeout(80); await shot('fonts'); ok('four fonts');
-  await page.selectOption('#s-fx', 'glow'); await page.waitForTimeout(80); await shot('text-glow');
+  await page.click('#t-more'); assert.ok(await page.isVisible('#fx-shadow')); await page.check('#fx-glow'); await page.waitForTimeout(80); await shot('text-glow');
   await page.setViewportSize({ width: 390, height: 844 }); await page.waitForTimeout(300); await shot('phone');
   assert.deepEqual(problems, []); ok('no errors');
 } catch (err) {

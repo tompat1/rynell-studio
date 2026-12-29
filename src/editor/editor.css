@@ -137,6 +137,12 @@
   .panel label > input[type=color] { flex: 1; }
   .panel input[type=range] { accent-color: var(--orange); }
   .pair { display: flex; gap: 8px; align-items: center; } .pair > button { flex: 1; }
+  /* The effects: tick to turn on, and the settings of one at a time under it. */
+  #fx-list { display: grid; border: 1px solid var(--line); border-radius: 4px; } .fx + .fx { border-top: 1px solid var(--line); }
+  .fx-head { display: flex; align-items: center; } .fx-head label { padding: 7px 10px; cursor: pointer; } .fx-head input { flex: none; width: 16px; height: 16px; margin: 0; accent-color: var(--orange); }
+  .fx-head button { display: grid; place-items: center; width: 38px; height: 34px; padding: 0; border: 0; background: none; } .fx-head svg { width: 12px; height: 12px; transition: transform .15s; } .fx-head [aria-expanded=true] svg { transform: rotate(180deg); }
+  .fx-more { display: grid; gap: 6px; padding: 4px 10px 10px; } .fx-more label > span { flex: 0 0 62px; color: var(--muted); font-size: 14px; } .fx-more input[type=color] { height: 28px; }
+  .panel output { flex: 0 0 4.2ch; text-align: right; font-variant-numeric: tabular-nums; font-size: 14px; }
   #filler-row { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-top: 1px solid var(--line); } #filler { flex: 1; min-width: 0; } #filler-row.tip-up::after { left: 10px; right: 10px; width: auto; }
   #styles { flex: none; } #styles[open] { display: block; } #styles > :not(summary) { margin-top: 8px; } #styles summary { cursor: pointer; font-weight: 600; }
   #styles-on button { min-width: 0; padding-inline: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

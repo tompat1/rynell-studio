@@ -130,7 +130,7 @@ export const EDITOR_MANUAL = [
       ['AI styles', `The whole picture redrawn, with a new background. Uses 1 of your ${AI_CREDITS} AI credits a month. Sends the picture to Cloudflare, and asks first.`],
       ['Brand kit and all templates', 'Your logo, colours and fonts, saved on your device, and eight designs to use them in.'],
       ['Bigger and sharper', 'Two or four times the size, or sharper at the same size. No limit, on your device, and the first one is free.'],
-      ['Effects and looks', 'A sticker edge, outline, shadow or glow around a layer, and colour looks for one layer or only the background.'],
+      ['Effects and looks', 'Select a layer or a text and open **Effects and looks** under **Layers**. Tick a drop shadow, halo, outline, sticker edge, 3D block or inner glow, as many as you like, and set opacity, size, distance and angle. There are also colour looks for one layer or only the background.'],
       ['Every post shape at once', 'One design as five shapes, in one ZIP.'],
       ['AI fill', `A bigger AI model redraws the space behind something. Uses 1 of your ${AI_CREDITS} AI credits a month. Sends that part of the photo to Cloudflare, and asks first.`],
       ['50 enhanced photos at once', 'Better light, colour and sharpness for all of them, in one ZIP. [Try it with one photo](/enhance-photos) for free.'],
