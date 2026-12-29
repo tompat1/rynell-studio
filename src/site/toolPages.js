@@ -1033,7 +1033,61 @@ export const TOOL_PAGES = [
       { q: 'Does it work on a phone?', a: 'Yes, but a computer is faster and keeps more detail. On phones and tablets, the longest side of a photo becomes 2048 pixels.' },
       { q: 'What is a project file?', a: 'A .rynell file with the photo and all its layers, texts and crop. Open it here later to carry on. The undo steps aren’t kept.' }
     ],
-    related: ['/enhance-photos', '/product-photos', '/remove-background-profile-picture', '/compress-image', '/convert']
+    related: ['/remove-object-from-photo', '/enhance-photos', '/product-photos', '/remove-background-profile-picture', '/compress-image', '/convert']
+  }),
+  page({
+    path: '/remove-object-from-photo',
+    tool: 'editor',
+    group: 'Photo Editor',
+    title: 'Remove an object from a photo · Free, no upload',
+    description:
+      'Brush over a car, a sign or a stranger, and the space behind is filled in. Free, no sign-up or watermark, and your photo stays on your device.',
+    h1: 'Remove an object from a photo',
+    crumb: 'Remove an object',
+    appName: 'Photo Editor',
+    lead: 'Brush over what you don’t want in the picture, and the space behind it is filled in. It’s free, there’s no watermark, and your photo stays on your device unless you use AI fill or AI styles, two Pro extras that ask first.',
+    steps: [
+      'Open your photo in the editor above.',
+      'Press Erase and set the brush size.',
+      'Paint over all of the object in one go, with its shadow. The spot is filled in when you let go.',
+      'The first time, the editor asks to download about 65 MB, which your browser keeps. Press Download, and then paint over the object again.',
+      'Something left? Brush over it once more. Press Undo if the first try was better.',
+      'Press Save and choose PNG, JPG or WebP.'
+    ],
+    examples: {
+      heading: 'What to expect',
+      items: [
+        { id: 'cars', title: 'Cars on a road', text: 'One brush stroke over each car, with **Fill gaps** set to Calm. The crash barrier and the trees carry on behind them, a little softer than the rest.', before: 'A road below a billboard, with a dark car on the left and a silver car on the right', after: 'The same road without the cars' },
+        { id: 'shirt', title: 'A print on a T-shirt', text: 'Picked with a box and deleted, with **Fill gaps** set to Crisp. An even surface like this is the easiest kind. Look closely and you find a few light specks, which Erase takes away.', before: 'A black T-shirt with a big colourful logo', after: 'The same T-shirt, plain black' },
+        { id: 'van', title: 'Something big', text: 'The van covers a third of the photo, so a lot has to be made up. It works at a glance, but the wall is blurry and a dark line is left on the ground.', before: 'A white van with a colourful logo, parked by a dark building', after: 'The same place without the van, with a blurry stretch of wall' },
+        { id: 'person', title: 'A hard one', text: 'A person in a dark, messy room. One leg was missed, and the wall behind is a blur. In a photo like this, expect to go over it several times, or try AI fill.', before: 'A film set in a dark hall, with a person standing in front of a graffiti wall', after: 'The person is gone except for one leg, and the wall behind is smeared' }
+      ]
+    },
+    sections: [
+      { h: 'Erase, or pick and delete?', blocks: [
+        { list: ['**Erase** is the quickest for small things: spots, litter, wires, a sign or somebody far away.', '**Pick one myself** is better for something with a clear edge. Click the object, or drag a box around it, and it becomes a layer. Press Delete to remove it, or move it somewhere else in the photo.', '**Select** has a lasso, a polygon and a magnetic lasso, for when a click takes too much or too little.'] }
+      ] },
+      { h: 'Four ways to a cleaner result', blocks: [
+        { list: ['**Take the shadow too.** A shadow or a reflection left behind gives it away.', '**Go a little outside the edge.** A thin rim of the object spreads its colour into the filled spot.', '**Try both fills.** Under Fill gaps, Crisp is quick and sharp but can invent things that weren’t there. Calm is slower and softer, and safer for walls, roads and trees. It downloads 37 MB more the first time.', '**One thing at a time.** Two small gaps are easier to fill than one big one.'] }
+      ] },
+      { h: 'When the free fill isn’t enough', blocks: [
+        'AI fill redraws the gap with a much bigger AI model, which helps most with large gaps and busy backgrounds. It’s part of [Pro](/pro), and each fill uses one of your 30 AI credits a month. It sends that part of the photo to Cloudflare, which doesn’t keep it, and it asks before the first time.'
+      ] }
+    ],
+    notes: [
+      'What is filled in is a guess, not what was really there. Don’t use it where a photo has to show the truth, such as an insurance claim or a listing for a home.',
+      'In a big photo, the filled-in part is softer than the rest when you look at it at 100%.',
+      'It works on a phone, but a computer is faster and keeps more detail. On phones and tablets, the longest side of a photo becomes 2048 pixels.',
+      'This is the whole [Photo Editor](/photo-editor), so you can also crop, add text or fix the light before you save.'
+    ],
+    faq: [
+      { q: 'Is it really free?', a: 'Yes. Erasing, picking and saving are free, with no watermark, no sign-up and no limit on how many photos. Only AI fill is part of [Pro](/pro).' },
+      { q: 'Is my photo uploaded?', a: 'No, not when you use Erase or pick and delete. The AI models are downloaded to your browser and run on your device. Only AI fill and AI styles, both in Pro, send anything of your photo, and they ask first.' },
+      { q: 'Can I remove a person from a photo?', a: 'Yes. Somebody small in the background is easy. A person close up, or in front of a messy background, leaves a big gap to guess, so look closely at the result.' },
+      { q: 'Can I get the object back?', a: 'Yes. Undo takes back one step at a time, and the Restore brush paints the photo back where you want it.' },
+      { q: 'Can I keep the object and remove the background instead?', a: 'Yes. For things you sell, use [Product photos](/product-photos). For a portrait, use [Remove background](/remove-background-profile-picture).' }
+    ],
+    related: ['/photo-editor', '/enhance-photos', '/product-photos', '/remove-background-profile-picture', '/compress-image']
   }),
   page({
     path: '/product-photos',
@@ -1113,7 +1167,7 @@ export const TOOL_PAGES = [
       { q: 'Does it change my original photos?', a: 'No. You get new files with “enhanced” in the name.' },
       { q: 'Can it make a photo bigger?', a: 'No, the size stays the same. Bigger and sharper, in the [Photo Editor](/photo-editor), makes a picture up to four times as big. The first one is free, and the rest is part of [Pro](/pro).' }
     ],
-    related: ['/photo-editor', '/product-photos', '/compress-image', '/convert']
+    related: ['/photo-editor', '/remove-object-from-photo', '/product-photos', '/compress-image', '/convert']
   })
 ];
 

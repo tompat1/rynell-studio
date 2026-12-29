@@ -10,7 +10,7 @@ const dir = path.resolve(import.meta.dirname, '..', 'prototypes', 'editor', 'fil
 function isolate(req, res, next) {
   const p = new URL(req.url, 'http://x').pathname;
   const html = (req.headers.accept || '').includes('text/html');
-  if (html ? /^\/(photo-editor|product-photos)?$/.test(p) && (p !== '/' || workbench) : true) {
+  if (html ? /^\/(photo-editor|remove-object-from-photo|product-photos)?$/.test(p) && (p !== '/' || workbench) : true) {
     res.setHeader('Cross-Origin-Embedder-Policy', 'require-corp');
     if (html) res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
   }

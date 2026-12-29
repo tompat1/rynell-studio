@@ -50,6 +50,7 @@ const Footer = ({ onContactClick }) => {
             <h3 className="footer-group-title">Photo Editor</h3>
             <ul className="footer-group-list">
               <li><a href="/photo-editor">Edit a photo in layers</a></li>
+              <li><a href="/remove-object-from-photo">Remove an object</a></li>
               <li><a href="/enhance-photos">Enhance photos</a></li>
               <li><a href="/product-photos">Product photos</a></li>
             </ul>

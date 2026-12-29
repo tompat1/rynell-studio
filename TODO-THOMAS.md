@@ -155,25 +155,31 @@ The site is already live.
   3. After later deploys, run `npm run indexnow`. It sends only the changed pages.
 
 - [ ] **12. Google Search Console, after the Photo Editor launch** (added 2026-12-29). All 36 pages were checked live the same day: they answer correctly, each has its own title, description and canonical address, and they load fast on a phone. What is left is telling Google about the new pages.
-  1. **Sitemaps:** open the sitemap. It should say Success and 36 pages. If it still says 33 or fewer, submit `https://studio.rynell.org/sitemap.xml` again.
+  1. **Sitemaps:** open the sitemap. It should say Success and 37 pages once the page about removing objects is live (36 before that). If it says fewer, submit `https://studio.rynell.org/sitemap.xml` again.
   2. **Request indexing** for the pages below: paste the address in the search field at the top, wait, and press Request indexing. Once per page; asking again doesn't make it faster. There is a daily limit, so carry on the next day if Google says stop.
 
-     New since the last time (first):
+     What Google said on 2026-12-25: 9 pages indexed, 24 not. No errors. 20 are only queued ("Upptäckt", never visited), and 4 were visited on December 26 but not added yet ("Genomsökt").
+
+     Day 1, new pages:
      - [ ] `https://studio.rynell.org/photo-editor`
+     - [ ] `https://studio.rynell.org/remove-object-from-photo`
      - [ ] `https://studio.rynell.org/product-photos`
      - [ ] `https://studio.rynell.org/enhance-photos`
 
-     Changed a lot:
-     - [ ] `https://studio.rynell.org/`
+     Day 1 or 2, visited but not added:
      - [ ] `https://studio.rynell.org/pro`
-
-     Only if the inspection says "URL is not on Google":
-     - [ ] `https://studio.rynell.org/profile-picture-maker`
-     - [ ] `https://studio.rynell.org/linkedin-profile-picture-frame`
      - [ ] `https://studio.rynell.org/open-to-work-frame`
-     - [ ] `https://studio.rynell.org/image-to-vector`
      - [ ] `https://studio.rynell.org/png-to-svg`
-     - [ ] `https://studio.rynell.org/gif-maker`
+     - [ ] `https://studio.rynell.org/hiring-frame`
+
+     After that, a few a day of the queued ones:
+     - [ ] `https://studio.rynell.org/compress-pdf`
+     - [ ] `https://studio.rynell.org/compress-image`
+     - [ ] `https://studio.rynell.org/jpg-to-png`
+     - [ ] `https://studio.rynell.org/image-to-favicon`
+     - [ ] `https://studio.rynell.org/jpg-to-svg`
+     - [ ] `https://studio.rynell.org/guides/png-vs-svg`
+     - [ ] `https://studio.rynell.org/guides/why-is-my-pdf-so-big`
 
      Leave the rest to the sitemap. Terms, Privacy and Refunds never need it.
   3. **Indexing → Pages:** look at "Why pages aren't indexed". "Discovered" or "Crawled, currently not indexed" is normal for a site this new. Errors such as 404, redirect error or "Duplicate, Google chose different canonical" are not: send those to Claude.
@@ -183,7 +189,7 @@ The site is already live.
 
 ## Optional later
 
-- New pages for things the Photo Editor already does, each with its own words and example: remove an object from a photo, cut out with a magnetic lasso, sticker edge or outline around a photo, text effects.
+- New pages for things the Photo Editor already does, each with its own words and example: cut out with a magnetic lasso, sticker edge or outline around a photo, text effects.
 - A guide or two that link to the Photo Editor, Product photos and Enhance photos. None of the four guides do yet.
 - Swedish and Polish versions of the top pages (Profile Pic, LinkedIn frames), with `hreflang`. Only if you want to write the copy.
 - A short guide, e.g. "How to make your LinkedIn photo stand out", linking to the LinkedIn frame and profile picture size pages.

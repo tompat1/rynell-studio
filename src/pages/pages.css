@@ -219,3 +219,10 @@
 @media (max-width: 680px) {
   .page-main .about-portrait { float: none; width: min(300px, 100%); margin: 0 auto 1.8rem; }
 }
+
+/* Before and after, side by side, also on a phone: that is how the two are compared. */
+.page-pairs { display: grid; gap: 2.4rem; margin-top: 1.2rem; }
+.page-pair-shots { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; }
+.page-pair figure { position: relative; margin: 0; border: 3px solid #000; background: #000; overflow: hidden; }
+.page-pair img { display: block; width: 100%; height: auto; }
+.page-pair figcaption { position: absolute; left: 0; bottom: 0; padding: 0.3rem 0.55rem 0.2rem; background: var(--yellow); color: #000; font: 400 1.1rem/1.1 var(--font-heading); letter-spacing: 0.6px; }

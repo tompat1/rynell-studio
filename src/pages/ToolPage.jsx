@@ -1,4 +1,5 @@
 import PageShell from './PageShell';
+import BeforeAfter from './BeforeAfter';
 import Faq from './Faq';
 import EditorManual from './EditorManual';
 import { Inline, Section } from './RichText';
@@ -87,6 +88,7 @@ const ToolPage = ({ route }) => {
           </ol>
         </section>
       )}
+      {route.examples && <BeforeAfter {...route.examples} />}
       {route.sizeTable && <SizeTable />}
       {(route.sections || []).map((s) => <Section key={s.h} heading={s.h} blocks={s.blocks} />)}
       <section aria-labelledby="notes-heading">
