@@ -34,7 +34,7 @@ export const PUBLIC_CONFIG_DEFAULTS = {
   PRO_PRICE_CURRENCY: 'EUR', // ISO 4217
   PRO_PRICE_DISPLAY: '', // optional override for the label; empty = made from the amount, e.g. "€7"
   PRO_CHECKOUT_URL: '', // hosted checkout link from the provider (test mode first)
-  CREDITS_CHECKOUT_URL: '', // checkout link for a pack of AI credits; nothing about buying them shows while it is empty
+  CREDITS_CHECKOUT_URL: 'https://buy.polar.sh/polar_cl_IBcmcUzaqA047w0eYP6NhPOKJMpQLVQgB0Lkd2FyXwS', // for a pack of AI credits; '' hides everything about buying them
   CREDITS_PRICE_AMOUNT: '5', // the price of a pack, in PRO_PRICE_CURRENCY. Keep it in step with Polar
   TIP_URL: '', // Polar pay-what-you-want checkout link; tip links are hidden while empty
   ANALYTICS_PROVIDER: '', // 'plausible' | 'umami' | 'cloudflare'

@@ -57,7 +57,7 @@ try {
   assert.ok((await shop.evaluate(() => window.__rsEvents.map((e) => e.name))).join().includes('credits_checkout_start,credits_bought')); await shop.getByRole('button', { name: 'Close', exact: true }).click(); await shop.close(); ok('paid: it waits for the credits and says so');
   await page.bringToFront(); await page.evaluate(() => dispatchEvent(new Event('focus')));
   await page.waitForFunction(() => /150 AI credits added\. You have 150 now/.test(document.getElementById('status').textContent)); assert.equal(await page.isVisible('#credits-box'), false);
-  assert.equal(await page.textContent('#ai-style-cost'), 'Uses 1 AI credit. You have 150 bought credits.'); assert.deepEqual(await rings(page), ['extra 83']); await page.locator('#credits-about').scrollIntoViewIfNeeded(); await shot(page, 'back'); ok('back in the editor they are there, and the photo still is');
+  assert.equal(await page.textContent('#ai-style-cost'), 'Enough for 150 more AI styles or AI fills. You have 150 bought credits.'); assert.deepEqual(await rings(page), ['extra 83']); await page.locator('#credits-about').scrollIntoViewIfNeeded(); await shot(page, 'back'); ok('back in the editor they are there, and the photo still is');
   await page.click('#ai-style-go'); await page.waitForSelector('#ai-style-box[open]'); assert.equal(await page.textContent('#ai-style-left'), 'You have 150 bought credits.'); ok('and can be used');
 
   await page.click('#ai-style-no');

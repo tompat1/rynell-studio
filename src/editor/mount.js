@@ -1974,13 +1974,14 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
     $('credits').lastElementChild.textContent = c ? `${sum(c)} credit${sum(c) === 1 ? '' : 's'}` : '';
     const has = !c ? '' : [c.left || !c.extra ? `${c.left}${c.each ? ` of ${c.each}` : ''} left this month` : '', c.extra ? `${c.extra} bought${c.left ? '' : ` credit${c.extra === 1 ? '' : 's'}`}` : ''].filter(Boolean).join(', and ');
     const none = c && !sum(c) ? `No AI credits left.${renewal(c)}` : '';
-    $('ai-style-cost').textContent = none || `Uses 1 AI credit.${has && ` You have ${has}.`}`;
+    const worth = !c || none ? '' : sum(c) === 1 ? 'Enough for 1 more AI style or AI fill.' : `Enough for ${sum(c)} more AI styles or AI fills.`;
+    $('ai-style-cost').textContent = none || (has ? `${worth} You have ${has}.` : 'Each picture uses 1 AI credit.');
     for (const p of [$('ai-left'), $('ai-style-left')]) { p.textContent = none || (has && `You have ${has}.`); p.hidden = !has; }
-    $('credits-none').textContent = c && !none ? `You have ${has}.` : `You have used all your AI credits.${c ? renewal(c) : ''}`;
+    $('credits-none').textContent = c && !none ? `${worth} You have ${has}.` : `You have used all your AI credits.${c ? renewal(c) : ''}`;
     $('credits-pack').hidden = $('credits-more').hidden = !ai?.buy;
     $('credits-buy').hidden = $('credits-about').hidden = !ai?.buy || !c;
     if (!ai) return;
-    const about = `${aboutFill} ${none || `Each spot uses 1 AI credit.${has && ` You have ${has}.`}`}`;
+    const about = `${aboutFill} ${none || `Each spot uses 1 AI credit. ${worth}`.trim()}`;
     $('ai').dataset.tip = about;
     $('ai').setAttribute('aria-description', about);
   }

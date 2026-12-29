@@ -34,19 +34,19 @@ What's left after trim-3. Everything here needs your accounts or your decisions.
   2. ~~Polar → Settings → Domains: verify the domain~~ (done 2026-12-19). For Apple Pay and Google Pay, `studio.rynell.org` has a line of its own under Settings → Embedding (added 2026-12-29): the automatic `*.rynell.org` is not enough, so keep it. Apple Pay shows in the window (checked in Safari on a Mac 2026-12-29). Someone logged in to Link sees their Link card first instead.
   3. ~~Upload the square product picture and logo~~ (done 2026-12-29).
   4. ~~Buy Pro once with a one-use 100% discount code~~ (done 2026-12-29: bought, and Pro unlocked).
-- [ ] **5c. Sell AI credits** (added 2026-12-29). Everything is built. The buttons stay hidden until step 4 is done.
+- [ ] **5c. Sell AI credits** (added 2026-12-29). The buttons are live since 2026-12-29. Steps 1 to 4 are done; **step 5, the test purchase, is left**. To hide the buttons: empty `CREDITS_CHECKOUT_URL` in `src/config/publicConfig.js`.
   1. Polar → Products → New product. Name: `150 AI credits`. One-time purchase, €5, tax the same way as Pro. **No benefits: not the license key**, or buyers get a second Pro key. Description:
 
      ```markdown
      150 extra AI credits for Rynell Studio Pro. Enough for 150 AI styles or 150 spots with AI fill in the Photo Editor, or any mix of the two: 5 times what Pro gives you in a month.
 
-     You need Rynell Studio Pro. **Buy them with the button in the Photo Editor or on the Pro page**, so they end up on your key. They are added by themselves within a minute.
+     You need Rynell Studio Pro. Buy them with the button in the Photo Editor or on the Pro page, so they end up on your key. They are added by themselves within a minute.
 
      They don't expire, and your 30 monthly credits are used first. One payment, no subscription. Full refund within 14 days if you haven't used any of them.
      ```
   2. Copy the product ID (⋯ on the product), and make a checkout link for it (Products → Checkout links). Give both to Claude: the ID goes in `wrangler.toml` as `CREDITS_PRODUCT_ID`. Neither is a secret.
   3. Polar → Settings → Webhooks → Add endpoint. URL `https://rynell-ai-gateway.thomasrynell.workers.dev/api/polar`, format Raw, events `order.paid` and `order.refunded`. Copy the secret (it is shown once), run `npx wrangler secret put POLAR_WEBHOOK_SECRET` in the project folder and paste it there. Don't paste it in a chat.
-  4. Cloudflare → Pages → rynell-studio → Settings → Environment variables: `CREDITS_CHECKOUT_URL` = the checkout link. Then redeploy.
+  4. The checkout link is `CREDITS_CHECKOUT_URL` in `src/config/publicConfig.js`.
   5. Buy a pack once with a one-use 100% discount code, and see that 150 credits show up in the editor. Then refund it in Polar if you can, and see that they go away.
 
   Refunds: a pack is only refunded if none of it was used. Ask Claude to look up the order, or see `execution/ai_credits.ts` (`/api/credits/order`). If an order has no Pro key on it, you get an email.

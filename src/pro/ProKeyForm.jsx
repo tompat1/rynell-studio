@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { usePro } from './ProContext';
 
-/** "I have a key" form, used in the Pro panel and on /pro. */
-const ProKeyForm = ({ onActivated, autoFocus = false }) => {
+/** "I have a key" form, used in the Pro panel, after the checkout and on /pro. Both of the last can be on the page with the first, so /pro gives its own `id`. */
+const ProKeyForm = ({ onActivated, autoFocus = false, id = 'pro-license-key', label = 'License key' }) => {
   const { activate } = usePro();
   const [key, setKey] = useState('');
   const [busy, setBusy] = useState(false);
@@ -25,10 +25,10 @@ const ProKeyForm = ({ onActivated, autoFocus = false }) => {
 
   return (
     <form className="pro-key-form" onSubmit={submit}>
-      <label htmlFor="pro-license-key">License key</label>
+      <label htmlFor={id}>{label}</label>
       <div className="pro-key-row">
         <input
-          id="pro-license-key"
+          id={id}
           type="text"
           inputMode="text"
           autoComplete="off"
@@ -38,14 +38,14 @@ const ProKeyForm = ({ onActivated, autoFocus = false }) => {
           onChange={(e) => setKey(e.target.value)}
           autoFocus={autoFocus}
           aria-invalid={Boolean(error)}
-          aria-describedby={error ? 'pro-key-error' : undefined}
+          aria-describedby={error ? `${id}-error` : undefined}
         />
         <button type="submit" className="pro-btn primary" disabled={busy || !key.trim()}>
           {busy ? 'Checking…' : 'Unlock Pro'}
         </button>
       </div>
       {error && (
-        <p id="pro-key-error" className="pro-key-error" role="alert">
+        <p id={`${id}-error`} className="pro-key-error" role="alert">
           {error}
         </p>
       )}

@@ -75,6 +75,7 @@ const ProPage = ({ route }) => {
           <li>14-day refund</li>
         </ul>
         <OfferActions />
+        {!isPro && <ProKeyForm id="pro-page-key" label="I have a key" />}
       </section>
 
       <section className="pro-page-why" aria-labelledby="pro-why">
@@ -139,17 +140,10 @@ const ProPage = ({ route }) => {
       <section className="pro-page-closing" aria-labelledby="pro-closing">
         <h2 id="pro-closing">{isPro ? 'You have every extra' : `Every extra for ${price}`}</h2>
         {!isPro && (
-          <p>Pay once at checkout, get a license key by email, paste it into “I have a key”. Changed your mind? Ask within 14 days for a full refund.</p>
+          <p>Pay once at checkout, get a license key by email, paste it into <a href="#pro-page-key">“I have a key”</a>. Changed your mind? Ask within 14 days for a full refund.</p>
         )}
         <OfferActions bottom />
       </section>
-
-      {!isPro && (
-        <section className="pro-key-section pro-page-key" aria-labelledby="pro-have-key">
-          <h2 id="pro-have-key">I have a key</h2>
-          <ProKeyForm />
-        </section>
-      )}
 
       <Faq items={PRO_FAQ} fold />
 

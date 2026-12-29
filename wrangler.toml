@@ -6,7 +6,7 @@ compatibility_flags = [ "nodejs_compat", "rpc" ]
 [vars]
 PUBLIC_R2_URL = "https://storage.rynell.org"
 # "150 AI credits" in Polar: Products → the product → ⋯ → Copy product ID. Empty: nobody can buy them.
-CREDITS_PRODUCT_ID = ""
+CREDITS_PRODUCT_ID = "a2580398-fce3-4712-a5f5-22a261630fff"
 
 [ai]
 binding = "AI"

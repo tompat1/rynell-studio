@@ -71,7 +71,7 @@ try {
 
   await pro(true); await page.waitForFunction(() => document.querySelector('.editor').classList.contains('is-pro'));
   await page.waitForFunction(() => document.getElementById('credits').textContent === '30 credits'); assert.match(looked[0], /test-key/); assert.equal(looked.length, 1);
-  assert.equal(await page.textContent('#ai-style-cost'), 'Uses 1 AI credit. You have 30 of 30 left this month.'); ok('Pro sees how many credits are left');
+  assert.equal(await page.textContent('#ai-style-cost'), 'Enough for 30 more AI styles or AI fills. You have 30 of 30 left this month.'); ok('Pro sees how many credits are left');
   await page.click('#ai-style-go'); await page.waitForSelector('#ai-style-box[open]'); assert.equal(await page.textContent('#ai-style-left'), 'You have 30 of 30 left this month.'); await shot('ask'); await page.keyboard.press('Escape'); await page.waitForFunction(() => !document.getElementById('ai-style-box').open);
   await page.click('#ai-style-go'); await page.click('#ai-style-no'); assert.equal(asks.length, 0); assert.equal(await page.evaluate(() => localStorage.getItem('editor-ai-style-ok')), null); ok('it asks first, and no means no');
   answer = () => ({ json: { images: [red], left: 29 }, wait: 500 });
