@@ -55,5 +55,6 @@
   .checkout-price { align-self: start; margin: 0.15rem 0 0; font-size: 0.95rem; }
   .checkout-price b { font-size: 1.6rem; vertical-align: -0.1rem; }
   .checkout-offer ul, .checkout-small { display: none; }
+  .checkout-pack .checkout-small { display: block; grid-column: 1 / -1; margin: 0.5rem 0 0; font-size: 0.8rem; }
   .checkout-pay { border: 0; border-top: 4px solid #000; }
 }

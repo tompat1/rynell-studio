@@ -14,6 +14,7 @@ page.on('pageerror', (e) => problems.push(e.message));
 page.on('console', (m) => { if (m.type() === 'error') problems.push(`${m.text()} ${m.location().url}`); });
 page.on('dialog', (d) => d.accept());
 await ctx.route(/\/api\/send/, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{}' }));
+await ctx.route(/\/api\/credits/, (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: '{"left":30,"each":30,"renews":"1 January"}' }));
 const url = process.env.EDITOR_URL || 'http://localhost:5199/';
 if (/localhost/.test(url)) await ctx.route(/storage\.rynell\.org.*realesr\.onnx/, async (r) => r.fulfill({ status: 200, contentType: 'application/octet-stream', headers: { 'access-control-allow-origin': '*', 'cross-origin-resource-policy': 'cross-origin' }, body: await fs.readFile(new URL('../files/realesr.onnx', import.meta.url)) }));
 const ok = (t) => console.log('ok', t);

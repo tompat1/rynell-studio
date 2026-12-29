@@ -44,8 +44,9 @@ const AI_EXAMPLES = { game, manga, anime, cyber, eighties, sixties, soul, comic 
  * Puts the editor in `root`. Returns { stop, refresh }: `stop` takes it away again; call `refresh`
  * when the answer of `isPro` has changed. `askPro(id)` is called when someone without Pro wants an
  * extra, and with null when a note about it can go.
- * `ai`: { url, styleUrl, who } where AI fill sends part of the photo and AI styles the picture, and a
- * function with the fields that say who asks (the Pro key). Without it there is neither.
+ * `ai`: { url, styleUrl, who, credits, buy } where AI fill sends part of the photo and AI styles the picture;
+ * `who` gives the fields that say who asks (the Pro key). Without `ai` there is neither. `credits` asks how many
+ * AI credits are left: { left, extra, each, renews }, or null. `buy`: { label, open } to get more of them.
  * `onUse(what, detail)`: told when someone opens something ('open'), makes layers ('layers', 'all' or
  * 'pick', once each for a photo), enhances the photo ('enhance'), uses AI fill ('fill'), begins with a template ('template', which), makes a picture
  * bigger ('bigger', how much) or saves ('save', the format). For counting; never gets anything of the photo.
@@ -516,6 +517,7 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
     setTool(tool);
     zoom.fit();
     root.scrollIntoView(); // all of it, on a page with more on it
+    loadCredits();
     toPhoto();
   }
 
@@ -1947,6 +1949,76 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
   }
   $('styles').ontoggle = previewSoon;
 
+  // --- AI credits -----------------------------------------------------------------------------------
+  // The gateway counts them. This only shows them, and what it shows can be old if Pro is used elsewhere too.
+  let credits = null; // { left, extra, each, renews }: extra are the bought ones
+  let creditsAsked = 0;
+  let buying = null; // how many bought ones there were when the checkout was opened
+  const aboutFill = $('ai').dataset.tip;
+  const sum = (c) => c.left + c.extra;
+  const noCredits = () => isPro() && credits && !sum(credits);
+  const renewal = (c) => (c.renews ? ` You get ${c.each} new ones on ${c.renews}.` : '');
+  function showCredits() {
+    const c = isPro() ? credits : null;
+    $('credits').textContent = c ? `${sum(c)} credit${sum(c) === 1 ? '' : 's'}` : '';
+    const has = !c ? '' : [c.left || !c.extra ? `${c.left}${c.each ? ` of ${c.each}` : ''} left this month` : '', c.extra ? `${c.extra} bought${c.left ? '' : ` credit${c.extra === 1 ? '' : 's'}`}` : ''].filter(Boolean).join(', and ');
+    const none = c && !sum(c) ? `No AI credits left.${renewal(c)}` : '';
+    $('ai-style-cost').textContent = none || `Uses 1 AI credit.${has && ` You have ${has}.`}`;
+    for (const p of [$('ai-left'), $('ai-style-left')]) { p.textContent = none || (has && `You have ${has}.`); p.hidden = !has; }
+    $('credits-none').textContent = c && !none ? `You have ${has}.` : `You have used all your AI credits.${c ? renewal(c) : ''}`;
+    $('credits-pack').hidden = $('credits-more').hidden = !ai?.buy;
+    $('credits-buy').hidden = !ai?.buy || !c;
+    if (!ai) return;
+    const about = `${aboutFill} ${none || `Each spot uses 1 AI credit.${has && ` You have ${has}.`}`}`;
+    $('ai').dataset.tip = about;
+    $('ai').setAttribute('aria-description', about);
+  }
+  async function loadCredits() {
+    if (!ai?.credits || !isPro() || !doc) return;
+    const asked = ++creditsAsked;
+    const answer = await ai.credits();
+    if (asked !== creditsAsked || signal.aborted || !answer) return; // something was used in the meantime, or nobody knows
+    credits = answer;
+    showCredits();
+    if (buying !== null && credits.extra > buying) {
+      say(`${credits.extra - buying} AI credits added. You have ${sum(credits)} now.`);
+      buying = null;
+      $('credits-box').close();
+    }
+  }
+  /** After a use: remembers what is left, and says it. */
+  function spent(now) {
+    if (!now) return '';
+    creditsAsked++;
+    credits = { ...credits, ...now };
+    showCredits();
+    return ` ${sum(now)} AI credit${sum(now) === 1 ? '' : 's'} left${now.extra ? '' : ' this month'}.`;
+  }
+  /** Before a use: false when there are no credits, and then it says so and where to get them. */
+  async function hasCredits() {
+    if (noCredits()) await loadCredits(); // perhaps there are new ones
+    if (!noCredits()) return true;
+    if (doc && !$('credits-box').open) $('credits-box').showModal();
+    return false;
+  }
+  if (ai?.buy) {
+    for (const b of [$('credits-buy'), $('credits-more')]) {
+      b.textContent = ai.buy.label;
+      b.onclick = () => { buying = credits?.extra ?? 0; ai.buy.open(); };
+    }
+    // Back from the checkout: the credits can take a moment.
+    listen('focus', async () => {
+      for (const wait of [0, 3000, 6000, 12000]) {
+        await new Promise((done) => { setTimeout(done, wait); });
+        if (buying === null || signal.aborted) return;
+        await loadCredits();
+      }
+    });
+  }
+  $('credits-no').onclick = () => $('credits-box').close();
+  $('credits-box').onclick = (e) => { if (e.target === $('credits-box')) $('credits-box').close(); }; // outside it
+  $('credits-box').onclose = () => toPhoto();
+
   // --- AI styles ------------------------------------------------------------------------------------
   // Sends the picture, so it asks before the first time. What comes back is a layer over everything but
   // the texts on top: the photo stays under it.
@@ -1971,10 +2043,11 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
     b.onclick = () => { aiStyleId = id; aiStylesPanel(); };
     return b;
   }));
-  $('ai-style-go').onclick = () => {
+  $('ai-style-go').onclick = async () => {
     if (picksRunning || drag || stroke) return;
     if (!isPro()) { askPro('editor-ai-styles'); return; }
     askPro(null);
+    if (!(await hasCredits())) return;
     if (aiStyleAgreed) redraw();
     else $('ai-style-box').showModal();
   };
@@ -2002,7 +2075,8 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
     list();
     say(`Redrawing as ${AI_STYLES[id]}…`, true);
     try {
-      const { left, ...picture } = await aiStyle({ f: { ...frame() }, scene }, id, ai, Math.floor(Math.random() * 1e9));
+      const { credits: now, ...picture } = await aiStyle({ f: { ...frame() }, scene }, id, ai, Math.floor(Math.random() * 1e9));
+      const count = spent(now);
       if (photo !== opened) return;
       if (drag) endDrag();
       picksRunning--;
@@ -2014,8 +2088,9 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
       layers.splice(layers.findLastIndex((l) => !l.text) + 1, 0, layer);
       onUse('aiStyle', id);
       update();
-      say(`Done: “${layer.label}” is a new layer over your photo.${left === undefined ? '' : ` ${left} AI style${left === 1 ? '' : 's'} left this month.`}`);
+      say(`Done: “${layer.label}” is a new layer over your photo.${count}`);
     } catch (err) {
+      loadCredits();
       if (photo !== opened) return;
       picksRunning--;
       list();
@@ -2032,6 +2107,9 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
     fill('s-look', [new Option('None', ''), ...Object.entries(LOOKS).map(([id, name]) => new Option(mark(name), id))]);
     fill('s-fx', [new Option('None', ''), ...Object.entries(EFFECTS).map(([id, e]) => new Option(mark(e.name), id))]);
     if (doc) list();
+    if (!isPro()) credits = null;
+    showCredits();
+    if (!credits) loadCredits();
     bigger.refresh();
     posts.refresh();
   }
@@ -2198,13 +2276,14 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
   const FILL_OK = 'editor-ai-ok';
   let fillAgreed = false;
   try { fillAgreed = Boolean(localStorage.getItem(FILL_OK)); } catch { /* storage is off: it asks once a visit */ }
-  function askFill() {
+  async function askFill() {
     if (!openHoles().length || picksRunning) return;
     if (!isPro()) {
       askPro('editor-ai-fill');
       fillNote = true;
       return;
     }
+    if (!(await hasCredits())) return;
     if (fillAgreed) fillHoles();
     else $('ai-box').showModal();
   }
@@ -2267,6 +2346,8 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
       }
       // Each spot is a fill of its own: one that fails doesn't take the others with it.
       const answers = await Promise.allSettled(jobs);
+      const count = spent(answers.map((r) => r.value?.credits).filter(Boolean).sort((a, b) => sum(a) - sum(b))[0]);
+      if (answers.some((r) => r.status === 'rejected')) loadCredits();
       if (photo !== opened) return;
       const results = answers.map((r) => r.value).filter(Boolean);
       const failed = answers.find((r) => r.status === 'rejected')?.reason;
@@ -2279,6 +2360,7 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
       }
       onUse('fill');
       results.failed = failed;
+      results.count = count;
       const token = nextId++;
       const back = results.find((r) => r.host === undefined);
       paintJobs[token] = results;
@@ -2355,8 +2437,7 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
     const done = new Set(results.flatMap((r) => r.holes.map((c) => c.id)));
     cuts = cuts.map((c) => (done.has(c.id) ? { ...c, ai: true } : c));
     update();
-    const left = Math.min(...results.map((r) => r.left ?? Infinity));
-    const count = left === Infinity ? '' : ` ${left} AI fill${left === 1 ? '' : 's'} left this month.`;
+    const { count } = results;
     say(results.failed ? `Filled in part. ${results.failed.message}${count}` : `Filled. Click AI fill again for another version, or Undo to go back.${count}`);
   }
 

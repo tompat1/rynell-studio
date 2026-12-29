@@ -8,6 +8,7 @@ export const SITE_CONFIG = { ...PUBLIC_CONFIG_DEFAULTS, ...injected };
 
 export const SITE_URL = SITE_CONFIG.SITE_URL;
 export const PRO_CHECKOUT_URL = SITE_CONFIG.PRO_CHECKOUT_URL;
+export const CREDITS_CHECKOUT_URL = SITE_CONFIG.CREDITS_CHECKOUT_URL;
 export const TIP_URL = SITE_CONFIG.TIP_URL;
 /** The analytics service this build loads: 'plausible', 'umami', 'cloudflare', or '' for none. */
 export const ANALYTICS_PROVIDER = SITE_CONFIG.ANALYTICS_ID ? (SITE_CONFIG.ANALYTICS_PROVIDER || '').toLowerCase() : '';
@@ -36,3 +37,6 @@ export const PRO_PRICE_DISPLAY = explicitDisplay || formatPrice(PRO_PRICE_AMOUNT
 
 /** Price label for UI copy, e.g. "€7". Set the price once, as PRO_PRICE_AMOUNT in publicConfig.js. */
 export const proPriceLabel = () => PRO_PRICE_DISPLAY || 'Price TBD';
+
+/** The price of a pack of AI credits, e.g. "€5". */
+export const creditsPriceLabel = () => formatPrice(SITE_CONFIG.CREDITS_PRICE_AMOUNT, PRO_PRICE_CURRENCY);

@@ -5,8 +5,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { usePro } from './ProContext';
 import ProKeyForm from './ProKeyForm';
-import { PRO_FEATURES } from './proFeatures';
-import { PRO_CHECKOUT_URL, proPriceLabel } from '../config/site';
+import { AI_CREDITS, AI_PACK, PRO_FEATURES } from './proFeatures';
+import { loadCredits, packUrl } from './credits';
+import { creditsPriceLabel, PRO_CHECKOUT_URL, proPriceLabel } from '../config/site';
+import { track } from '../utils/analytics';
 import stickerSvg from '../assets/brand/rynell-studio-sticker.svg';
 import './checkout.css';
 
@@ -14,31 +16,83 @@ const FROM_POLAR = ['https://polar.sh', 'https://sandbox.polar.sh'];
 const SLOW_MS = 12000;
 const LOCK_MS = 60000; // never locked in for longer than this, whatever happens to the payment
 
-const POINTS = [
+const PRO_POINTS = [
   `${PRO_FEATURES.length} extras in five tools`,
-  '20 AI styles a month, with a daily maximum shared by all customers',
+  `${AI_CREDITS} AI credits a month, for AI styles and AI fill`,
   '50 product photos at once',
   'Pictures up to four times bigger',
   'Animated frames, video and PDF export'
 ];
+const PACK_POINTS = [
+  'For AI styles and AI fill in the Photo Editor',
+  'They don’t expire',
+  `Your ${AI_CREDITS} monthly credits are used first`,
+  'For your Pro key, in every browser where you unlocked it'
+];
 
-const frameUrl = () => {
-  const url = new URL(PRO_CHECKOUT_URL);
+const frameUrl = (link) => {
+  const url = new URL(link);
   url.searchParams.set('embed', 'true');
   url.searchParams.set('embed_origin', window.location.origin);
   url.searchParams.set('theme', 'dark');
   return url.toString();
 };
 
-const Checkout = () => {
+/** After paying for credits: they are there when Polar has told the gateway, which takes a few seconds. */
+const CreditsDone = ({ before, close }) => {
+  const [now, setNow] = useState(null);
+  const [late, setLate] = useState(false);
+  useEffect(() => {
+    let timer;
+    let tries = 0;
+    const look = async () => {
+      const c = await loadCredits();
+      if (timer === null) return;
+      if (c && c.extra > before) setNow(c);
+      else if (++tries > 15) setLate(true);
+      else timer = window.setTimeout(look, 2500);
+    };
+    timer = window.setTimeout(look, 1000);
+    return () => { window.clearTimeout(timer); timer = null; };
+  }, [before]);
+  return (
+    <div className="checkout-done">
+      <h3>{now ? 'Credits added' : 'Thank you!'}</h3>
+      <p role="status">
+        {now ? `You have ${now.left + now.extra} AI credits now. If the Photo Editor is open in another tab, go back to it and carry on.`
+          : late ? 'Your payment went through, but the credits aren’t here yet. They can take a few minutes. If they don’t show up, write to us with the order number from your receipt, and we’ll sort it out.'
+            : 'Adding your credits…'}
+      </p>
+      <button type="button" className="pro-btn ghost" onClick={close}>Close</button>
+    </div>
+  );
+};
+
+const Checkout = ({ what }) => {
   const { closeCheckout, isPro } = usePro();
   const dialogRef = useRef(null);
-  const [src] = useState(frameUrl);
-  const [step, setStep] = useState('loading'); // loading | slow | form | paying | done
+  const pack = what === 'credits';
+  const [link, setLink] = useState(pack ? null : PRO_CHECKOUT_URL);
+  const [before, setBefore] = useState(0); // bought credits, before this pack
+  const [step, setStep] = useState('loading'); // loading | slow | form | paying | done | unknown
   const stepRef = useRef(step);
   useEffect(() => { stepRef.current = step; }, [step]);
 
   const close = useCallback(() => { if (stepRef.current !== 'paying') closeCheckout(); }, [closeCheckout]);
+
+  // Credits go to a Pro key, so the order has to say which one. Without that there is nothing to pay for.
+  useEffect(() => {
+    if (!pack) return undefined;
+    let here = true;
+    track('credits_checkout_start');
+    loadCredits().then((c) => {
+      if (!here) return;
+      if (!c?.ref) { setStep('unknown'); return; }
+      setBefore(c.extra);
+      setLink(packUrl(c.ref).toString());
+    });
+    return () => { here = false; };
+  }, [pack]);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -54,7 +108,10 @@ const Checkout = () => {
         window.clearTimeout(lock);
         lock = window.setTimeout(() => setStep((s) => (s === 'paying' ? 'form' : s)), LOCK_MS);
       }
-      if (data.event === 'success') setStep('done');
+      if (data.event === 'success') {
+        setStep('done');
+        if (pack) track('credits_bought');
+      }
     };
     window.addEventListener('message', onMessage);
     const slow = window.setTimeout(() => setStep((s) => (s === 'loading' ? 'slow' : s)), SLOW_MS);
@@ -65,19 +122,19 @@ const Checkout = () => {
       document.body.classList.remove('drawer-open');
       dialog.close();
     };
-  }, [close]);
+  }, [close, pack]);
 
   return (
-    <dialog ref={dialogRef} className="checkout" aria-labelledby="checkout-title" onCancel={(e) => { e.preventDefault(); close(); }}>
+    <dialog ref={dialogRef} className={pack ? 'checkout checkout-pack' : 'checkout'} aria-labelledby="checkout-title" onCancel={(e) => { e.preventDefault(); close(); }}>
       <div className="checkout-offer">
         <img src={stickerSvg} alt="" width={1071} height={1080} className="checkout-art" />
-        <h2 id="checkout-title">Rynell Studio <span>Pro</span></h2>
-        <p className="checkout-price"><b>{proPriceLabel()}</b> once, no subscription</p>
-        <ul>{POINTS.map((p) => <li key={p}>{p}</li>)}</ul>
-        <p className="checkout-small">Full refund within 14 days. Payment by Polar, our merchant of record.</p>
+        <h2 id="checkout-title">{pack ? AI_PACK : 'Rynell Studio'} <span>{pack ? 'AI credits' : 'Pro'}</span></h2>
+        <p className="checkout-price"><b>{pack ? creditsPriceLabel() : proPriceLabel()}</b> once, no subscription</p>
+        <ul>{(pack ? PACK_POINTS : PRO_POINTS).map((p) => <li key={p}>{p}</li>)}</ul>
+        <p className="checkout-small">{pack ? 'Full refund within 14 days if you haven’t used any of them.' : 'Full refund within 14 days.'} Payment by Polar, our merchant of record.</p>
       </div>
       <div className="checkout-pay">
-        {step === 'done' ? (
+        {step === 'done' && pack ? <CreditsDone before={before} close={close} /> : step === 'done' ? (
           <div className="checkout-done">
             <h3>{isPro ? 'Pro is unlocked' : 'Thank you!'}</h3>
             {isPro ? <p>Every extra is ready to use in this browser.</p> : (
@@ -90,16 +147,16 @@ const Checkout = () => {
           </div>
         ) : (
           <>
-            <iframe
-              src={src}
+            {link && <iframe
+              src={frameUrl(link)}
               title="Payment form"
-              className={step === 'loading' || step === 'slow' ? 'waiting' : ''}
+              className={step === 'form' || step === 'paying' ? '' : 'waiting'}
               allow={`payment 'self' ${FROM_POLAR.join(' ')}; publickey-credentials-get 'self' ${FROM_POLAR.join(' ')}`}
-            />
-            {(step === 'loading' || step === 'slow') && (
+            />}
+            {(step === 'loading' || step === 'slow' || step === 'unknown') && (
               <div className="checkout-wait">
-                <p role="status">{step === 'loading' ? 'Opening the payment form…' : 'The payment form is taking too long.'}</p>
-                {step === 'slow' && <a className="pro-btn primary" href={PRO_CHECKOUT_URL} target="_blank" rel="noopener noreferrer">Open the payment page</a>}
+                <p role="status">{step === 'loading' ? 'Opening the payment form…' : step === 'slow' ? 'The payment form is taking too long.' : 'Your Pro key could not be checked right now, so nothing can be bought. Try again in a minute.'}</p>
+                {step === 'slow' && link && <a className="pro-btn primary" href={link} target="_blank" rel="noopener noreferrer">Open the payment page</a>}
                 <button type="button" className="pro-btn ghost" onClick={close}>Cancel</button>
               </div>
             )}
@@ -110,6 +167,9 @@ const Checkout = () => {
   );
 };
 
-const CheckoutWindow = () => (usePro().checkout ? <Checkout /> : null);
+const CheckoutWindow = () => {
+  const { checkout } = usePro();
+  return checkout ? <Checkout key={checkout} what={checkout} /> : null;
+};
 
 export default CheckoutWindow;

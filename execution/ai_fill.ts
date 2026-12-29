@@ -41,8 +41,7 @@ export async function makeVersions(env: AiEnv, picture: Picture, prompt = PROMPT
   return [...images];
 }
 
-// The site names the 10 a month too: proFeatures.js, toolPages.js, LegalPages.jsx and TODO-THOMAS.md (Polar).
-const JOB = { id: 'fill', name: 'AI fill', names: 'AI fills', perMonth: 10, pictures: VERSIONS, run: (env: AiEnv, picture: Picture) => makeVersions(env, picture) };
+const JOB = { name: 'AI fill', pictures: VERSIONS, run: (env: AiEnv, picture: Picture) => makeVersions(env, picture) };
 
 const OLD_JOB = { ...JOB, run: (env: AiEnv, picture: Picture) => makeVersions(env, picture, BLUR) };
 

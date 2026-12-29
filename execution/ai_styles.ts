@@ -28,8 +28,7 @@ const KEEP =
 export const hasStyle = (id: unknown): id is string => typeof id === 'string' && Object.hasOwn(STYLES, id);
 export const makeStyle = async (env: AiEnv, id: string, picture: Picture) => [await askModel(env, `Redraw this photo as ${STYLES[id]}${KEEP}`, picture)];
 
-// The site names the 20 a month too: proFeatures.js, toolPages.js, LegalPages.jsx and TODO-THOMAS.md (Polar).
-const JOB = { id: 'style', name: 'AI style', names: 'AI styles', perMonth: 20, pictures: 1 };
+const JOB = { name: 'AI styles', pictures: 1 };
 
 export const handleStyle = (request: Request, env: GuardEnv & AiEnv, headers: HeadersInit) => handlePicture(request, env, headers, (input) => {
   const id = input.get('style');

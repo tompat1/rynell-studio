@@ -1,3 +1,10 @@
+import { CREDITS_CHECKOUT_URL, creditsPriceLabel } from '../config/site';
+
+/** AI credits a month for each key, for AI styles and AI fill together. The gateway counts them: CREDITS in execution/ai_credits.ts. Also in src/editor/markup.html and TODO-THOMAS.md (Polar). */
+export const AI_CREDITS = 30;
+/** In one bought pack: PACK in execution/ai_credits.ts, and the product in Polar. */
+export const AI_PACK = 150;
+
 // What Rynell Studio Pro unlocks, per tool. Shared by the Pro panel, /pro, the Pro note and JSON-LD.
 // Only new features go here: nothing that is free today moves behind Pro (PRO_FREE_PROMISE).
 export const PRO_FEATURES = [
@@ -9,7 +16,7 @@ export const PRO_FEATURES = [
   { id: 'backdrops', tool: 'Profile Pic', title: 'Backdrops', text: 'Put a gradient, a spotlight glow, halftone dots or a blurred copy of your own background behind the cut-out.' },
   { id: 'looks', tool: 'Profile Pic', title: 'Photo looks', text: 'Black & white, duotone in your frame colour, warm, cool or punchy, with a strength slider.' },
   { id: 'banner', tool: 'Profile Pic', title: 'Matching banner', text: 'A LinkedIn cover (1584 × 396) or X header (1500 × 500) in your frame colours and font, with your own line of text.' },
-  { id: 'editor-ai-styles', tool: 'Photo Editor', title: 'AI styles', text: 'AI redraws your whole picture as a game cover, manga, anime, cyberpunk, retro 80s, a 60s hippie poster, a 70s soul sleeve or a pop comic, with a new background to match. 20 a month. All customers share a daily maximum, so it can pause until midnight UTC. It sends the picture to Cloudflare, and asks first.' },
+  { id: 'editor-ai-styles', tool: 'Photo Editor', title: 'AI styles', text: `AI redraws your whole picture as a game cover, manga, anime, cyberpunk, retro 80s, a 60s hippie poster, a 70s soul sleeve or a pop comic, with a new background to match. Uses 1 of your ${AI_CREDITS} AI credits a month. It sends the picture to Cloudflare, and asks first.` },
   { id: 'editor-products', tool: 'Photo Editor', title: 'Batch product photos', text: 'Up to 50 product photos at once: each product cut out, on white, your colour or nothing, with a shadow, at the sizes Shopify, Amazon, Etsy, eBay and Instagram use, in one ZIP. It runs on your device, with no limit.' },
   { id: 'editor-enhance', tool: 'Photo Editor', title: 'Batch enhance', text: 'Better light, colour and sharpness for up to 50 photos at once, each one measured by itself, saved in one ZIP. It runs on your device, with no limit. One photo at a time is free.' },
   { id: 'editor-brand', tool: 'Photo Editor', title: 'Brand kit', text: 'Save your name, web address, logo, four colours and two fonts, also your own font files, and use them in everything you make in the editor. The colours can come straight from your logo. It is kept on your device.' },
@@ -19,7 +26,7 @@ export const PRO_FEATURES = [
   { id: 'editor-looks', tool: 'Photo Editor', title: 'Looks for each layer', text: 'Black & white, duotone in your colour, warm, cool or punchy, on one layer or only the background. Keep a person in colour on a black-and-white photo.' },
   { id: 'editor-fonts', tool: 'Photo Editor', title: 'Premium text fonts', text: 'Bangers, Anton, Bungee and Archivo Black in the Text tool.' },
   { id: 'editor-shapes', tool: 'Photo Editor', title: 'Every post shape at once', text: 'One design as a square, portrait, story, wide and link picture, in one ZIP. Each one is placed around your layers, and you can slide it or show the whole picture on a blurred background.' },
-  { id: 'editor-ai-fill', tool: 'Photo Editor', title: 'AI fill', text: 'Redraw the space behind something you moved or removed with a bigger AI model. 10 fills a month. All customers share a daily maximum, so it can pause until midnight UTC. It sends that part of the photo to Cloudflare, and asks first.' },
+  { id: 'editor-ai-fill', tool: 'Photo Editor', title: 'AI fill', text: `Redraw the space behind something you moved or removed with a bigger AI model. Uses 1 of your ${AI_CREDITS} AI credits a month. It sends that part of the photo to Cloudflare, and asks first.` },
   { id: 'gif-video', tool: 'GIF Maker', title: 'Video export', text: 'Save your animation as an MP4 or WebM video (whichever your browser records), for places that take video but not GIFs.' },
   { id: 'gif-captions', tool: 'GIF Maker', title: 'Captions', text: 'Put a line of text over every frame, at the top or bottom, in one of five bold fonts.' },
   { id: 'gif-from-video', tool: 'GIF Maker', title: 'Video to GIF', text: 'Drop an MP4, WebM or MOV clip, pick the start, end, frame rate and width, and it becomes frames you can edit like any other.' },
@@ -84,8 +91,12 @@ export const PRO_FAQ = [
   },
   {
     q: 'How many AI styles and AI fills do I get?',
-    a: '20 AI styles and 10 AI fills a month with each key, starting over on the 1st. Every picture counts as one AI style, and every spot as one AI fill. Trying again counts again, but one that fails isn’t counted. All customers share a small daily maximum, so both can pause until midnight UTC. The Photo Editor’s own styles and fill run on your device, are free and have no limit.'
+    a: `${AI_CREDITS} AI credits a month with each key, to use on either. They are yours alone. Every picture in an AI style takes one credit, and so does every spot you fill with AI fill. Trying again takes another one, but a try that fails is free. The editor shows how many you have left. You get ${AI_CREDITS} new ones on the 1st, and unused ones don’t carry over. The Photo Editor’s own styles and fill run on your device, are free and have no limit.`
   },
+  ...(CREDITS_CHECKOUT_URL ? [{
+    q: 'What if I need more AI credits?',
+    a: `With Pro you can buy ${AI_PACK} more for ${creditsPriceLabel()}, in the Photo Editor or on this page. Your monthly credits are used first, and bought credits don’t expire. They belong to your Pro key, so they work in every browser where you unlocked it. It is a single payment, and nothing is bought by itself. You can get your money back within 14 days if you haven’t used any of them.`
+  }] : []),
   {
     q: 'How good are AI styles?',
     a: 'The pictures on this page show what to expect from a clear portrait. The AI draws a new picture, so faces come out alike but not identical, and small details, logos and text can change or disappear. The result is 1024 pixels on its longest side: fine for posts and profile pictures. Bigger and sharper can make it larger for print.'

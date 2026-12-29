@@ -248,7 +248,7 @@ function withShadow(cut, w, h, rim, down) {
   return out;
 }
 
-/** Sends the picture and gets a few versions back: { images, left }. `left` is missing when nobody counts. */
+/** Sends the picture and gets a few versions back: { images, credits }. `credits`, { left, extra }, is missing when nobody counts. */
 export async function ask({ url, who, name: what = 'AI fill' }, image, width, height, seed, more = {}) {
   const form = new FormData();
   for (const [name, value] of Object.entries({ width, height, seed, ...more, ...who() })) form.append(name, value);
@@ -262,7 +262,7 @@ export async function ask({ url, who, name: what = 'AI fill' }, image, width, he
   const answer = await res.json().catch(() => ({}));
   if (!res.ok || !answer.images?.length) throw new Error(answer.error || `${what} did not work.`);
   const pictures = answer.images.map((data) => createImageBitmap(new Blob([Uint8Array.from(atob(data), (c) => c.charCodeAt(0))])));
-  return { images: await Promise.all(pictures), left: answer.left };
+  return { images: await Promise.all(pictures), credits: Number.isInteger(answer.left) ? { left: answer.left, extra: answer.extra ?? 0 } : undefined };
 }
 
 /** Part of a picture, drawn at its own size by `paint`. */
@@ -339,7 +339,7 @@ function shareOf(filled, known, cut, room, w, h, rim) {
  * context. `service` is { url, who }: where to send it, and a function with the fields that say who asks.
  * With `keep`, which draws what must not be touched, the fill also takes the rim and the shadow that the
  * object left around the hole. Without it, only the hole changes.
- * Returns { canvas, x, y, left } with only the filled pixels, or null if there is no hole. With `keep` also
+ * Returns { canvas, x, y, credits } with only the filled pixels, or null if there is no hole. With `keep` also
  * `reach`, a canvas of the same size that is opaque wherever something changes.
  * The model's answer is never bigger than 1024 pixels, so everything is worked out at that size;
  * only the last step is done at the size of the photo.
@@ -377,7 +377,7 @@ export async function aiFill({ w: W, h: H, scene, hole, keep }, service, seed) {
   open.drawImage(old.canvas, 0, 0);
   open.globalAlpha = 1;
   const image = await open.canvas.convertToBlob({ type: 'image/png' });
-  const { images, left } = await ask(service, image, tw, th, seed, { mark: 'tint' });
+  const { images, credits } = await ask(service, image, tw, th, seed, { mark: 'tint' });
 
   const edge = dilate(room, tw, th, near);
   let px = null;
@@ -417,5 +417,5 @@ export async function aiFill({ w: W, h: H, scene, hole, keep }, service, seed) {
     out.drawImage(partOf(keep, at), 0, 0);
     out.globalCompositeOperation = 'source-over';
   } else keepInside(out, partOf(hole, at), Math.max(1, Math.min(4, Math.round(Math.max(b.w, b.h) * 0.006))));
-  return { canvas: out.canvas, x, y, left, reach: reach?.canvas };
+  return { canvas: out.canvas, x, y, credits, reach: reach?.canvas };
 }

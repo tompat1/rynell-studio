@@ -19,6 +19,7 @@ let answer = () => ({ status: 200, json: {} });
 page.on('pageerror', (e) => problems.push(e.message));
 page.on('dialog', (d) => d.accept());
 await page.route(/\/api\/send/, (r) => { sent.push(r.request().postData()); return r.fulfill({ status: 200, contentType: 'application/json', body: '{}' }); });
+await page.route(/\/api\/credits/, (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: '{"left":30,"each":30,"renews":"1 January"}' }));
 await page.route(/\/api\/license/, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"valid":true}' }));
 await page.route(/\/api\/fill/, async (r) => {
   const body = r.request().postDataBuffer();
@@ -63,24 +64,24 @@ try {
   await pro(true); await page.waitForFunction(() => document.querySelector('.editor').classList.contains('is-pro'));
   await page.click('#ai'); await page.waitForSelector('#ai-box[open]'); await shot('ask'); await page.keyboard.press('Escape'); await page.waitForFunction(() => !document.getElementById('ai-box').open);
   await page.click('#ai'); await page.click('#ai-no'); assert.equal(asks.length, 0); assert.equal(await page.evaluate(() => localStorage.getItem('editor-ai-ok')), null); ok('it asks first, and no means no');
-  answer = echo(9); await page.click('#ai'); await page.click('#ai-yes'); await said(/^Filled/);
-  assert.match(await page.textContent('#status'), /9 AI fills left this month/); await shot('filled');
+  answer = echo(29); await page.click('#ai'); await page.click('#ai-yes'); await said(/^Filled/);
+  assert.match(await page.textContent('#status'), /29 AI credits left this month/); await shot('filled');
   assert.deepEqual([asks.length, asks[0].key, asks[0].instanceId], [1, 'test-key', 'test-device']); assert.ok(asks[0].width <= 1024 && asks[0].height <= 1024 && asks[0].width % 16 === 0);
   await fs.writeFile(path.join(out, 'fill-sent.png'), asks[0].png);
   assert.ok(await differs('hole') > 10000); await page.click('#undo'); assert.equal(await differs('hole'), 0); ok('one request with the key, the number left, and undo is exact');
-  answer = echo(1); await page.click('#ai'); await said(/^Filled.*1 AI fill left/); assert.equal(asks.length, 2); await page.click('#undo'); ok('it asks only once');
+  answer = echo(1); await page.click('#ai'); await said(/^Filled.*1 AI credit left/); assert.equal(asks.length, 2); await page.click('#undo'); ok('it asks only once');
 
   // The fill takes the shadow around the object too. Put back in its place, everything is as it was.
   await page.click('#undo'); assert.equal(await differs('whole'), 0);
   await page.evaluate(() => { const { layers } = window.editor.state(); window.editor.setSelected([layers.at(-1).id]); }); await page.locator('#view').focus();
   for (let i = 0; i < 6; i++) await page.keyboard.press('Shift+ArrowLeft');
-  assert.ok(await differs('whole') > 10000); answer = echo(8); await page.click('#ai'); await said(/^Filled.*8 AI fills left/); await shot('moved');
+  assert.ok(await differs('whole') > 10000); answer = echo(28); await page.click('#ai'); await said(/^Filled.*28 AI credits left/); await shot('moved');
   await page.click('#reset'); const left = await differs('whole'); assert.equal(left, 0, `${left} differ after going home`);
   for (let i = 0; i < 12 && await page.isEnabled('#undo'); i++) await page.click('#undo');
   assert.equal(await differs('whole'), 0); ok('back in its place after a fill, and undo, are exact'); asks.pop();
   await page.evaluate(() => window.editor.setSelected([window.editor.state().layers.at(-1).id])); await page.locator('#view').focus(); await page.keyboard.press('Delete'); assert.equal(await differs('hole'), 0);
 
-  for (const [what, status, json, re] of [['used up', 429, { error: 'You have used all 10 AI fills for this month. You get 10 new ones on 1 January.' }, /10 new ones on 1 January\. Nothing was changed/], ['a broken answer', 200, {}, /did not work\. Nothing/], ['no picture', 200, { images: ['AAAA'], left: 3 }, /did not work\. Nothing/]]) {
+  for (const [what, status, json, re] of [['used up', 429, { error: 'You have used all your AI credits. You get 30 new ones on 1 January.' }, /30 new ones on 1 January\. Nothing was changed/], ['a broken answer', 200, {}, /did not work\. Nothing/], ['no picture', 200, { images: ['AAAA'], left: 3 }, /did not work\. Nothing/]]) {
     answer = () => ({ status, json }); await page.click('#ai'); await said(re); assert.equal(await differs('hole'), 0); assert.ok(await page.isEnabled('#undo')); if (status === 429) await shot('used-up'); ok(`${what}: it says so and changes nothing`);
   }
   answer = (a) => echo(5)(a); await page.click('#ai'); await page.click('#close'); await page.waitForTimeout(600);

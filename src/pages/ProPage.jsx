@@ -5,8 +5,9 @@ import Faq from './Faq';
 import ProKeyForm from '../pro/ProKeyForm';
 import { GetProButton } from '../pro/ProDialog';
 import { usePro } from '../pro/ProContext';
-import { PRO_FAQ, PRO_FEATURES, PRO_FEATURE_GROUPS, PRO_FREE_PROMISE, PRO_TOOLS } from '../pro/proFeatures';
-import { PRO_CHECKOUT_URL, proPriceLabel } from '../config/site';
+import { readLicense } from '../pro/licenseStore';
+import { AI_PACK, PRO_FAQ, PRO_FEATURES, PRO_FEATURE_GROUPS, PRO_FREE_PROMISE, PRO_TOOLS } from '../pro/proFeatures';
+import { CREDITS_CHECKOUT_URL, creditsPriceLabel, PRO_CHECKOUT_URL, proPriceLabel } from '../config/site';
 import { EXAMPLES } from './proExamples';
 import { Dots, Examples } from './Slabs';
 
@@ -16,7 +17,7 @@ const slug = (tool) => tool.toLowerCase().replace(/[^a-z]+/g, '-');
 const toolInfo = (tool) => PRO_TOOLS.find((t) => t.tool === tool) || { tool, href: '/', free: '' };
 
 const OfferActions = ({ bottom = false }) => {
-  const { isPro, openPanel } = usePro();
+  const { isPro, openPanel, openCheckout } = usePro();
   if (isPro) {
     return (
       <div className="pro-page-active">
@@ -24,6 +25,7 @@ const OfferActions = ({ bottom = false }) => {
         <div className="pro-actions">
           <a className="pro-btn primary" href="/profile-picture-maker">Open Profile Pic</a>
           <button type="button" className="pro-btn ghost" onClick={() => openPanel('overview')}>Manage Pro</button>
+          {CREDITS_CHECKOUT_URL && <button type="button" className="pro-btn ghost" onClick={() => openCheckout('credits')}>Get {AI_PACK} AI credits · {creditsPriceLabel()}</button>}
         </div>
       </div>
     );
@@ -40,11 +42,14 @@ const OfferActions = ({ bottom = false }) => {
 
 const ProPage = ({ route }) => {
   const { isPro, openCheckout } = usePro();
-  // /pro?buy, from the Photo Editor: straight to the checkout, once.
+  // /pro?buy and /pro?credits, from the Photo Editor: straight to the checkout, once.
   useEffect(() => {
-    if (!new URLSearchParams(window.location.search).has('buy')) return;
+    const asks = new URLSearchParams(window.location.search);
+    if (!asks.has('buy') && !asks.has('credits')) return;
     window.history.replaceState(null, '', window.location.pathname);
-    if (PRO_CHECKOUT_URL && !isPro) openCheckout();
+    if (asks.has('credits')) {
+      if (CREDITS_CHECKOUT_URL && readLicense()) openCheckout('credits');
+    } else if (PRO_CHECKOUT_URL && !isPro) openCheckout();
   }, [isPro, openCheckout]);
   const price = proPriceLabel();
   const toolCount = PRO_FEATURE_GROUPS.length;

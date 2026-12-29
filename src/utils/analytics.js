@@ -34,6 +34,9 @@ const ALLOWED = {
   pro_cta_click: { location: ['nav', 'home', 'tool', 'footer', 'about', 'guide'] },
   pro_checkout_start: {},
   pro_unlock: {},
+  // The checkout for a pack of AI credits was opened, and paid.
+  credits_checkout_start: {},
+  credits_bought: {},
   tip_click: {},
   guide_cta_click: { guide: GUIDES.map((g) => guideSlug(g.path)) }
 };

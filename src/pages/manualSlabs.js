@@ -1,6 +1,8 @@
 // The quick manual under the Photo Editor. The first slab, the questions, is `faq` in toolPages.js.
 // The pictures are made with the editor itself (prototypes/editor/scripts/make-manual-examples.mjs),
 // except the two AI styles, which come straight from the AI.
+import { AI_CREDITS } from '../pro/proFeatures';
+
 const files = import.meta.glob(['../assets/manual/*.webp', '../assets/styles/{game,comic}.webp'], { eager: true, query: '?url', import: 'default' });
 const pic = (id) => files[`../assets/manual/${id}.webp`];
 const style = (id) => files[`../assets/styles/${id}.webp`];
@@ -124,12 +126,12 @@ export const EDITOR_MANUAL = [
       { src: pic('pro-look'), name: 'Coloured look', alt: 'The van in its own colours on a pink photo' }
     ],
     items: [
-      ['AI styles', 'The whole picture redrawn, with a new background. 20 a month. All customers share a daily maximum, so it can pause until midnight UTC. Sends the picture to Cloudflare, and asks first.'],
+      ['AI styles', `The whole picture redrawn, with a new background. Uses 1 of your ${AI_CREDITS} AI credits a month. Sends the picture to Cloudflare, and asks first.`],
       ['Brand kit and all templates', 'Your logo, colours and fonts, saved on your device, and eight designs to use them in.'],
       ['Bigger and sharper', 'Two or four times the size, or sharper at the same size. No limit, on your device, and the first one is free.'],
       ['Effects and looks', 'A sticker edge, outline, shadow or glow around a layer, and colour looks for one layer or only the background.'],
       ['Every post shape at once', 'One design as five shapes, in one ZIP.'],
-      ['AI fill', 'A bigger AI model redraws the space behind something. 10 a month. All customers share a daily maximum, so it can pause until midnight UTC. Sends that part of the photo to Cloudflare, and asks first.'],
+      ['AI fill', `A bigger AI model redraws the space behind something. Uses 1 of your ${AI_CREDITS} AI credits a month. Sends that part of the photo to Cloudflare, and asks first.`],
       ['50 enhanced photos at once', 'Better light, colour and sharpness for all of them, in one ZIP. [Try it with one photo](/enhance-photos) for free.'],
       ['50 product photos at once', 'Cut out, on a clean background, in the sizes shops want. [Try it with one photo](/product-photos) for free.']
     ]

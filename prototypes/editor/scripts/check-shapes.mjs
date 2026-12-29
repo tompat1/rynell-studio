@@ -16,6 +16,7 @@ page.on('pageerror', (e) => problems.push(e.message));
 page.on('console', (m) => { if (m.type() === 'error') problems.push(`${m.text()} ${m.location().url}`); });
 page.on('dialog', (d) => d.accept());
 await page.route(/\/api\/send/, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{}' }));
+await page.route(/\/api\/credits/, (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: '{"left":30,"each":30,"renews":"1 January"}' }));
 await page.addInitScript(() => { delete window.showSaveFilePicker; });
 const ok = (t) => console.log('ok', t);
 const shot = (n) => page.screenshot({ path: path.join(out, `shapes-${n}.png`) });

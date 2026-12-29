@@ -119,10 +119,12 @@
       <label id="styles-strength-row">Strength <input id="styles-strength" type="range" min="10" max="100" value="100"></label>
     </details>
     <details id="ai-styles" class="panel" hidden>
-      <summary>AI styles <span class="ed-pro">PRO</span></summary>
+      <summary>AI styles <span class="ed-pro">PRO</span><span id="credits"></span></summary>
       <p class="quiet">AI redraws the whole picture, with a new background. These are examples.</p>
       <div id="ai-styles-list"></div>
       <button id="ai-style-go" class="main">Redraw</button>
+      <p id="ai-style-cost" class="quiet"></p>
+      <button id="credits-buy" hidden></button>
       <div id="ai-styles-hint"></div>
       <p class="quiet">You get a new layer over your photo, about 1000 pixels on its longest side. Sends the picture to Cloudflare. Asks first.</p>
     </details>
@@ -271,9 +273,17 @@
   <div class="panel">
     <p>AI fill sends the part of your photo around the spot to Cloudflare, which runs the AI. For a big spot, that can be the whole photo.</p>
     <p>The picture isn’t kept, or used to train AI. Only AI fill and AI styles send anything of your photo.</p>
-    <p>You get 10 AI fills a month. All customers share a daily maximum, so it can pause until midnight UTC.</p>
+    <p>Each spot uses 1 AI credit. Pro has 30 a month, and one that fails is free. <b id="ai-left" hidden></b></p>
     <p class="quiet">You are only asked once in this browser.</p>
     <div class="pair"><button id="ai-yes" class="main">Send and fill</button><button id="ai-no">Not now</button></div>
+  </div>
+</dialog>
+<dialog id="credits-box" aria-labelledby="credits-title">
+  <div class="panel-head"><h2 id="credits-title">AI credits</h2></div>
+  <div class="panel">
+    <p id="credits-none"></p>
+    <p id="credits-pack">Need more now? Bought credits don’t expire, and are used after your monthly ones. The payment opens in a new tab, and your photo stays open here.</p>
+    <div class="pair"><button id="credits-more" class="main" hidden></button><button id="credits-no">Close</button></div>
   </div>
 </dialog>
 <dialog id="ai-style-box" aria-labelledby="ai-style-title">
@@ -281,7 +291,7 @@
   <div class="panel">
     <p>AI styles send your whole picture, made smaller, to Cloudflare, which runs the AI. If there are other people in it, only send it if you may.</p>
     <p>The picture isn’t kept, or used to train AI. The AI draws a new picture, so small details, faces and logos can change.</p>
-    <p>You get 20 AI styles a month. All customers share a daily maximum, so it can pause until midnight UTC.</p>
+    <p>Each picture uses 1 AI credit. Pro has 30 a month, and one that fails is free. <b id="ai-style-left" hidden></b></p>
     <p class="quiet">You are only asked once in this browser.</p>
     <div class="pair"><button id="ai-style-yes" class="main">Send and redraw</button><button id="ai-style-no">Not now</button></div>
   </div>

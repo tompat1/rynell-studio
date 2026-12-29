@@ -20,9 +20,9 @@ export interface GuardEnv {
 const ADMIN_TOKEN_MIN_LENGTH = 24;
 const EVERYONE = '*';
 
-/** `cost`: how much one use takes of `total`. `counter`: routes with the same one share their `total`. */
-type Limits = { each: number; per: 'day' | 'month'; total: number; cost?: number; counter?: string };
-type Taken = { reason: null | 'visitor' | 'total'; left: number };
+/** `cost`: how much one use takes of `total`. `counter`: routes with the same one share their `total`. `packs`: bought uses count too. */
+type Limits = { each: number; per: 'day' | 'month'; total: number; cost?: number; counter?: string; packs?: boolean };
+type Taken = { reason: null | 'visitor' | 'total'; left: number; extra: number };
 
 /**
  * Counts uses (UTC): for one visitor per day or per month, and for everyone together per day.
@@ -32,32 +32,83 @@ export class UsageCounter extends DurableObject {
   constructor(ctx: DurableObjectState, env: GuardEnv) {
     super(ctx, env);
     ctx.storage.sql.exec('CREATE TABLE IF NOT EXISTS uses (day TEXT, who TEXT, n INTEGER, PRIMARY KEY (day, who))');
+    // Bought uses: what each key has left, and every order, so that none counts twice.
+    ctx.storage.sql.exec('CREATE TABLE IF NOT EXISTS extra (who TEXT PRIMARY KEY, n INTEGER)');
+    ctx.storage.sql.exec('CREATE TABLE IF NOT EXISTS packs (id TEXT PRIMARY KEY, who TEXT, n INTEGER, at TEXT, refunded INTEGER)');
   }
 
   private used(when: string, who: string) {
     return Number(this.ctx.storage.sql.exec('SELECT n FROM uses WHERE day = ? AND who = ?', when, who).toArray()[0]?.n ?? 0);
   }
 
-  /** Counts one use, unless that would pass a limit. Says which limit was reached, and how many uses the visitor has left. */
-  take(who: string, { each, per, total, cost = 1 }: Limits): Taken & { when: string; day: string } {
+  private packsOf(who: string) {
+    return Number(this.ctx.storage.sql.exec('SELECT n FROM extra WHERE who = ?', who).toArray()[0]?.n ?? 0);
+  }
+
+  private setPacks(who: string, n: number) {
+    this.ctx.storage.sql.exec('INSERT INTO extra VALUES (?, ?) ON CONFLICT (who) DO UPDATE SET n = excluded.n', who, Math.max(0, n));
+  }
+
+  /**
+   * Counts one use, unless that would pass a limit. Says which limit was reached, and how many uses the
+   * visitor has left. With `packs`, a bought use goes instead (`bought`) when a limit is reached.
+   */
+  take(who: string, { each, per, total, cost = 1, packs = false }: Limits): Taken & { when: string; day: string; bought: boolean } {
     const sql = this.ctx.storage.sql;
     const day = new Date().toISOString().slice(0, 10);
     const when = per === 'month' ? day.slice(0, 7) : day; // the `day` column holds a month for those
     const left = Math.max(0, each - this.used(when, who));
-    if (!left) return { reason: 'visitor', left, when, day };
-    if (this.used(day, EVERYONE) + cost > total) return { reason: 'total', left, when, day };
+    const extra = packs ? this.packsOf(who) : 0;
+    const full = this.used(day, EVERYONE) + cost > total;
+    if ((!left || full) && extra) {
+      this.setPacks(who, extra - 1);
+      return { reason: null, left, extra: extra - 1, when, day, bought: true };
+    }
+    if (!left || full) return { reason: left ? 'total' : 'visitor', left, extra, when, day, bought: false };
     sql.exec('DELETE FROM uses WHERE day <> ? AND day <> ?', day, day.slice(0, 7));
     for (const [time, name, n] of [[when, who, 1], [day, EVERYONE, cost]] as const) {
       sql.exec('INSERT INTO uses VALUES (?, ?, ?) ON CONFLICT (day, who) DO UPDATE SET n = n + excluded.n', time, name, n);
     }
-    return { reason: null, left: left - 1, when, day };
+    return { reason: null, left: left - 1, extra, when, day, bought: false };
+  }
+
+  /** How many uses the visitor has left: this day or month, and bought. Counts nothing. */
+  balance(who: string, { each, per }: Pick<Limits, 'each' | 'per'>) {
+    const when = new Date().toISOString().slice(0, per === 'month' ? 7 : 10);
+    return { left: Math.max(0, each - this.used(when, who)), extra: this.packsOf(who) };
   }
 
   /** Takes one use back, because it gave nothing. */
-  giveBack(who: string, when: string, day: string, cost = 1) {
+  giveBack(who: string, when: string, day: string, cost = 1, bought = false) {
+    if (bought) { this.setPacks(who, this.packsOf(who) + 1); return; }
     for (const [time, name, n] of [[when, who, 1], [day, EVERYONE, cost]] as const) {
       this.ctx.storage.sql.exec('UPDATE uses SET n = MAX(0, n - ?) WHERE day = ? AND who = ?', n, time, name);
     }
+  }
+
+  /** Adds a bought pack, once for each order. False when the order was here before, also as a refund. */
+  addPack(id: string, who: string, n: number): boolean {
+    if (this.pack(id)) return false;
+    this.ctx.storage.sql.exec('INSERT INTO packs VALUES (?, ?, ?, ?, 0)', id, who, n, new Date().toISOString());
+    this.setPacks(who, this.packsOf(who) + n);
+    return true;
+  }
+
+  /** Takes a refunded pack back: what is left of it, never more than there is. */
+  removePack(id: string): boolean {
+    const pack = this.pack(id);
+    if (pack?.refunded) return false;
+    if (pack) this.setPacks(pack.who, this.packsOf(pack.who) - pack.n);
+    this.ctx.storage.sql.exec('INSERT INTO packs VALUES (?, ?, ?, ?, 1) ON CONFLICT (id) DO UPDATE SET refunded = 1', id, '', 0, new Date().toISOString());
+    return true;
+  }
+
+  /** One order: how many it had, and how many bought ones its key has left, from all its packs together. */
+  pack(id: string) {
+    const row = this.ctx.storage.sql.exec('SELECT * FROM packs WHERE id = ?', id).toArray()[0];
+    if (!row) return null;
+    const who = String(row.who);
+    return { who, n: Number(row.n), bought: String(row.at), refunded: Boolean(row.refunded), extraLeft: this.packsOf(who) };
   }
 }
 
@@ -75,16 +126,21 @@ export function visitorOf(request: Request): string {
   return [...start, ...gap, ...end].slice(0, 4).map((part) => part.replace(/^0+(?=.)/, '')).join(':');
 }
 
+/** What is stored in place of an address or a key. */
+export const nameOf = async (route: string, who: string) => hex(await sha256(`${route}:${who}`));
+
+export const counterOf = (env: GuardEnv, name: string) => env.USAGE?.get(env.USAGE.idFromName(name));
+
 /** Counts one use of a route. `reason` is null when it is allowed; `undo` takes the use back. */
-export async function countUse(env: GuardEnv, route: string, who: string, limits: Limits): Promise<{ reason: Taken['reason'] | 'closed'; left: number; undo: () => Promise<void> }> {
-  const closed = { reason: 'closed' as const, left: 0, undo: async () => {} };
-  if (!env.USAGE) return closed;
+export async function countUse(env: GuardEnv, route: string, who: string, limits: Limits): Promise<{ reason: Taken['reason'] | 'closed'; left: number; extra: number; undo: () => Promise<void> }> {
+  const closed = { reason: 'closed' as const, left: 0, extra: 0, undo: async () => {} };
+  const counter = counterOf(env, limits.counter ?? route);
+  if (!counter) return closed;
   try {
     // Only a hash is stored, never the address or the key itself.
-    const name = hex(await sha256(`${route}:${who}`));
-    const counter = env.USAGE.get(env.USAGE.idFromName(limits.counter ?? route));
-    const { reason, left, when, day } = await counter.take(name, limits);
-    return { reason, left, undo: async () => { await Promise.resolve(counter.giveBack(name, when, day, limits.cost)).catch((err) => console.error('Usage counter failed:', err)); } };
+    const name = await nameOf(route, who);
+    const { reason, left, extra, when, day, bought } = await counter.take(name, limits);
+    return { reason, left, extra, undo: async () => { await Promise.resolve(counter.giveBack(name, when, day, limits.cost, bought)).catch((err) => console.error('Usage counter failed:', err)); } };
   } catch (err) {
     console.error('Usage counter failed:', err);
     return closed;

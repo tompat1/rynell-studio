@@ -16,6 +16,7 @@ const problems = [];
 page.on('pageerror', (e) => problems.push(e.message));
 page.on('console', (m) => { if (m.type() === 'error') problems.push(m.text()); });
 await page.route(/\/api\//, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"valid":true}' }));
+await page.route(/\/api\/credits/, (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: '{"left":30,"each":30,"renews":"1 January"}' }));
 const ok = (t) => console.log('ok', t);
 const shot = (n, full = false) => page.screenshot({ path: path.join(out, `products-${n}.png`), fullPage: full });
 const pro = (on) => page.evaluate((yes) => {

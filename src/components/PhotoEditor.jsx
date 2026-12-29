@@ -3,7 +3,9 @@ import { createPortal } from 'react-dom';
 import { mountEditor } from '../editor/mount';
 import ProHint, { useProHint } from '../pro/ProHint';
 import { usePro } from '../pro/ProContext';
-import { getLicenseSnapshot } from '../pro/licenseStore';
+import { GATEWAY, loadCredits, who } from '../pro/credits';
+import { AI_PACK } from '../pro/proFeatures';
+import { CREDITS_CHECKOUT_URL, creditsPriceLabel } from '../config/site';
 import { takePhoto } from '../utils/handPhoto';
 import { track, trackExport, trackToolStart } from '../utils/analytics';
 
@@ -23,12 +25,14 @@ const COUNT = {
 const onUse = (what, detail) => COUNT[what](detail);
 // Where the note about each Pro extra goes in the editor's panel.
 const NOTES = { 'editor-looks': 'style-hint', 'editor-effects': 'style-hint', 'editor-fonts': 'font-hint', 'editor-shapes': 'shapes-hint', 'editor-bigger': 'bigger-hint', 'editor-ai-fill': 'ai-hint', 'editor-ai-styles': 'ai-styles-hint', 'editor-templates': 'templates-hint', 'editor-brand': 'brand-hint' };
-// AI fill and AI styles run on the gateway, which checks the Pro key and counts them.
-const GATEWAY = import.meta.env.VITE_CLOUDFLARE_WORKER_URL || 'https://rynell-ai-gateway.thomasrynell.workers.dev';
+// AI fill and AI styles run on the gateway, which checks the Pro key and counts its AI credits.
 const ai = {
   url: `${GATEWAY}/api/fill`,
   styleUrl: `${GATEWAY}/api/style`,
-  who: () => { const { key = '', instanceId = '' } = getLicenseSnapshot() ?? {}; return { key, instanceId }; }
+  credits: loadCredits,
+  // This page can't hold the payment form. The Pro page opens beside it, so no work is lost.
+  buy: CREDITS_CHECKOUT_URL ? { label: `Get ${AI_PACK} more for ${creditsPriceLabel()}`, open: () => window.open('/pro?credits', '_blank', 'noopener') } : null,
+  who
 };
 
 /** The photo editor is plain JavaScript (src/editor). This gives it a place on the page, and Pro. */

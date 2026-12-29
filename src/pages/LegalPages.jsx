@@ -1,6 +1,7 @@
 // Legal pages: terms, privacy and refunds. Reviewed by Thomas 2026-12-20.
 import PageShell from './PageShell';
-import { ANALYTICS_PROVIDER } from '../config/site';
+import { ANALYTICS_PROVIDER, CREDITS_CHECKOUT_URL } from '../config/site';
+import { AI_CREDITS } from '../pro/proFeatures';
 
 const Updated = ({ date = '20 December 2026' }) => <p className="page-updated">Last updated: {date}</p>;
 
@@ -37,7 +38,7 @@ const AnalyticsSection = () => {
 
 export const TermsPage = ({ route }) => (
   <PageShell route={route} lead="Plain-language terms for the free tools and for Rynell Studio Pro.">
-    <Updated date="28 December 2026" />
+    <Updated date="29 December 2026" />
     <section className="legal-section">
       <h2>Who runs this site</h2>
       <p>
@@ -79,10 +80,18 @@ export const TermsPage = ({ route }) => (
           stop offering Pro, what you have already unlocked keeps working.
         </li>
         <li>
-          AI fill and AI styles in the Photo Editor send your photo, or part of it, to an AI model that runs at Cloudflare. Pro includes 10
-          AI fills and 20 AI styles a month per key, and all customers share a small daily maximum, so both can pause until midnight UTC. What the AI makes is a guess and can be wrong. You are responsible for the photos you send and how you use the
+          AI fill and AI styles in the Photo Editor send your photo, or part of it, to an AI model that runs at Cloudflare. Pro includes {AI_CREDITS}
+          AI credits a month per key. One picture in an AI style, or one spot filled with AI fill, uses one credit. Unused monthly credits
+          end with the month. If AI is used far more than normal, by mistake or by abuse, we can pause the monthly credits for everyone until midnight UTC. What the AI makes is a guess and can be wrong. You are responsible for the photos you send and how you use the
           result, so don’t send anything illegal.
         </li>
+        {CREDITS_CHECKOUT_URL && (
+          <li>
+            You can buy more AI credits for your Pro key, also from Polar. They are a one-time purchase, don’t expire, are used after your
+            monthly ones, and need a key that still works. They can’t be moved to another key or exchanged for money, except as a refund.
+            If we stop offering AI styles and AI fill, we pay back the bought credits you haven’t used.
+          </li>
+        )}
         <li>Refunds are covered on the <a href="/refunds">refunds page</a>.</li>
       </ul>
     </section>
@@ -118,7 +127,7 @@ export const PrivacyPage = ({ route }) => (
     route={route}
     lead="Short version: the tools run in your browser, so your photos, images, PDFs, data and GIFs stay on your device. The one exception is AI fill and AI styles in the Photo Editor, which ask first. Here is everything that is sent, and to whom."
   >
-    <Updated date="28 December 2026" />
+    <Updated date="29 December 2026" />
     <section className="legal-section">
       <h2>Your files</h2>
       <p>
@@ -151,15 +160,17 @@ export const PrivacyPage = ({ route }) => (
       <p>
         These two are the only things on this site that send any of your photo, and only when you press them. The editor
         asks before the first time you use each. AI fill sends the part of the photo around the spot you are filling, made
-        smaller, through our server to an AI model that runs at Cloudflare. For a big spot that can be the whole photo. The
-        spot itself is blurred first. AI styles send your whole picture in the same way, made smaller, without the texts you
+        smaller, through our server to an AI model that runs at Cloudflare. For a big spot that can be the whole photo. What you
+        are removing is tinted pink first, but can still be made out. AI styles send your whole picture in the same way, made smaller, without the texts you
         put on top. We don’t store the picture or the result. Cloudflare says it keeps them only for as long as the
         request takes, unless it has to look at content for legal or safety reasons, and doesn’t train AI models on them.
         If other people are in the photo, only send it if you may.
       </p>
       <p>
-        Your license key is sent along, to check it and to count your AI fills and AI styles. The count is kept with a scrambled form of the
+        Your license key is sent along, to check it and to count your AI credits. With Pro, the
+        editor also sends the key when you open a photo, to show how many credits you have left. The count is kept with a scrambled form of the
         key, not the key itself, and is deleted when it is no longer needed, after the month has ended.
+        {CREDITS_CHECKOUT_URL && ' If you buy more credits, that scrambled form goes along with the order to Polar, so we know which key they are for. We keep it with the order number and the number of credits left, for as long as the credits can be used.'}
       </p>
       <h3>The contact form</h3>
       <p>
@@ -171,7 +182,7 @@ export const PrivacyPage = ({ route }) => (
       <h3>Buying Pro</h3>
       <p>
         Checkout runs on Polar (polar.sh), our merchant of record, with payments processed by Stripe. The payment form is
-        Polar’s own, and loads on our page only when you press Get Pro. Polar collects
+        Polar’s own, and loads on our page only when you press Get Pro{CREDITS_CHECKOUT_URL && ' or buy AI credits'}. Polar collects
         your name, email address, billing country or address and payment details, under its own privacy policy. We receive the order details
         (name, email address, country, what you bought) to support you.
       </p>
@@ -221,7 +232,7 @@ export const PrivacyPage = ({ route }) => (
 
 export const RefundsPage = ({ route }) => (
   <PageShell route={route} lead="If Pro isn’t right for you, ask within 14 days of buying and you get your money back.">
-    <Updated />
+    <Updated date="29 December 2026" />
     <section className="legal-section">
       <h2>14 days, no questions asked</h2>
       <p>
@@ -237,6 +248,16 @@ export const RefundsPage = ({ route }) => (
       </ol>
       <p>When the refund is made, your license key stops working and Pro locks again. Everything free stays free.</p>
     </section>
+    {CREDITS_CHECKOUT_URL && (
+      <section className="legal-section">
+        <h2>AI credits</h2>
+        <p>
+          A pack of AI credits can be refunded in full within 14 days, in the same way, if you haven’t used any of the credits in it. The
+          pack is then taken off your key. Your {AI_CREDITS} monthly credits stay, and are always used before bought ones.
+        </p>
+        <p>If we refund Pro, your key stops working, so we also refund any bought credits you haven’t used.</p>
+      </section>
+    )}
     <section className="legal-section">
       <h2>After 14 days</h2>
       <p>

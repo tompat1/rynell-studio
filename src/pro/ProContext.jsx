@@ -68,9 +68,9 @@ export const ProProvider = ({ children }) => {
   // Stable, so effects that depend on them don't re-run when the license changes.
   const openPanel = useCallback((view = 'overview', feature) => setPanel({ view, feature }), []);
   const closePanel = useCallback(() => setPanel(null), []);
-  const [checkout, setCheckout] = useState(false);
-  const openCheckout = useCallback(() => { setPanel(null); setCheckout(true); }, []);
-  const closeCheckout = useCallback(() => setCheckout(false), []);
+  const [checkout, setCheckout] = useState(null); // null | 'pro' | 'credits'
+  const openCheckout = useCallback((what = 'pro') => { setPanel(null); setCheckout(what); }, []);
+  const closeCheckout = useCallback(() => setCheckout(null), []);
 
   const value = useMemo(
     () => ({ isPro: Boolean(license), license, activate, deactivate, panel, openPanel, closePanel, checkout, openCheckout, closeCheckout }),

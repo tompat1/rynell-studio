@@ -34,7 +34,23 @@ What's left after trim-3. Everything here needs your accounts or your decisions.
   2. ~~Polar → Settings → Domains: verify the domain~~ (done 2026-12-19). For Apple Pay and Google Pay, `studio.rynell.org` has a line of its own under Settings → Embedding (added 2026-12-29): the automatic `*.rynell.org` is not enough, so keep it. Apple Pay shows in the window (checked in Safari on a Mac 2026-12-29). Someone logged in to Link sees their Link card first instead.
   3. ~~Upload the square product picture and logo~~ (done 2026-12-29).
   4. ~~Buy Pro once with a one-use 100% discount code~~ (done 2026-12-29: bought, and Pro unlocked).
-- [x] **5a. Update the Pro description in Polar** (added 2026-12-20; done 2026-12-25; done again 2026-12-28 with the Photo Editor and the €9 price; done again 2026-12-29 with batch product photos, AI styles, bigger and sharper, the brand kit with templates, and batch enhance). Pro now has extras in all five tools, so the live product "Rynell Studio Pro" should list them. Paste this into the product's description (Polar takes Markdown). It matches the feature list in `src/pro/proFeatures.js`, so if Pro changes, update both. Check that "up to 3 browsers" still matches the License Keys activation limit.
+- [ ] **5c. Sell AI credits** (added 2026-12-29). Everything is built. The buttons stay hidden until step 4 is done.
+  1. Polar → Products → New product. Name: `150 AI credits`. One-time purchase, €5, tax the same way as Pro. **No benefits: not the license key**, or buyers get a second Pro key. Description:
+
+     ```markdown
+     150 extra AI credits for Rynell Studio Pro, for AI styles and AI fill in the Photo Editor. One picture or one spot uses one credit.
+
+     You need Rynell Studio Pro. **Buy them with the button in the Photo Editor or on the Pro page**, so they end up on your key. They are added by themselves within a minute.
+
+     They don't expire, and your 30 monthly credits are used first. One payment, no subscription. Full refund within 14 days if you haven't used any of them.
+     ```
+  2. Copy the product ID (⋯ on the product), and make a checkout link for it (Products → Checkout links). Give both to Claude: the ID goes in `wrangler.toml` as `CREDITS_PRODUCT_ID`. Neither is a secret.
+  3. Polar → Settings → Webhooks → Add endpoint. URL `https://rynell-ai-gateway.thomasrynell.workers.dev/api/polar`, format Raw, events `order.paid` and `order.refunded`. Copy the secret (it is shown once), run `npx wrangler secret put POLAR_WEBHOOK_SECRET` in the project folder and paste it there. Don't paste it in a chat.
+  4. Cloudflare → Pages → rynell-studio → Settings → Environment variables: `CREDITS_CHECKOUT_URL` = the checkout link. Then redeploy.
+  5. Buy a pack once with a one-use 100% discount code, and see that 150 credits show up in the editor. Then refund it in Polar if you can, and see that they go away.
+
+  Refunds: a pack is only refunded if none of it was used. Ask Claude to look up the order, or see `execution/ai_credits.ts` (`/api/credits/order`). If an order has no Pro key on it, you get an email.
+- [x] **5a. Update the Pro description in Polar** (added 2026-12-20; done 2026-12-25; done again 2026-12-28 with the Photo Editor and the €9 price; done again 2026-12-29 with batch product photos, AI styles, bigger and sharper, the brand kit with templates, and batch enhance; **needs doing again** when AI credits are live: three lines about AI under Photo Editor). Pro now has extras in all five tools, so the live product "Rynell Studio Pro" should list them. Paste this into the product's description (Polar takes Markdown). It matches the feature list in `src/pro/proFeatures.js`, so if Pro changes, update both. Check that "up to 3 browsers" still matches the License Keys activation limit.
 
   Short version, where Polar asks for one: "One-time unlock: extra features in Profile Pic, Photo Editor, GIF Maker, Convert and Vector. No subscription, no account."
 
@@ -54,7 +70,8 @@ What's left after trim-3. Everything here needs your accounts or your decisions.
   - A matching LinkedIn cover or X header in your frame colours and font
 
   **Photo Editor**
-  - AI styles: your picture redrawn as a game cover, manga, anime, cyberpunk, retro 80s, 60s hippie, 70s soul or pop comic, with a new background to match. Up to 20 a month, with a daily maximum shared by all customers
+  - 30 AI credits every month, for AI styles and AI fill. They are yours alone, and a try that fails is free
+  - AI styles: your picture redrawn as a game cover, manga, anime, cyberpunk, retro 80s, 60s hippie, 70s soul or pop comic, with a new background to match. Uses 1 AI credit
   - Batch product photos: up to 50 at once, cut out and put on a clean background with a shadow, at the sizes Shopify, Amazon, Etsy, eBay and Instagram use, in one ZIP
   - Batch enhance: better light, colour and sharpness for up to 50 photos at once, in one ZIP. One photo at a time is free
   - Brand kit: your name, web address, logo, four colours and two fonts (also your own font files), saved on your device and used in everything you make in the editor
@@ -64,7 +81,7 @@ What's left after trim-3. Everything here needs your accounts or your decisions.
   - Looks for one layer or only the background: black & white, duotone, warm, cool or punchy
   - Premium text fonts: Bangers, Anton, Bungee and Archivo Black
   - Every post shape at once: one design as a square, portrait, story, wide and link picture, in one ZIP
-  - AI fill: redraw the space behind something you moved or removed with a bigger AI model. Up to 10 fills a month, with a daily maximum shared by all customers
+  - AI fill: redraw the space behind something you moved or removed with a bigger AI model. Uses 1 AI credit
 
   **GIF Maker**
   - Video export (MP4 or WebM), for places that take video but not GIFs

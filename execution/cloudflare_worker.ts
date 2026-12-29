@@ -9,6 +9,7 @@
 import { Buffer } from 'node:buffer';
 import { EmailMessage } from 'cloudflare:email';
 import { handleFill } from './ai_fill';
+import { handleCredits, handleOrder, handlePolar } from './ai_credits';
 import { handleStyle } from './ai_styles';
 import { isAdmin, overLimit, visitorOf, type GuardEnv } from './gateway_guard';
 
@@ -21,6 +22,8 @@ export interface Env extends GuardEnv {
   TURNSTILE_SECRET_KEY?: string;
   PUBLIC_R2_URL?: string; // e.g. "https://storage.rynell.org"
   AI?: any; // Cloudflare Workers AI Binding
+  POLAR_WEBHOOK_SECRET?: string;
+  CREDITS_PRODUCT_ID?: string;
   CONTACT_EMAIL?: SendEmail; // Email Routing send binding; destination fixed in wrangler.toml
 }
 
@@ -465,6 +468,20 @@ export default {
     // AI styles for the Editor: the same.
     if (url.pathname === '/api/style' && request.method === 'POST') {
       return handleStyle(request, env, corsHeaders);
+    }
+    // How many AI credits a Pro key has left.
+    if (url.pathname === '/api/credits' && request.method === 'POST') {
+      return handleCredits(request, env, corsHeaders);
+    }
+    if (url.pathname === '/api/credits/order' && request.method === 'GET') {
+      return handleOrder(request, env, corsHeaders);
+    }
+    // Polar: an order was paid or refunded.
+    if (url.pathname === '/api/polar' && request.method === 'POST') {
+      return handlePolar(request, env, async (message) => {
+        const mime = buildContactMime({ name: 'The gateway', email: CONTACT_FROM, objective: 'AI credits without a Pro key', message, ip: '-', origin: 'the gateway' });
+        await env.CONTACT_EMAIL?.send(new EmailMessage(CONTACT_FROM, CONTACT_TO, mime)).catch((err) => console.error('Email failed:', err));
+      });
     }
 
     // Endpoint 1: Start Upscale / Vectorize / Qwen Edit Job

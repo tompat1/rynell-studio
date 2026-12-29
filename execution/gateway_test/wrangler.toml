@@ -7,6 +7,8 @@ compatibility_flags = [ "nodejs_compat", "rpc" ]
 [vars]
 ADMIN_TOKEN = "only-for-the-local-test-0123456789"
 LICENSE_URL = "http://localhost:8932/"
+POLAR_WEBHOOK_SECRET = "whsec_b25seS1mb3ItdGhlLWxvY2FsLXRlc3Q="
+CREDITS_PRODUCT_ID = "the-pack"
 
 [[kv_namespaces]]
 binding = "CMS_KV"
