@@ -2248,7 +2248,9 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
           for (const l of layers) if (l.patch && atHome(l)) drawLayer(c, l);
           c.globalCompositeOperation = 'source-over';
         };
-        jobs.push(aiFill({ w: doc.w, h: doc.h, scene, hole }, ai, seed).then((r) => r && { ...r, holes: inPhoto }));
+        // What stands in its place keeps its pixels, also where the fill takes the shadow next to it.
+        const keep = (c) => { for (const l of layers) if (l.patch && atHome(l)) drawLayer(c, l); };
+        jobs.push(aiFill({ w: doc.w, h: doc.h, scene, hole, keep }, ai, seed).then((r) => r && { ...r, holes: inPhoto }));
       }
       for (const id of new Set(holes.map((c) => c.host).filter((h) => h !== undefined))) {
         const host = layers.find((l) => l.id === id);
@@ -2290,6 +2292,25 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
     }
   }
 
+  /**
+   * AI fill takes an object's shadow away too. The object remembers the ground around it as it was, so
+   * the shadow is there again when it is put back in its place.
+   */
+  function withGround(patch, { reach, x, y }, { shape }) {
+    const room = Math.max(shape.bitmap.width, shape.bitmap.height) * 0.2 + 24;
+    const x0 = Math.min(patch.x, Math.max(x, Math.floor(shape.x - room)));
+    const y0 = Math.min(patch.y, Math.max(y, Math.floor(shape.y - room)));
+    const x1 = Math.max(patch.x + patch.bitmap.width, Math.min(x + reach.width, Math.ceil(shape.x + shape.bitmap.width + room)));
+    const y1 = Math.max(patch.y + patch.bitmap.height, Math.min(y + reach.height, Math.ceil(shape.y + shape.bitmap.height + room)));
+    const c = blank(x1 - x0, y1 - y0);
+    c.translate(-x0, -y0);
+    draw(c, doc.background);
+    c.globalCompositeOperation = 'destination-in';
+    c.drawImage(reach, x, y);
+    c.globalCompositeOperation = 'source-over';
+    c.drawImage(patch.bitmap, patch.x, patch.y);
+    return { bitmap: c.canvas.transferToImageBitmap(), x: x0, y: y0 };
+  }
   function painted({ background, token }) {
     const results = paintJobs[token];
     delete paintJobs[token];
@@ -2297,6 +2318,8 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
     if (drag) endDrag();
     picksRunning--;
     remember();
+    const back = results.find((r) => r.reach);
+    if (back) for (const c of back.holes) for (const l of layers) if (l.patch && holds(l, c.id)) l.patch = withGround(l.patch, back, c);
     if (background) {
       depth++;
       doc.background = doc.background.put(background);

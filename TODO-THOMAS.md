@@ -31,9 +31,9 @@ What's left after trim-3. Everything here needs your accounts or your decisions.
   5. Once, also buy Pro for €0 with a one-use 100% discount code in Polar, to see what a buyer sees.
 - [ ] **5b. The checkout window** (added 2026-12-28; "Get Pro" now opens Polar's form in a window on the site, `src/pro/CheckoutWindow.jsx`):
   1. Polar → Settings → Embedding: check that `studio.rynell.org` is listed. Add `localhost:4173` to try it on your computer.
-  2. Polar → Settings → Domains: verify the domain, or Apple Pay and Google Pay don't show in the window.
+  2. ~~Polar → Settings → Domains: verify the domain~~ (done 2026-12-19). For Apple Pay and Google Pay, `studio.rynell.org` also needs a line of its own under Settings → Embedding: the automatic `*.rynell.org` is not enough.
   3. Upload the square product picture and logo (Polar crops wide ones).
-  4. Buy Pro once with a one-use 100% discount code: the window should say "Thank you!", and the key from the email should unlock Pro there.
+  4. ~~Buy Pro once with a one-use 100% discount code~~ (done 2026-12-29: bought, and Pro unlocked).
 - [x] **5a. Update the Pro description in Polar** (added 2026-12-20; done 2026-12-25; done again 2026-12-28 with the Photo Editor and the €9 price; done again 2026-12-29 with batch product photos, AI styles, bigger and sharper, the brand kit with templates, and batch enhance). Pro now has extras in all five tools, so the live product "Rynell Studio Pro" should list them. Paste this into the product's description (Polar takes Markdown). It matches the feature list in `src/pro/proFeatures.js`, so if Pro changes, update both. Check that "up to 3 browsers" still matches the License Keys activation limit.
 
   Short version, where Polar asks for one: "One-time unlock: extra features in Profile Pic, Photo Editor, GIF Maker, Convert and Vector. No subscription, no account."

@@ -70,12 +70,22 @@ try {
   assert.ok(await differs('hole') > 10000); await page.click('#undo'); assert.equal(await differs('hole'), 0); ok('one request with the key, the number left, and undo is exact');
   answer = echo(1); await page.click('#ai'); await said(/^Filled.*1 AI fill left/); assert.equal(asks.length, 2); await page.click('#undo'); ok('it asks only once');
 
+  // The fill takes the shadow around the object too. Put back in its place, everything is as it was.
+  await page.click('#undo'); assert.equal(await differs('whole'), 0);
+  await page.evaluate(() => { const { layers } = window.editor.state(); window.editor.setSelected([layers.at(-1).id]); }); await page.locator('#view').focus();
+  for (let i = 0; i < 6; i++) await page.keyboard.press('Shift+ArrowLeft');
+  assert.ok(await differs('whole') > 10000); answer = echo(8); await page.click('#ai'); await said(/^Filled.*8 AI fills left/); await shot('moved');
+  await page.click('#reset'); const left = await differs('whole'); assert.equal(left, 0, `${left} differ after going home`);
+  for (let i = 0; i < 12 && await page.isEnabled('#undo'); i++) await page.click('#undo');
+  assert.equal(await differs('whole'), 0); ok('back in its place after a fill, and undo, are exact'); asks.pop();
+  await page.evaluate(() => window.editor.setSelected([window.editor.state().layers.at(-1).id])); await page.locator('#view').focus(); await page.keyboard.press('Delete'); assert.equal(await differs('hole'), 0);
+
   for (const [what, status, json, re] of [['used up', 429, { error: 'You have used all 10 AI fills for this month. You get 10 new ones on 1 January.' }, /10 new ones on 1 January\. Nothing was changed/], ['a broken answer', 200, {}, /did not work\. Nothing/], ['no picture', 200, { images: ['AAAA'], left: 3 }, /did not work\. Nothing/]]) {
     answer = () => ({ status, json }); await page.click('#ai'); await said(re); assert.equal(await differs('hole'), 0); assert.ok(await page.isEnabled('#undo')); if (status === 429) await shot('used-up'); ok(`${what}: it says so and changes nothing`);
   }
   answer = (a) => echo(5)(a); await page.click('#ai'); await page.click('#close'); await page.waitForTimeout(600);
   assert.ok(await page.isVisible('#empty')); ok('closing the photo while it fills');
-  assert.deepEqual(await events(), ['pro_hint_click editor editor-ai-fill', 'editor_ai_fill', 'editor_ai_fill']); assert.ok(!/test-key/.test(sent.join())); ok('counted, without the key');
+  assert.deepEqual(await events(), ['pro_hint_click editor editor-ai-fill', 'editor_ai_fill', 'editor_ai_fill', 'editor_ai_fill']); assert.ok(!/test-key/.test(sent.join())); ok('counted, without the key');
 
   // A 24 megapixel photo with a hole over most of it.
   const van = (await fs.readFile(new URL('../../../src/assets/campaigns/campaign_06.webp', import.meta.url))).toString('base64');
