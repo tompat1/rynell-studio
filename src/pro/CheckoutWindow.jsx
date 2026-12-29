@@ -16,7 +16,7 @@ const LOCK_MS = 60000; // never locked in for longer than this, whatever happens
 
 const POINTS = [
   `${PRO_FEATURES.length} extras in five tools`,
-  '20 AI styles a month',
+  '20 AI styles a month, with a daily maximum shared by all customers',
   '50 product photos at once',
   'Pictures up to four times bigger',
   'Animated frames, video and PDF export'

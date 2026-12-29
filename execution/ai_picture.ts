@@ -81,7 +81,7 @@ export async function handlePicture(request: Request, env: GuardEnv & AiEnv, hea
   const use = await countUse(env, job.id, key, { each: job.perMonth, per: 'month', total: PICTURES_PER_DAY, cost: job.pictures, counter: 'fill' });
   if (use.reason === 'closed') return fail(503, CLOSED);
   if (use.reason === 'visitor') return fail(429, `You have used all ${job.perMonth} ${job.names} for this month. You get ${job.perMonth} new ones on ${nextMonth()}.`);
-  if (use.reason === 'total') return fail(429, USED_UP);
+  if (use.reason === 'total') return fail(429, `${USED_UP} This try was not counted.`);
 
   try {
     const images = await job.run(env, picture);
@@ -90,7 +90,7 @@ export async function handlePicture(request: Request, env: GuardEnv & AiEnv, hea
     await use.undo();
     console.error(`${job.name} failed:`, err);
     // The free Workers plan stops at a daily number of "neurons".
-    if (/neuron|4006/i.test(String(err))) return fail(429, USED_UP);
+    if (/neuron|4006/i.test(String(err))) return fail(429, `${USED_UP} This try was not counted.`);
     if (/flagged|nsfw|moderat/i.test(String(err))) return fail(422, 'The AI service does not accept this photo.');
     return fail(502, 'The AI service did not answer. Try again in a moment.');
   }
