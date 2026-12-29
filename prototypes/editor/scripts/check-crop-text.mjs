@@ -9,7 +9,7 @@ await ctx.route(/\/api\/send/, (r) => r.fulfill({ status: 200, contentType: 'app
 const page = await ctx.newPage();
 const problems = [];
 page.on('pageerror', (e) => problems.push(e.message));
-page.on('console', (m) => { if (m.type() === 'error') problems.push(m.text()); });
+page.on('console', (m) => { if (m.type() === 'error') problems.push(`${m.text()} ${m.location().url}`); });
 const ok = (t) => console.log('ok', t);
 const shot = (name) => page.screenshot({ path: path.join(out, `ct-${name}.png`) });
 const state = () => page.evaluate(() => {

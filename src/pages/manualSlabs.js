@@ -65,7 +65,7 @@ export const EDITOR_MANUAL = [
       ...EFFECTS.map(([id, name, how]) => ({ src: pic(`effect-${id}`), name, alt: `The same portrait ${how}` }))
     ],
     items: [
-      ['Pick one', 'Open **Styles** in the panel beside the photo and press an effect. Press another to swap.'],
+      ['Pick one', 'Open **Design** in the panel beside the photo and press an effect. Press another to swap.'],
       ['Turn it down', 'Use the **Strength** slider to let more of the photo through.'],
       ['Only one thing', 'Select a layer and choose **Selected**, and the rest of the photo stays as it is.'],
       ['Mix them', 'Give each layer an effect of its own, such as Ink on the background and Halftone on a person.']
@@ -103,11 +103,11 @@ export const EDITOR_MANUAL = [
       { src: pic('template-review'), name: 'Review', alt: 'A round portrait with five stars and what a customer said' }
     ],
     items: [
-      ['Start with a design', 'Press **Or make a post from a template** on the opening poster, or **Templates** in the panel to use the photo you have open.'],
+      ['Start with a design', 'Press **Or make a post from a template** on the opening poster, or **Templates** under **Design** in the panel to use the photo you have open.'],
       ['Choose the shape first', 'Square, portrait, story, wide or link picture. Each design lays itself out again for the shape.'],
       ['Make it yours', 'Select a text to change it. It gets smaller by itself if you write more. Select the photo and press **Change photo**.'],
       ['Try another one', 'Press **Templates** again. Your words and your photo come along.'],
-      ['Set up your brand', 'Open **Brand kit** in the panel and choose your logo. The colours come from it, and you can change them and the fonts.'],
+      ['Set up your brand', 'Open **Brand kit** under **Design** in the panel and choose your logo. The colours come from it, and you can change them and the fonts.'],
       ['Use it anywhere', '**Add logo** puts your logo on any picture, and your colours are beside the text colour.']
     ]
   },

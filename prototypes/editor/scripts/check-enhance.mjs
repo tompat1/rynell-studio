@@ -33,7 +33,7 @@ const look = (at = [0, 0, 1, 1]) => page.evaluate(([x, y, w, h]) => {
   return { mean: sum / (data.length * 0.75), hash: data.reduce((a, v) => (a * 31 + v) | 0, 7) };
 }, at);
 const settle = () => page.waitForFunction(() => !document.querySelector('#status.busy'));
-const enhance = async () => { await page.click('#enhance-go'); await page.waitForSelector('#enhance-on:not([hidden])'); await settle(); };
+const enhance = async () => { await page.click('#to-design'); await page.click('#enhance-go'); await page.waitForSelector('#enhance-on:not([hidden])'); await settle(); };
 const slide = (v) => page.evaluate((n) => { const e = document.querySelector('#enhance-strength'); e.value = n; e.dispatchEvent(new Event('input')); e.dispatchEvent(new Event('change')); }, v);
 const start = async () => { await page.goto(`${site}/photo-editor`); await page.waitForFunction(() => window.editor?.state().ready, null, { timeout: 40000 }); };
 const saved = async (click) => { const [d] = await Promise.all([page.waitForEvent('download'), click()]); const f = path.join(out, d.suggestedFilename()); await d.saveAs(f); return f; };
@@ -66,12 +66,12 @@ try {
 
   // Merging draws it in for good, looks the same, and it is not done twice.
   const before = await look();
-  await page.click('#merge-all'); await page.waitForFunction(() => window.editor.state().layers.length === 0); await settle();
-  assert.ok(Math.abs((await look()).mean - before.mean) < 0.5); assert.ok(await page.isVisible('#enhance-go')); await page.click('#undo'); assert.equal((await look()).hash, before.hash); ok('merge all');
+  await page.click('#to-layers'); await page.click('#merge-all'); await page.waitForFunction(() => window.editor.state().layers.length === 0); await settle();
+  assert.ok(Math.abs((await look()).mean - before.mean) < 0.5); await page.click('#to-design'); assert.ok(await page.isVisible('#enhance-go')); await page.click('#undo'); assert.equal((await look()).hash, before.hash); ok('merge all');
 
   await page.click('#save'); await page.waitForFunction(() => !document.querySelector('#project-save').disabled);
   const project = await saved(() => page.click('#project-save')); await page.keyboard.press('Escape');
-  await page.setInputFiles('#file', project); await page.waitForFunction(() => /Project opened/.test(document.querySelector('#status').textContent));
+  await page.setInputFiles('#file', project); await page.waitForFunction(() => /Project opened/.test(document.querySelector('#status').textContent)); await page.click('#to-design');
   assert.ok(Math.abs((await look()).mean - before.mean) < 0.5); assert.ok(await page.isVisible('#enhance-on')); ok('a project keeps it');
 
   // Restoring and erasing use the enhanced photo too.
@@ -79,7 +79,7 @@ try {
   await page.click('.tools #move');
 
   // In a design only the photo changes.
-  await page.click('#templates-open'); await page.click('#templates [data-template=headline]'); await page.waitForFunction(() => window.editor.state().doc.design === 'headline');
+  await page.click('#to-design'); await page.click('#templates-open'); await page.click('#templates [data-template=headline]'); await page.waitForFunction(() => window.editor.state().doc.design === 'headline');
   await enhance(); const fixed = await page.evaluate(() => window.editor.state().layers.map((l) => [Boolean(l.slot), Boolean(l.fix)])); assert.ok(fixed.every(([a, f]) => a === f) && fixed.some(([a]) => a));
   await page.setInputFiles('#file-swap', DARK); await page.waitForFunction(() => window.editor.state().layers.some((l) => l.slot && !l.sample));
   assert.ok(await page.evaluate(() => window.editor.state().layers.find((l) => l.slot).fix)); await shot('design'); ok('in a design: the photo, not the texts or the logo');

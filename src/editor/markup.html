@@ -43,22 +43,12 @@
   </div>
   <div class="ed-side" id="side">
     <div class="panel-head">
-      <h2>Layers</h2>
-      <button id="reset" class="left" aria-label="Reset layers" disabled data-tip="Put every layer back where it started and show hidden ones. Deleted layers stay deleted: use Undo for those." aria-description="Put every layer back where it started and show hidden ones. Deleted layers stay deleted: use Undo for those."><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v6h6"/><path d="M4.5 10a8 8 0 1 1-.5 5"/></svg>Reset</button>
-      <button id="fold" class="left" aria-label="Layers panel" aria-expanded="true" aria-controls="side" data-tip="Hide this panel to see more of the photo. Shortcut: L" aria-description="Hide this panel to see more of the photo. Shortcut: L"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4z"/><path d="M15 5v14"/></svg><span>Layers</span></button>
-    </div>
-    <div id="add-row">
-      <button id="swap" class="main" hidden data-tip="Put another photo in the same place." aria-description="Put another photo in the same place.">Change photo</button>
-      <button id="add" data-tip="Put another image on top of this one, as its own layer." aria-description="Put another image on top of this one, as its own layer."><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h12v12H4z"/><path d="M20 9v11H9"/><path d="M10 7v6"/><path d="M7 10h6"/></svg>Add image</button>
-      <button id="templates-open" class="left" data-tip="Make a post from a ready design, with this picture in it." aria-description="Make a post from a ready design, with this picture in it."><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4z"/><path d="M4 13h16"/><path d="M8 17h8"/></svg>Templates</button>
-    </div>
-    <div id="enhance" class="panel" hidden>
-      <button id="enhance-go" data-tip="Better light, colour and sharpness in one click. The photo stays on this device." aria-description="Better light, colour and sharpness in one click. The photo stays on this device."><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v3"/><path d="M12 18v3"/><path d="M3 12h3"/><path d="M18 12h3"/><path d="M5.600 5.600l2 2"/><path d="M16.400 16.400l2 2"/><path d="M18.400 5.600l-2 2"/><path d="M7.600 16.400l-2 2"/><circle cx="12" cy="12" r="3"/></svg><span id="enhance-name">Enhance photo</span></button>
-      <div id="enhance-on" hidden>
-        <label>Enhanced <input id="enhance-strength" type="range" min="0" max="100" value="100" aria-label="How much it is enhanced"></label>
-        <div class="pair"><button id="enhance-before" aria-pressed="false" aria-description="Hold it down to see the photo without the change.">Show before</button><button id="enhance-off">Remove</button></div>
-        <p class="quiet">More photos? <a href="/enhance-photos" target="_blank">Do up to 50 at once</a></p>
+      <div id="tabs" role="tablist" aria-label="Panel">
+        <button id="to-layers" role="tab" aria-controls="tab-layers" data-tab="layers">Layers</button>
+        <button id="to-design" role="tab" aria-controls="tab-design" data-tab="design">Design</button>
+        <button id="to-ai" role="tab" aria-controls="tab-ai" data-tab="ai">AI <span id="credits"><i class="ring"></i><b></b></span></button>
       </div>
+      <button id="fold" class="left" aria-label="Panel" aria-expanded="true" aria-controls="side" data-tip="Hide this panel to see more of the photo. Shortcut: L" aria-description="Hide this panel to see more of the photo. Shortcut: L"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4z"/><path d="M15 5v14"/></svg><span>Panel</span></button>
     </div>
     <div id="get" class="panel" hidden>
       <div id="get-ask">
@@ -81,7 +71,6 @@
         <button id="get-stop">Cancel</button>
       </div>
     </div>
-    <label id="filler-row" class="tip-up" data-tip="How the space behind an object is filled. Crisp is quick but can invent details. Calm is slower and blurrier, and downloads 37 MB more the first time."><span>Fill gaps</span> <select id="filler" aria-label="Fill" aria-description="How the space behind an object is filled."><option value="migan">Crisp (quick)</option><option value="lama">Calm (slower)</option></select></label>
     <div id="brush" hidden>
       <p id="brush-on"></p>
       <label>Size <input id="size" type="range" min="4" max="200" value="36" aria-description="Shortcuts: [ and ]"> <output id="size-now" for="size">36</output></label>
@@ -112,23 +101,13 @@
       <div class="pair"><label>Outline <input id="t-outline" type="range" min="0" max="20" step="0.5"></label><input id="t-outline-colour" type="color" aria-label="Outline colour"></div>
       <div class="pair"><label>Shadow <input id="t-shadow" type="range" min="0" max="20" step="0.5"></label><input id="t-shadow-colour" type="color" aria-label="Shadow colour"></div>
     </div>
-    <details id="styles" class="panel" hidden>
-      <summary>Styles</summary>
-      <div id="styles-on" class="pair" role="group" aria-label="What gets the style"><button data-on="all" aria-pressed="true">Whole picture</button><button data-on="some" aria-pressed="false">Selected</button></div>
-      <div id="styles-list"></div>
-      <label id="styles-strength-row">Strength <input id="styles-strength" type="range" min="10" max="100" value="100"></label>
-    </details>
-    <details id="ai-styles" class="panel" hidden>
-      <summary>AI styles <span class="ed-pro">PRO</span><span id="credits"><i class="ring"></i><span></span></span></summary>
-      <p class="quiet">AI redraws the whole picture, with a new background. These are examples.</p>
-      <div id="ai-styles-list"></div>
-      <button id="ai-style-go" class="main">Redraw</button>
-      <div class="credits-row"><i class="ring big"></i><p id="ai-style-cost" class="quiet"></p></div>
-      <button id="credits-buy" hidden></button>
-      <p id="credits-about" class="quiet" hidden></p>
-      <div id="ai-styles-hint"></div>
-      <p class="quiet">You get a new layer over your photo, about 1000 pixels on its longest side. Sends the picture to Cloudflare. Asks first.</p>
-    </details>
+    <div id="tab-layers" role="tabpanel" aria-labelledby="to-layers">
+    <div id="add-row">
+      <button id="swap" class="main" hidden data-tip="Put another photo in the same place." aria-description="Put another photo in the same place.">Change photo</button>
+      <button id="add" data-tip="Put another image on top of this one, as its own layer." aria-description="Put another image on top of this one, as its own layer."><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h12v12H4z"/><path d="M20 9v11H9"/><path d="M10 7v6"/><path d="M7 10h6"/></svg>Add image</button>
+      <button id="reset" class="left" aria-label="Reset layers" disabled data-tip="Put every layer back where it started and show hidden ones. Deleted layers stay deleted: use Undo for those." aria-description="Put every layer back where it started and show hidden ones. Deleted layers stay deleted: use Undo for those."><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v6h6"/><path d="M4.5 10a8 8 0 1 1-.5 5"/></svg>Reset</button>
+    </div>
+    <label id="filler-row" class="tip-up" data-tip="How the space behind an object is filled. Crisp is quick but can invent details. Calm is slower and blurrier, and downloads 37 MB more the first time."><span>Fill gaps</span> <select id="filler" aria-label="Fill" aria-description="How the space behind an object is filled."><option value="migan">Crisp (quick)</option><option value="lama">Calm (slower)</option></select></label>
     <details id="style" class="panel" hidden>
       <summary>Look and effects <span class="ed-pro">PRO</span></summary>
       <label>Look <select id="s-look"></select></label>
@@ -138,11 +117,6 @@
       <div id="s-fx-more" class="pair"><label>Size <input id="s-size" type="range" min="2" max="50"></label><input id="s-colour" type="color" aria-label="Effect colour"></div>
       <div id="s-swatches" class="swatches" role="group" aria-label="Brand colours for the effect" hidden></div>
       <div id="style-hint"></div>
-    </details>
-    <details id="brand" class="panel" hidden>
-      <summary>Brand kit <span class="ed-pro">PRO</span></summary>
-      <p id="brand-none" class="quiet">Save your logo, colours and fonts once, then use them in everything you make here.</p>
-      <div class="pair"><button id="brand-add">Add logo</button><button id="brand-open">Set up</button></div>
     </details>
     <ul id="layers"></ul>
     <p id="hint" hidden>Shift-click to select several layers, here or in the photo.</p>
@@ -157,6 +131,52 @@
     <div id="all-actions" hidden>
       <button id="merge-all" class="tip-up" data-tip="Make one flat picture of everything you see. Hidden layers are dropped. Shortcut: Cmd+Shift+E or Ctrl+Shift+E" aria-description="Make one flat picture of everything you see. Hidden layers are dropped. Shortcut: Cmd+Shift+E or Ctrl+Shift+E">Merge all</button>
       <button id="delete-all" class="tip-up" data-tip="Remove every layer and keep only the background." aria-description="Remove every layer and keep only the background.">Delete all</button>
+    </div>
+    </div>
+    <div id="tab-design" role="tabpanel" aria-labelledby="to-design" hidden>
+    <div id="enhance" class="panel" hidden>
+      <button id="enhance-go" data-tip="Better light, colour and sharpness in one click. The photo stays on this device." aria-description="Better light, colour and sharpness in one click. The photo stays on this device."><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v3"/><path d="M12 18v3"/><path d="M3 12h3"/><path d="M18 12h3"/><path d="M5.600 5.600l2 2"/><path d="M16.400 16.400l2 2"/><path d="M18.400 5.600l-2 2"/><path d="M7.600 16.400l-2 2"/><circle cx="12" cy="12" r="3"/></svg><span id="enhance-name">Enhance photo</span></button>
+      <div id="enhance-on" hidden>
+        <label>Enhanced <input id="enhance-strength" type="range" min="0" max="100" value="100" aria-label="How much it is enhanced"></label>
+        <div class="pair"><button id="enhance-before" aria-pressed="false" aria-description="Hold it down to see the photo without the change.">Show before</button><button id="enhance-off">Remove</button></div>
+        <p class="quiet">More photos? <a href="/enhance-photos" target="_blank">Do up to 50 at once</a></p>
+      </div>
+    </div>
+    <details id="styles" class="panel" hidden>
+      <summary>Styles</summary>
+      <div id="styles-on" class="pair" role="group" aria-label="What gets the style"><button data-on="all" aria-pressed="true">Whole picture</button><button data-on="some" aria-pressed="false">Selected</button></div>
+      <div id="styles-list"></div>
+      <label id="styles-strength-row">Strength <input id="styles-strength" type="range" min="10" max="100" value="100"></label>
+    </details>
+    <div id="templates-row" class="panel">
+      <button id="templates-open" class="left" data-tip="Make a post from a ready design, with this picture in it." aria-description="Make a post from a ready design, with this picture in it."><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4z"/><path d="M4 13h16"/><path d="M8 17h8"/></svg>Templates</button>
+    </div>
+    <details id="brand" class="panel" hidden>
+      <summary>Brand kit <span class="ed-pro">PRO</span></summary>
+      <p id="brand-none" class="quiet">Save your logo, colours and fonts once, then use them in everything you make here.</p>
+      <div class="pair"><button id="brand-add">Add logo</button><button id="brand-open">Set up</button></div>
+    </details>
+    </div>
+    <div id="tab-ai" role="tabpanel" aria-labelledby="to-ai" hidden>
+      <div class="panel">
+        <div class="credits-row"><i class="ring big"></i><p id="ai-style-cost"></p></div>
+        <p id="ai-free">AI styles and AI fill are part of Pro, with 30 AI credits a month. <a href="/pro#editor-ai-styles" target="_blank" rel="noopener">See Pro</a></p>
+        <button id="credits-buy" hidden></button>
+        <p id="credits-about" class="quiet" hidden></p>
+      </div>
+      <section id="ai-styles" class="panel">
+        <h3>AI styles</h3>
+        <p class="quiet">AI redraws the whole picture, with a new background. These are examples.</p>
+        <div id="ai-styles-list"></div>
+        <button id="ai-style-go" class="main">Redraw</button>
+        <div id="ai-styles-hint"></div>
+        <p class="quiet">You get a new layer over your photo, about 1000 pixels on its longest side. Sends the picture to Cloudflare. Asks first.</p>
+      </section>
+      <section class="panel">
+        <h3>AI fill</h3>
+        <p id="ai-fill-about" class="quiet"></p>
+        <button id="ai-fill-go" disabled>Fill with AI</button>
+      </section>
     </div>
   </div>
 </div>

@@ -67,9 +67,9 @@ try {
 
   // On one layer or the background.
   await page.evaluate(() => window.editor.setSelected([window.editor.state().layers.at(-1).id]));
-  assert.equal(await page.locator('#styles').getAttribute('open'), null); await page.click('#styles summary'); await page.click('[data-on=some]'); await page.waitForTimeout(900); await page.click('[data-style=halftone]');
+  assert.equal(await page.getAttribute('#to-layers', 'aria-selected'), 'true'); await page.click('#to-design'); await page.click('[data-on=some]'); await page.waitForTimeout(900); await page.click('[data-style=halftone]');
   let now = await state(); assert.equal(now.style, null); assert.equal(now.layers.at(-1).look.id, 'halftone'); await shot('one-layer'); ok('a style on one layer');
-  await page.locator('[data-key=bg-row]').click(); await page.click('[data-style=twotone]'); assert.equal(await page.evaluate(() => window.editor.state().doc.look.id), 'twotone'); await shot('mixed');
+  await page.click('#to-layers'); await page.locator('[data-key=bg-row]').click(); await page.click('#to-design'); await page.click('[data-style=twotone]'); assert.equal(await page.evaluate(() => window.editor.state().doc.look.id), 'twotone'); await shot('mixed');
   await page.click('[data-on=all]'); await page.click('[data-style=scanline]'); const mix = await print(); ok('and another on the background, and one over it all');
   await page.click('#save'); const [down] = await Promise.all([page.waitForEvent('download'), page.click('#project-save')]); const file = path.join(out, 'styles.rynell'); await down.saveAs(file);
   await page.waitForFunction(() => /^Project saved/.test(document.getElementById('status').textContent)); await page.setInputFiles('#file', file); await page.waitForFunction(() => /^Project opened/.test(document.getElementById('status').textContent)); assert.equal(await print(), mix); ok('kept in the project file');

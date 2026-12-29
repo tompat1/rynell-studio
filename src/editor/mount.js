@@ -68,6 +68,7 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
   let layers = []; // bottom to top: { id, label, bitmap, x, y, scale, visible, home, group, look, fx, fix, own, ai }; own: not a part of the photo; in a template also slot (the photo's place), sample, role and first (its words)
   let cuts = []; // everything that was cut out: { id, order, area, shape: { bitmap, x, y }, host, ai }
   let selected = new Set(); // layer ids
+  let tab = 'design'; // of the panel: 'layers', 'design' or 'ai'
   let groups = {}; // group id: name
   let depth = 0; // picks in the current state
   let picksRunning = 0;
@@ -369,6 +370,7 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
     $('group').disabled = !whole && n < 2;
     $('crop-panel').hidden = tool !== 'crop';
     textPanel();
+    showTabs();
     enhancePanel();
     stylesPanel();
     aiStylesPanel();
@@ -379,7 +381,8 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
     $('redo').disabled = tool === 'crop' || !future.length || picksRunning > 0;
     $('reset').disabled = $('save').disabled = !doc;
     askPanel();
-    $('ai').disabled = !summary || picksRunning > 0 || !openHoles().length;
+    $('ai').disabled = $('ai-fill-go').disabled = !summary || picksRunning > 0 || !openHoles().length;
+    $('ai-fill-about').textContent = `${$('ai').disabled ? 'Move, hide or delete an object first. Then AI redraws' : 'AI redraws'} the space behind it, better than the quick fill. Sends that part of the photo to Cloudflare. Asks first.`;
     if (fillNote && $('ai').disabled) { fillNote = false; askPro(null); }
   }
   const update = () => { render(); list(); };
@@ -458,7 +461,7 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
     onUse('open');
     const background = asSheet(p.background);
     Object.assign(doc, { design: p.design, background, crop: p.crop ?? null, look: renamed(p.look), fix: p.fix ?? null, style: renamed(p.style) });
-    if (p.layers.length) $('styles').open = $('ai-styles').open = false;
+    if (p.layers.length) tab = 'layers';
     layers = p.layers.map((l) => ({ ...l, own: l.own ?? !(l.src?.bitmap instanceof Sheet), ...(l.look && { look: renamed(l.look) }), ...(l.text && !FONTS[l.text.font] && { text: { ...l.text, font: STYLE.font } }) }));
     for (const l of layers) if (l.text) loadFont(l.text.font).catch(() => {}); // for when it is changed
     ({ cuts, groups } = p);
@@ -514,7 +517,8 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
     view.height = doc.h;
     $('empty').hidden = true;
     view.hidden = $('zoom').hidden = $('close').hidden = false;
-    $('styles').open = innerWidth > 760; // the first thing to try, until there are layers
+    $('styles').open = true;
+    tab = 'design'; // styles are the first thing to try, until there are layers
     setTool(tool);
     zoom.fit();
     root.scrollIntoView(); // all of it, on a page with more on it
@@ -560,7 +564,7 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
   function findObjects() {
     summary = null;
     looking = true;
-    $('styles').open = $('ai-styles').open = false; // room for the layers
+    tab = 'layers';
     pending = null;
     say('Starting…', true);
     worker.postMessage({ type: 'open', bitmap: photo, filler: $('filler').value });
@@ -593,7 +597,9 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
     $('filler-row').hidden = Boolean(doc?.design);
     const offer = Boolean(doc && have) && !doc.design && !reopened && !looking && !summary?.total;
     const free = !getting && !need;
-    $('get').hidden = !getting && !need && !offer;
+    // A download shows in every tab. The offer belongs to the layers, and a new photo has it in Design too.
+    const here = shownTab() === 'layers' || (shownTab() === 'design' && asking);
+    $('get').hidden = !getting && !need && !(offer && here);
     $('get-ask').hidden = !(free && offer && asking);
     $('get-all').hidden = !(free && offer && !asking);
     $('get-need').hidden = Boolean(getting) || !need;
@@ -1590,7 +1596,7 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
     const bitmap = background.transferToImageBitmap();
     clear(bitmap);
     doc.design = template.id;
-    $('styles').open = false;
+    tab = 'layers';
     counted = new Set();
     summary = { plain: true };
     worker.postMessage({ type: 'reopen', background: bitmap });
@@ -1832,9 +1838,10 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
     if (drag || stroke || $('enhance-tool').disabled) return;
     if (brushing()) setTool('move');
     if (mid.classList.contains('folded')) fold(false);
+    showTab('design');
     const done = enhanced()[0].fix;
     const top = $('enhance').getBoundingClientRect().top - $('side').getBoundingClientRect().top;
-    if (top < 0 || top + 130 > $('side').clientHeight) $('side').scrollTop += top - 60; // 130: with the slider and its buttons
+    if (top < 50 || top + 130 > $('side').clientHeight) $('side').scrollTop += top - 60; // 130: with the slider and its buttons
     if (!done) { $('enhance-go').click(); return; }
     $('enhance-strength').focus({ preventScroll: true });
     say('Already enhanced. Use the slider for less or more, or Remove to take it off.');
@@ -1924,7 +1931,7 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
   let previewed = null;
   function previewSoon() {
     clearTimeout(previewTimer);
-    if ($('styles').open) previewTimer = setTimeout(preview, 250);
+    if ($('styles').open && tab === 'design') previewTimer = setTimeout(preview, 250);
   }
   function preview() {
     if (!doc || drag || stroke || $('styles').hidden) return;
@@ -1971,7 +1978,10 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
   function showCredits() {
     const c = isPro() ? credits : null;
     drawRings(c);
-    $('credits').lastElementChild.textContent = c ? `${sum(c)} credit${sum(c) === 1 ? '' : 's'}` : '';
+    $('credits').lastElementChild.textContent = c ? sum(c) : '';
+    $('to-ai').setAttribute('aria-label', c ? `AI, ${sum(c)} credit${sum(c) === 1 ? '' : 's'} left` : 'AI');
+    $('ai-free').hidden = isPro();
+    $('ai-style-cost').parentElement.hidden = !isPro();
     const has = !c ? '' : [c.left || !c.extra ? `${c.left}${c.each ? ` of ${c.each}` : ''} left this month` : '', c.extra ? `${c.extra} bought${c.left ? '' : ` credit${c.extra === 1 ? '' : 's'}`}` : ''].filter(Boolean).join(', and ');
     const none = c && !sum(c) ? `No AI credits left.${renewal(c)}` : '';
     const worth = !c || none ? '' : sum(c) === 1 ? 'Enough for 1 more AI style or AI fill.' : `Enough for ${sum(c)} more AI styles or AI fills.`;
@@ -2040,7 +2050,6 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
   try { aiStyleAgreed = Boolean(localStorage.getItem(AI_STYLE_OK)); } catch { /* storage is off: it asks once a visit */ }
   let aiStyleId = 'game';
   function aiStylesPanel() {
-    $('ai-styles').hidden = !ai || !doc || tool === 'crop' || brushing();
     for (const b of $('ai-styles-list').children) b.setAttribute('aria-pressed', b.dataset.ai === aiStyleId);
     $('ai-style-go').textContent = `Redraw as ${AI_STYLES[aiStyleId]}`;
     $('ai-style-go').disabled = picksRunning > 0;
@@ -2300,7 +2309,7 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
     if (fillAgreed) fillHoles();
     else $('ai-box').showModal();
   }
-  $('ai').onclick = askFill;
+  $('ai').onclick = $('ai-fill-go').onclick = askFill;
   $('ai-yes').onclick = () => {
     fillAgreed = true;
     try { localStorage.setItem(FILL_OK, '1'); } catch { /* it asks again next time */ }
@@ -2601,6 +2610,7 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
       $('ratio').value = 'free';
     }
     if (tool !== name) hush();
+    if (name === 'pick') tab = 'layers'; // where what you pick ends up
     tool = name;
     if (name !== 'move') asking = false; // busy with something else: make room
     if (cropping) reframe();
@@ -2617,11 +2627,41 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
   $('move').onclick = () => setTool('move');
   $('pick').onclick = () => setTool('pick');
 
+  // --- the tabs of the panel ------------------------------------------------------------------------
+  /** The brushes and the crop work on layers and the photo, so while they are on it shows the layers. */
+  const shownTab = () => (tool === 'crop' || brushing() ? 'layers' : tab);
+  function showTabs() {
+    for (const b of $('tabs').children) {
+      const on = b.dataset.tab === shownTab();
+      b.setAttribute('aria-selected', on);
+      b.tabIndex = on ? 0 : -1;
+      $(`tab-${b.dataset.tab}`).hidden = !on;
+    }
+  }
+  function showTab(name) {
+    if (name !== shownTab()) $('side').scrollTop = 0;
+    tab = name;
+    if (shownTab() !== name) setTool('move');
+    list();
+    if (name === 'design') previewSoon();
+  }
+  for (const b of $('tabs').children) b.onclick = () => showTab(b.dataset.tab);
+  $('tabs').onkeydown = (e) => {
+    const all = [...$('tabs').children].filter((b) => !b.hidden);
+    const at = all.indexOf(document.activeElement);
+    const next = { ArrowRight: all[(at + 1) % all.length], ArrowLeft: all.at(at - 1), Home: all[0], End: all.at(-1) }[e.key];
+    if (!next || at < 0) return;
+    e.preventDefault();
+    e.stopPropagation(); // not for the layer
+    next.click();
+    next.focus();
+  };
+
   /** Without the panel, the settings of a tool float over the photo. */
   const mid = $('side').parentElement;
   function fold(on) {
     mid.classList.toggle('folded', on);
-    const text = on ? 'Show the layers panel. Shortcut: L' : 'Hide this panel to see more of the photo. Shortcut: L';
+    const text = on ? 'Show the panel. Shortcut: L' : 'Hide this panel to see more of the photo. Shortcut: L';
     $('fold').setAttribute('aria-expanded', !on);
     $('fold').setAttribute('aria-description', text);
     $('fold').dataset.tip = text;
@@ -3029,7 +3069,7 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
   poster.observe($('poster'));
   poster.observe($('welcome'));
 
-  $('ai').hidden = !ai;
+  $('ai').hidden = $('to-ai').hidden = !ai;
   if (ai) $('promise').textContent = 'Turn the things in it into layers you can drag. Your photo stays on this device, unless you use AI fill or AI styles.';
 
   const stop = () => {

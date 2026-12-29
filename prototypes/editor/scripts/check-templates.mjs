@@ -65,13 +65,13 @@ try {
 
   // Pro: another design with the same words and photo.
   await pro(true); await page.waitForFunction(() => document.querySelector('.editor').classList.contains('is-pro'));
-  await page.click('#templates-open'); await page.waitForTimeout(700); await page.click('[data-shape=wide]'); await page.waitForTimeout(700);
+  await page.click('#to-design'); await page.click('#templates-open'); await page.waitForTimeout(700); await page.click('[data-shape=wide]'); await page.waitForTimeout(700);
   answer = false; await pick('event'); await page.waitForTimeout(300); assert.equal((await state()).design, 'headline'); assert.match(asked.at(-1), /words and photo come along/); answer = true;
   await pick('event'); await page.waitForFunction(() => window.editor.state().doc.design === 'event'); s = await state();
   assert.deepEqual([s.w, s.h], [1920, 1080]); assert.equal(s.layers[0].sample, false); assert.equal((await role('title')).text.string, 'We are opening three new shops this summer'); assert.equal((await role('sub')).text.string, '18:00, the address goes here'); await shot('event'); ok('words and photo come along; untouched examples do not');
 
   // The brand kit.
-  await page.click('#brand summary'); await page.click('#brand-open'); await page.fill('#brand-name', 'Test & Co'); await page.fill('#brand-handle', '@testco');
+  await page.click('#to-design'); await page.click('#brand summary'); await page.click('#brand-open'); await page.fill('#brand-name', 'Test & Co'); await page.fill('#brand-handle', '@testco');
   await page.setInputFiles('#file-logo', LOGO); await page.waitForSelector('#brand-logo:not([hidden])'); assert.notEqual(await page.inputValue('#brand-main'), '#ff6a00'); assert.match(await page.textContent('#brand-note'), /from your logo/); ok('colours come from the logo');
   await page.selectOption('#brand-heading', 'add'); await page.setInputFiles('#file-font', PHOTO); await page.waitForFunction(() => /could not be used/.test(document.getElementById('brand-note').textContent));
   await page.selectOption('#brand-heading', 'add'); await page.setInputFiles('#file-font', FONT); await page.waitForFunction(() => document.getElementById('brand-heading').value.startsWith('own-')); await page.waitForTimeout(500); await shot('brand'); ok('their own font, and not a file that is no font');
@@ -79,16 +79,16 @@ try {
   await start(); await page.waitForFunction(() => document.querySelector('#brand-list option')); await page.click('#to-templates'); await page.waitForTimeout(800); await shot('branded'); await pick('review'); await page.waitForFunction(() => window.editor.state().doc?.design === 'review');
   s = await state(); assert.ok(s.layers.some((l) => l.label === 'logo')); assert.equal((await role('handle')).text.string, '@testco'); assert.ok((await role('title')).text.font.startsWith('own-')); await shot('review'); ok('kept, with logo and font, after a new visit');
   await select('sub'); await page.locator('#t-swatches button').first().click(); assert.equal((await role('sub')).text.colour, main); ok('brand colours beside the text colour');
-  const n = (await state()).layers.length; await page.click('#brand summary'); await page.click('#brand-add'); assert.equal((await state()).layers.length, n + 1); ok('the logo on anything');
+  const n = (await state()).layers.length; await page.click('#to-design'); await page.click('#brand summary'); await page.click('#brand-add'); assert.equal((await state()).layers.length, n + 1); ok('the logo on anything');
 
   // A project keeps what a template knows.
   await page.click('#save'); const [d] = await Promise.all([page.waitForEvent('download'), page.click('#project-save')]); const file = path.join(out, 'post.rynell'); await d.saveAs(file); assert.match(d.suggestedFilename(), /^review-portrait/);
   await start(); await page.setInputFiles('#file', file); await page.waitForFunction(() => window.editor.state().doc?.design === 'review'); s = await state(); assert.ok(s.layers[0].slot); assert.ok((await role('title')).text.room); assert.equal(await page.isVisible('#get'), false); ok('a project opens as a template');
 
   // An ordinary photo goes into a template as it looks.
-  await start(); await page.setInputFiles('#file', PHOTO); await page.waitForFunction(() => window.editor.state().doc); await page.click('#templates-open'); await page.waitForTimeout(700); await pick('product'); await page.waitForFunction(() => window.editor.state().doc.design === 'product'); s = await state(); assert.equal(s.layers[0].sample, false); await shot('product'); ok('from an open photo');
+  await start(); await page.setInputFiles('#file', PHOTO); await page.waitForFunction(() => window.editor.state().doc); await page.click('#to-design'); await page.click('#templates-open'); await page.waitForTimeout(700); await pick('product'); await page.waitForFunction(() => window.editor.state().doc.design === 'product'); s = await state(); assert.equal(s.layers[0].sample, false); await shot('product'); ok('from an open photo');
   // Taking it away.
-  await page.evaluate(() => { document.getElementById('brand').open = true; }); await page.click('#brand-open'); await page.click('#brand-gone'); await page.waitForSelector('#brand-box', { state: 'hidden' }); await start(); await page.waitForTimeout(400); assert.equal(await page.locator('#brand-list option').count(), 0); ok('the kit can be removed');
+  await page.click('#to-design'); await page.evaluate(() => { document.getElementById('brand').open = true; }); await page.click('#brand-open'); await page.click('#brand-gone'); await page.waitForSelector('#brand-box', { state: 'hidden' }); await start(); await page.waitForTimeout(400); assert.equal(await page.locator('#brand-list option').count(), 0); ok('the kit can be removed');
 
   // Without Pro: for this visit only.
   await pro(false); await start(); await page.click('#to-templates'); await page.click('#brand-from-templates'); await page.fill('#brand-name', 'Only today'); await page.selectOption('#brand-heading', 'anton'); await page.waitForSelector('#brand-hint .pro-hint'); assert.equal(await page.inputValue('#brand-heading'), 'bebas');
