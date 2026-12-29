@@ -34,7 +34,7 @@ What's left after trim-3. Everything here needs your accounts or your decisions.
   2. ~~Polar → Settings → Domains: verify the domain~~ (done 2026-12-19). For Apple Pay and Google Pay, `studio.rynell.org` has a line of its own under Settings → Embedding (added 2026-12-29): the automatic `*.rynell.org` is not enough, so keep it. Apple Pay shows in the window (checked in Safari on a Mac 2026-12-29). Someone logged in to Link sees their Link card first instead.
   3. ~~Upload the square product picture and logo~~ (done 2026-12-29).
   4. ~~Buy Pro once with a one-use 100% discount code~~ (done 2026-12-29: bought, and Pro unlocked).
-- [ ] **5c. Sell AI credits** (added 2026-12-29). The buttons are live since 2026-12-29. Steps 1 to 4 are done; **step 5, the test purchase, is left**. To hide the buttons: empty `CREDITS_CHECKOUT_URL` in `src/config/publicConfig.js`.
+- [x] **5c. Sell AI credits** (added 2026-12-29; done 2026-12-29). The buttons are live, and a test purchase put 150 credits on the key (30 became 180). **Not tried yet: a refund** (end of step 5). To hide the buttons: empty `CREDITS_CHECKOUT_URL` in `src/config/publicConfig.js`.
   1. Polar → Products → New product. Name: `150 AI credits`. One-time purchase, €5, tax the same way as Pro. **No benefits: not the license key**, or buyers get a second Pro key. Description:
 
      ```markdown
@@ -50,7 +50,7 @@ What's left after trim-3. Everything here needs your accounts or your decisions.
   5. Buy a pack once with a one-use 100% discount code, and see that 150 credits show up in the editor. Then refund it in Polar if you can, and see that they go away.
 
   Refunds: a pack is only refunded if none of it was used. Ask Claude to look up the order, or see `execution/ai_credits.ts` (`/api/credits/order`). If an order has no Pro key on it, you get an email.
-- [x] **5a. Update the Pro description in Polar** (added 2026-12-20; done 2026-12-25; done again 2026-12-28 with the Photo Editor and the €9 price; done again 2026-12-29 with batch product photos, AI styles, bigger and sharper, the brand kit with templates, and batch enhance; **needs doing again** when AI credits are live: three lines about AI under Photo Editor). Pro now has extras in all five tools, so the live product "Rynell Studio Pro" should list them. Paste this into the product's description (Polar takes Markdown). It matches the feature list in `src/pro/proFeatures.js`, so if Pro changes, update both. Check that "up to 3 browsers" still matches the License Keys activation limit.
+- [x] **5a. Update the Pro description in Polar** (added 2026-12-20; done 2026-12-25; done again 2026-12-28 with the Photo Editor and the €9 price; done again 2026-12-29 with batch product photos, AI styles, bigger and sharper, the brand kit with templates, and batch enhance; **needs doing again** now that AI credits are live: three lines about AI under Photo Editor). Pro now has extras in all five tools, so the live product "Rynell Studio Pro" should list them. Paste this into the product's description (Polar takes Markdown). It matches the feature list in `src/pro/proFeatures.js`, so if Pro changes, update both. Check that "up to 3 browsers" still matches the License Keys activation limit.
 
   Short version, where Polar asks for one: "One-time unlock: extra features in Profile Pic, Photo Editor, GIF Maker, Convert and Vector. No subscription, no account."
 
