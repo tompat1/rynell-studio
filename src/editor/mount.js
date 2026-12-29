@@ -14,6 +14,7 @@ import soul from '../assets/styles/soul.webp';
 import comic from '../assets/styles/comic.webp';
 import { aiFill } from './aifill.js';
 import { AI_STYLES, aiStyle } from './aistyle.js';
+import { areaOf, boxOf, corners, createMagnet, oval, pathOf } from './lasso.js';
 import { addTo, along, closeLayer, dab, openLayer } from './brush.js';
 import { HANDLES, handleAt, move, resize, shaped, whole } from './crop.js';
 import { enhance, measure, mild, sameFix } from './enhance.js';
@@ -38,6 +39,16 @@ const LITTLE = /Android|iPhone|iPad|Mobile/.test(userAgent) || (/Mac/.test(userA
 const MAX_SIDE = LITTLE ? 2048 : 7000;
 const MAX_PIXELS = 24.6e6;
 const SAMPLES = [[van, 'a van'], [hoodie, 'a hoodie'], [billboard, 'a billboard'], [portrait, 'a portrait']];
+/** The ways to select, and what to do with each. */
+const HOW = {
+  object: 'Click what you want, or drag a box around it.',
+  box: 'Rectangle: drag from corner to corner. Hold Shift for a square.',
+  oval: 'Circle: drag an oval. Hold Shift to make it round.',
+  lasso: 'Lasso: hold and draw around it. Let go to close the line.',
+  polygon: 'Polygon: click from corner to corner, and the first one to finish.',
+  magnet: 'Magnetic lasso: hold and follow the edge, or click and follow it. Esc lets go of the nearest node.'
+};
+const MODES = Object.keys(HOW);
 const AI_EXAMPLES = { game, manga, anime, cyber, eighties, sixties, soul, comic }; // one portrait in each AI style
 
 /**
@@ -102,7 +113,11 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
   let nextId = 1;
   let shapeChoices = {}; // what was chosen for a post shape: id: { on, fit, at }
   let drag = null;
-  let marquee = null; // the box being drawn with Pick object: { a, b } in photo pixels
+  let marquee = null; // the box being drawn with Select: { a, b, even } in photo pixels
+  let mode = 'object'; // how Select selects: or box, oval, lasso, polygon, magnet
+  let trace = null; // the line being drawn with one of the last three: see startTrace
+  let traced = 0; // when the last one was finished with a click
+  let held = null; // an outline that is being cut out
   let summary = null;
   let showOld = false; // showing the photo as it was before it was enhanced
 
@@ -245,14 +260,9 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
     o.setTransform(s * sharp, 0, 0, s * sharp, (x - f.x * s) * sharp, (y - f.y * s) * sharp);
     const px = 1 / s;
     if (tool === 'crop') { renderCrop(px); return; }
-    if (marquee) {
-      const m = marqueeBox();
-      o.lineWidth = 2 * px;
-      o.strokeStyle = '#ff6a00';
-      o.setLineDash([8 * px, 5 * px]);
-      o.strokeRect(m.x, m.y, m.w, m.h);
-      o.setLineDash([]);
-    }
+    if (marquee) outline(pathOf(mode === 'oval' ? oval(marqueeBox()) : corners(marqueeBox())), px);
+    if (held) outline(pathOf(held), px);
+    if (trace) renderTrace(px);
     if (brushing()) { renderBrush(px); return; }
     const shown = chosen().filter((l) => l.visible);
     if (!shown.length) return;
@@ -266,6 +276,21 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
     o.strokeRect(b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0);
     o.fillStyle = '#ff6a00';
     o.fillRect(b.x1 - 7 * px, b.y1 - 7 * px, 14 * px, 14 * px);
+  }
+
+  /** A dashed line that shows on anything. */
+  function outline(path, px) {
+    o.lineJoin = 'round';
+    o.lineWidth = 4 * px;
+    o.strokeStyle = '#000b';
+    o.stroke(path);
+    o.lineWidth = 2 * px;
+    o.strokeStyle = '#fff';
+    o.stroke(path);
+    o.strokeStyle = '#ff6a00';
+    o.setLineDash([8 * px, 5 * px]);
+    o.stroke(path);
+    o.setLineDash([]);
   }
 
   /** A click in the list or photo. Shift or Cmd/Ctrl adds or removes; in the list, Shift takes a range. */
@@ -503,7 +528,7 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
     onBackground = showOld = false;
     history = [];
     future = [];
-    drag = marquee = pan = textAt = null;
+    drag = marquee = trace = held = pan = textAt = null;
     selected = new Set();
     summary = null;
   }
@@ -638,6 +663,8 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
     askPanel();
   };
   $('get-pick').onclick = () => {
+    mode = 'object';
+    showMode();
     setTool('pick');
     if (have.pick) say('Click the object you want, or drag a box around it.');
     else {
@@ -671,7 +698,7 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
     if (all && pristine()) findObjects();
     else if (then) then();
     else if (all) say('Ready. Press Find all objects when you want them.');
-    else if (fresh) say(tool === 'pick' ? 'Ready. Click the object you want, or drag a box around it.' : 'Ready. You can use Pick object and Erase now.');
+    else if (fresh) say(tool === 'pick' ? mode !== 'object' ? `Ready. ${HOW[mode]}` : 'Ready. Click the object you want, or drag a box around it.' : 'Ready. You can use Select and Erase now.');
   }
 
   // Another fill means the holes must be made again, so ask before throwing edits away.
@@ -841,7 +868,7 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
     if (data.type === 'getting' && getting) progress(data.part);
     if (data.type === 'notgot' && getting) { stopGetting(); if (data.text) say(`Nothing was downloaded: ${data.text}`); }
     if (data.type === 'status') say(data.text, true);
-    if (data.type === 'found' && !data.count) say('No clear objects found. Use Pick object and click something.');
+    if (data.type === 'found' && !data.count) say('No clear objects found. Use Select and click something.');
     if (data.type === 'layer') {
       addLayer({ label: data.label, bitmap: data.bitmap, x: data.x, y: data.y, patch: data.patch, picked: data.picked, absorbed: data.absorbed, info: data.info }, false, data.background);
       update();
@@ -859,16 +886,17 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
       list();
       const n = layers.filter((l) => l.auto).length;
       if (n) countLayers('all');
-      say(`Found ${n} ${n === 1 ? 'object' : 'objects'}. Drag ${n === 1 ? 'it' : 'them'} around, or use Pick object for anything that was missed.`);
+      say(`Found ${n} ${n === 1 ? 'object' : 'objects'}. Drag ${n === 1 ? 'it' : 'them'} around, or use Select for anything that was missed.`);
     }
     if (data.type === 'picked' || (data.type === 'error' && ['pick', 'paint', 'heal'].some((t) => data.of.startsWith(t)))) {
       if (backJobs[data.token]) forget(data.token);
       picksRunning = Math.max(0, picksRunning - 1);
+      if (!picksRunning) held = null;
       list();
     }
     if (data.type === 'picked' && data.ok) countLayers('pick');
-    if (data.type === 'picked' && data.ok && tool === 'pick') setTool('move');
-    if (data.type === 'picked') say(data.ok ? 'Made a layer of it. ' + (data.box ? 'Drag it to move it.' : 'Only got a part? Undo, then drag a box around all of it.') : 'Could not find a clear shape there. Try again.');
+    if (data.type === 'picked' && data.ok && tool === 'pick' && !trace && !marquee) setTool('move');
+    if (data.type === 'picked') say(data.ok ? 'Made a layer of it. ' + (data.box ? 'Drag it to move it.' : 'Only got a part? Undo, then drag a box around all of it.') : data.taken ? 'That is already part of a layer. Click the layer in the Layers list first, or select more around it.' : 'Could not find a clear shape there. Try again.');
     if (data.type === 'error') {
       if (data.of === 'open') { looking = false; summary = { plain: true }; update(); } // everything but the layers still works
       say(`Something went wrong: ${data.text}`);
@@ -898,7 +926,13 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
 
   function marqueeBox() {
     const fit = (v, max) => Math.min(max, Math.max(0, v));
-    const { a, b } = marquee;
+    const { a } = marquee;
+    let { b } = marquee;
+    if (marquee.even && mode !== 'object') { // a square or a circle
+      const side = Math.max(Math.abs(b.x - a.x), Math.abs(b.y - a.y));
+      b = { x: a.x + side * (b.x < a.x ? -1 : 1), y: a.y + side * (b.y < a.y ? -1 : 1) };
+    }
+    if (mode === 'oval') return { x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), w: Math.abs(b.x - a.x), h: Math.abs(b.y - a.y) };
     const x = fit(Math.min(a.x, b.x), doc.w);
     const y = fit(Math.min(a.y, b.y), doc.h);
     return { x, y, w: fit(Math.max(a.x, b.x), doc.w) - x, h: fit(Math.max(a.y, b.y), doc.h) - y };
@@ -914,8 +948,18 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
     if (layerAt(p.x, p.y)) say('That is already part of a layer. To cut it out again with more around it, drag a box around that part.');
     else pickWith({ type: 'pick', x: p.x, y: p.y });
   }
-  function pickIn(m) {
-    if (!canCut(() => pickIn(m))) return;
+  /** Cuts out exactly what an outline goes around. */
+  function pickShape(drawn) {
+    const f = frame();
+    const points = drawn.map((p) => ({ x: Math.min(f.x + f.w, Math.max(f.x, p.x)), y: Math.min(f.y + f.h, Math.max(f.y, p.y)) }));
+    const size = areaOf(points);
+    if (points.length < 3 || size * cssScale() ** 2 < 60) { say(`That is too small. ${HOW[mode]}`); return; }
+    if (size > doc.w * doc.h * 0.9) { say('That is nearly the whole photo. Draw around a smaller part.'); return; }
+    pickIn(boxOf(points), points);
+  }
+  /** What is in a box, or with `points` in that outline. */
+  function pickIn(m, points) {
+    if (!canCut(() => pickIn(m, points))) return;
     // Layers that lie in the box, more or less: they may be parts of the same thing.
     const shown = layers.filter((l) => l.visible);
     const inside = shown.filter((l) => {
@@ -928,13 +972,20 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
     // If the box mostly covers another layer, cut the part out of that layer.
     const count = new Map();
     const N = 14;
+    const path = points && pathOf(points);
+    let spotsIn = 0;
     for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
-      const l = layerAt(m.x + ((i + 0.5) * m.w) / N, m.y + ((j + 0.5) * m.h) / N);
+      const [x, y] = [m.x + ((i + 0.5) * m.w) / N, m.y + ((j + 0.5) * m.h) / N];
+      if (path && !probe.isPointInPath(path, x, y)) continue;
+      spotsIn++;
+      const l = layerAt(x, y);
       if (l && !inside.includes(l)) count.set(l, (count.get(l) ?? 0) + 1);
     }
     const [host, hits] = [...count].sort((a, b) => b[1] - a[1])[0] ?? [null, 0];
-    if (hits > (N * N) / 2) {
-      pickWith({ type: 'pickSplit', id: host.id, bitmap: host.bitmap, box: { x: (m.x - host.x) / host.scale, y: (m.y - host.y) / host.scale, w: m.w / host.scale, h: m.h / host.scale } });
+    held = points ?? null;
+    renderOver();
+    if (hits > spotsIn / 2) {
+      pickWith({ type: 'pickSplit', id: host.id, bitmap: host.bitmap, box: { x: (m.x - host.x) / host.scale, y: (m.y - host.y) / host.scale, w: m.w / host.scale, h: m.h / host.scale }, points: points?.map((p) => ({ x: (p.x - host.x) / host.scale, y: (p.y - host.y) / host.scale })) });
       return;
     }
     // Only what can matter is sent along: what is near the box, or near a layer that may join in.
@@ -943,9 +994,105 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
     pickWith({
       type: 'pickBox',
       box: m,
+      points,
       layers: shown.filter((l) => l.patch && atHome(l) && spots.some((s) => touch(s, box({ ...l.patch, scale: 1 })) || touch(s, box(l)))).map((l) => ({ id: l.id, bitmap: l.bitmap, x: l.x, y: l.y, patch: l.patch, order: l.order, inside: inside.includes(l) }))
     });
   }
+
+  // --- lines around things ---------------------------------------------------------------------------
+  // Lasso: hold and draw. Polygon: click corners. Magnetic: either hold and follow the edge, or click
+  // and follow it with the button up. `trace`: { points, magnet, live, down, moved, clicks }, where
+  // `down` is where the button went down and `clicks` says that the line goes on after it is let go.
+  const CLICKED = 6; // less than this is a click, not a drag
+  const farOnScreen = (a, b) => Math.hypot(a.x - b.x, a.y - b.y) * cssScale();
+  const startOfTrace = () => trace.magnet?.points[0] ?? trace.points[0];
+  const tracePoints = () => trace.magnet?.points ?? trace.points;
+  /** The mouse is at the first point, and the line goes around something. */
+  function atStart(p, touched) {
+    const points = tracePoints();
+    if (mode === 'polygon' ? points.length < 3 : boxOf(points).w + boxOf(points).h < 40 / cssScale()) return false;
+    return farOnScreen(p, startOfTrace()) < (touched ? 22 : 11);
+  }
+  function traceDown(p, e) {
+    if (performance.now() - traced < 400) return; // the second half of a double click
+    if (!trace) {
+      trace = { points: [p], live: null, clicks: false };
+      if (mode === 'magnet') {
+        const k = () => Math.min(1, cssScale() * 1.5);
+        const f = frame();
+        trace.magnet = createMagnet(() => ({ source: view, x: f.x, y: f.y, k: k() }), p, Math.max(4, Math.round(9 * Math.min(1.5, k() / cssScale()))));
+      }
+    }
+    trace.down = trace.at = p;
+    trace.moved = false;
+    stage.setPointerCapture(e.pointerId);
+    renderOver();
+  }
+  function traceMove(p, e) {
+    trace.at = p;
+    if (trace.down && farOnScreen(p, trace.down) >= CLICKED) trace.moved = true;
+    if (mode === 'lasso') {
+      if (trace.down) trace.points.push(...(e.getCoalescedEvents?.() ?? []).map(toDoc), p);
+    } else if (trace.magnet) {
+      if (trace.clicks || trace.moved) trace.magnet.move(p, !trace.clicks);
+    } else trace.live = p;
+    trace.closing = !(trace.down && mode === 'lasso') && atStart(p, e.pointerType === 'touch');
+    renderOver();
+  }
+  function traceUp(p, e) {
+    const { down, moved } = trace;
+    if (!down) return;
+    trace.down = null;
+    if (e.type === 'pointercancel') { if (!trace.clicks) trace = null; renderOver(); return; }
+    if (mode === 'lasso') { finishTrace(); return; }
+    const first = !trace.clicks;
+    if (mode === 'magnet' && first && moved) { finishTrace(); return; } // drawn with the button down
+    if (!first && atStart(p, e.pointerType === 'touch')) { finishTrace(); return; }
+    trace.clicks = true;
+    if (first) {
+      if (moved) trace.points.push(p);
+      say(mode === 'polygon' ? 'Click the next corner. Click the first one to finish, or press Enter.' : 'Follow the edge. If the line goes wrong, press Esc to let go of the nearest node, and again for more. Click the start to finish.');
+    } else if (trace.magnet) trace.magnet.pin(p);
+    else trace.points.push(p);
+    renderOver();
+  }
+  function finishTrace() {
+    const points = trace.magnet ? trace.magnet.close() : trace.points;
+    traced = trace.clicks ? performance.now() : 0;
+    trace = null;
+    renderOver();
+    pickShape(points);
+  }
+  /** Takes back the latest corner, or the node closest to the mouse. All of it if there is only the start. */
+  function traceBack() {
+    if (trace.magnet ? !trace.magnet.release(trace.at) : trace.points.length < 2) { trace = null; hush(); }
+    else if (!trace.magnet) trace.points.pop();
+    renderOver();
+  }
+  function dropTrace() { trace = null; hush(); renderOver(); }
+  function renderTrace(px) {
+    const points = tracePoints();
+    outline(pathOf(trace.live && !trace.magnet ? [...points, trace.live] : points, false), px);
+    if (!trace.clicks && !trace.magnet) return;
+    for (const p of trace.magnet?.nodes(trace.at) ?? points) {
+      // Nodes the line made by itself are smaller. The orange one goes with Esc.
+      const r = (p.next ? 5 : p.click === false ? 2.5 : 3.5) * px;
+      o.fillStyle = '#000';
+      o.fillRect(p.x - r - px, p.y - r - px, (r + px) * 2, (r + px) * 2);
+      o.fillStyle = p.next ? '#ff6a00' : '#fff';
+      o.fillRect(p.x - r, p.y - r, r * 2, r * 2);
+    }
+    // The first point is where to finish.
+    const { x, y } = startOfTrace();
+    o.beginPath();
+    o.arc(x, y, (trace.closing ? 9 : 6) * px, 0, 7);
+    o.fillStyle = trace.closing ? '#ff6a00' : '#fff';
+    o.fill();
+    o.lineWidth = 2 * px;
+    o.strokeStyle = '#000';
+    o.stroke();
+  }
+  stage.addEventListener('dblclick', () => { if (trace?.clicks) finishTrace(); });
 
   stage.onpointerdown = (e) => {
     if (!doc || e.target.closest('#zoom')) return;
@@ -955,7 +1102,7 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
       if (fingers.size > 2 || pinch) return;
     }
     // Space and drag, or the middle button, moves the photo with any tool.
-    if (!stroke && !drag && !marquee && (e.button === 1 || (e.button === 0 && spaceDown))) {
+    if (!stroke && !drag && !marquee && !trace?.down && (e.button === 1 || (e.button === 0 && spaceDown))) {
       e.preventDefault();
       pan = { x: e.clientX, y: e.clientY };
       stage.setPointerCapture(e.pointerId);
@@ -978,7 +1125,8 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
       return;
     }
     if (tool === 'pick') {
-      marquee = { a: p, b: p };
+      if (['lasso', 'polygon', 'magnet'].includes(mode)) { traceDown(p, e); return; }
+      marquee = { a: p, b: p, even: e.shiftKey };
       stage.setPointerCapture(e.pointerId);
       return;
     }
@@ -1022,10 +1170,11 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
       return;
     }
     if (marquee) {
-      marquee.b = p;
-      render();
+      Object.assign(marquee, { b: p, even: e.shiftKey });
+      renderOver();
       return;
     }
+    if (trace) { traceMove(p, e); return; }
     if (!drag) {
       if (tool === 'move') showCursor(layerAt(p.x, p.y) ? 'move' : '');
       return;
@@ -1070,13 +1219,15 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
       if (e.type !== 'pointercancel') placeText(p);
       return;
     }
+    if (trace) { traceUp(toDoc(e), e); return; }
     if (marquee) {
       const m = marqueeBox();
       const { a } = marquee;
       marquee = null;
       render();
       if (e.type === 'pointercancel') return;
-      if (Math.max(m.w, m.h) * cssScale() < 6) pickAt(a);
+      if (mode !== 'object') pickShape(mode === 'oval' ? oval(m) : corners(m));
+      else if (Math.max(m.w, m.h) * cssScale() < 6) pickAt(a);
       else if (Math.min(m.w, m.h) * cssScale() < 6) say('That box is too thin. Drag from one corner to the opposite one.');
       else pickIn(m);
       return;
@@ -1093,6 +1244,8 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
     if (stroke) cancelStroke();
     if (cropDrag) cropBox = cropDrag.box;
     marquee = cropDrag = textAt = null;
+    if (trace?.down && !trace.clicks) trace = null;
+    if (trace) trace.down = null;
     if (drag) for (const { l, x, y, scale } of drag.items) Object.assign(l, { x, y, scale });
     drag = pan = cursor = null;
     update();
@@ -2566,6 +2719,7 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
   $('actions').onclick = (e) => { if (e.target.dataset.do) act(e.target.dataset.do); };
 
   function undo() {
+    if (trace) { if (!trace.down) traceBack(); return; }
     if (tool === 'crop') return endCrop(false);
     if (!history.length || drag || stroke || picksRunning) return;
     const step = history.pop();
@@ -2574,7 +2728,7 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
   }
   $('undo').onclick = undo;
   function redo() {
-    if (tool === 'crop' || !future.length || drag || stroke || picksRunning) return;
+    if (tool === 'crop' || trace || !future.length || drag || stroke || picksRunning) return;
     const { now, step } = future.pop();
     history.push(step);
     bringBack(now);
@@ -2609,7 +2763,11 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
       cropBox = { ...frame() };
       $('ratio').value = 'free';
     }
-    if (tool !== name) hush();
+    trace = null;
+    if (tool !== name) {
+      hush();
+      if (name === 'pick' && doc) say(HOW[mode]);
+    }
     if (name === 'pick') tab = 'layers'; // where what you pick ends up
     tool = name;
     if (name !== 'move') asking = false; // busy with something else: make room
@@ -2625,7 +2783,65 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
   $('text').onclick = () => setTool('text');
   $('size').oninput = () => { $('size-now').textContent = $('size').value; render(); };
   $('move').onclick = () => setTool('move');
-  $('pick').onclick = () => setTool('pick');
+  $('pick').onclick = () => { setTool('pick'); openModes(); };
+
+  // --- the ways to select ---------------------------------------------------------------------------
+  // They open under the Select button: when the mouse rests on it, with a click or a tap, or with the
+  // down arrow.
+  const modeButtons = [...$('modes').children];
+  let modesTimer = 0;
+  function openModes() {
+    clearTimeout(modesTimer);
+    if (!$('modes').hidden) return;
+    $('modes').hidden = false;
+    $('pick').setAttribute('aria-expanded', true);
+    const top = $('modes').parentElement.getBoundingClientRect();
+    const b = $('pick').getBoundingClientRect();
+    $('modes').style.left = `${Math.max(8, Math.min(b.left - top.left, top.width - $('modes').offsetWidth - 8))}px`;
+    $('modes').style.top = `${b.bottom - top.top + 6}px`;
+  }
+  function closeModes() {
+    clearTimeout(modesTimer);
+    $('modes').hidden = true;
+    $('pick').setAttribute('aria-expanded', false);
+  }
+  function setMode(name) {
+    mode = name;
+    traced = 0;
+    trace = marquee = null;
+    showMode();
+    if (tool === 'pick') { if (doc) say(HOW[mode]); renderOver(); } else setTool('pick');
+  }
+  function showMode() {
+    for (const b of modeButtons) {
+      b.setAttribute('aria-checked', b.dataset.mode === mode);
+      if (b.dataset.mode === mode) $('pick-icon').replaceChildren(b.querySelector('svg').cloneNode(true));
+    }
+  }
+  for (const b of modeButtons) b.onclick = (e) => {
+    setMode(b.dataset.mode);
+    closeModes();
+    if (!e.detail) $('pick').focus(); // chosen with the keyboard
+  };
+  for (const el of [$('pick'), $('modes')]) {
+    el.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse' && !e.buttons) { clearTimeout(modesTimer); modesTimer = setTimeout(openModes, 180); } });
+    el.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') { clearTimeout(modesTimer); modesTimer = setTimeout(closeModes, 260); } });
+  }
+  listen('pointerdown', (e) => { if (!$('modes').hidden && !e.target.closest?.('#modes, #pick')) closeModes(); }, true);
+  const modeKeys = (e) => {
+    if (e.key === 'Escape' && !$('modes').hidden) {
+      closeModes();
+      $('pick').focus();
+    } else if (e.key === 'Tab') { closeModes(); return; } else if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) {
+      const at = modeButtons.indexOf(document.activeElement);
+      const n = modeButtons.length;
+      openModes();
+      modeButtons[at < 0 ? modeButtons.findIndex((b) => b.dataset.mode === mode) : { ArrowDown: (at + 1) % n, ArrowUp: (at + n - 1) % n, Home: 0, End: n - 1 }[e.key]].focus();
+    } else return;
+    e.preventDefault();
+    e.stopPropagation();
+  };
+  $('pick').onkeydown = $('modes').onkeydown = modeKeys;
 
   // --- the tabs of the panel ------------------------------------------------------------------------
   /** The brushes and the crop work on layers and the photo, so while they are on it shows the layers. */
@@ -3012,8 +3228,23 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
       render();
       return;
     }
+    if (e.key === 'Escape' && !$('modes').hidden) { closeModes(); return; }
+    if (trace && !typing(e)) {
+      const step = { Escape: trace.magnet ? traceBack : dropTrace, Enter: finishTrace, Backspace: traceBack, Delete: traceBack }[e.key];
+      if (step && !(e.key === 'Enter' && e.target.matches('button, a'))) {
+        e.preventDefault();
+        if (!trace.down || e.key === 'Escape' || (trace.magnet && e.key !== 'Enter')) step();
+        return;
+      }
+    }
     if (e.altKey || typing(e)) return;
     if (tool === 'crop' && cropKey(e)) return;
+    if (e.shiftKey && e.key.toLowerCase() === 'w' && doc) {
+      e.preventDefault();
+      if (tool === 'pick') setMode(MODES[(MODES.indexOf(mode) + 1) % MODES.length]);
+      else setTool('pick');
+      return;
+    }
     const next = { v: 'move', w: 'pick', e: 'erase', r: 'restore', c: 'crop', t: 'text' }[e.key.toLowerCase()];
     if (next) {
       e.preventDefault(); // or the letter ends up in the text field
@@ -3060,7 +3291,7 @@ export function mountEditor(root, { ai = null, onUse = () => {}, isPro = () => t
   refresh();
 
   // For the test script.
-  window.editor = { state: () => ({ future: future.length, zoom: { ...zoom.at }, photo, doc, layers, groups, cuts, holes: openHoles().map((c) => c.id), selected: [...selected], summary, history, ready }), paint, update, setSelected: (ids) => { selected = new Set(ids); update(); } };
+  window.editor = { state: () => ({ future: future.length, zoom: { ...zoom.at }, photo, doc, layers, groups, cuts, trace: trace?.magnet && { nodes: trace.magnet.nodes(trace.at), length: trace.magnet.points.length }, holes: openHoles().map((c) => c.id), selected: [...selected], summary, history, ready }), paint, update, setSelected: (ids) => { selected = new Set(ids); update(); } };
 
   // The poster behind the opening page: redrawn when the window or the text (font, samples) changes size.
   const poster = new ResizeObserver(() => {

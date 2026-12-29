@@ -32,6 +32,7 @@ export const EDITOR_MANUAL = [
     ],
     items: [
       ['Get the layers', 'Press **Find all objects**, or **Pick one myself** and click the thing you want. For something big, drag a box around it.'],
+      ['Select it by hand', 'Rest on **Select** in the toolbar and choose **Rectangle**, **Circle**, **Lasso**, **Polygon** or **Magnetic lasso**. The magnetic one clings to the edge while you follow it roughly. If it goes wrong, **Esc** lets go of the nearest node, and again for more. What you select becomes a layer.'],
       ['Move or resize', 'Drag the object. Drag its orange corner to change the size.'],
       ['Remove', 'Select it and press **Delete**. The filled-in part is a guess. If it looks odd, set **Fill gaps** to Calm before you pick the object.'],
       ['Clean up the edges', '**Erase** rubs out part of a layer. **Restore** brushes the photo back in.'],

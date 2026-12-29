@@ -62,11 +62,11 @@ assert.equal(await page.getAttribute('#move', 'aria-pressed'), 'true'); ok('back
 await page.keyboard.press('w'); assert.equal(await page.getAttribute('#pick', 'aria-pressed'), 'true');
 await page.keyboard.press('v'); assert.equal(await page.getAttribute('#move', 'aria-pressed'), 'true'); ok('V and W switch tools');
 await page.waitForFunction(() => getComputedStyle(document.getElementById('status')).visibility === 'hidden', null, { timeout: 7000 }); ok('message hides itself');
-for (const sel of ['#open', '#add', '#move', '#pick', 'label:has(#filler)', '#undo', '#save', '#reset']) {
+for (const sel of ['#open', '#add', '#move', '#erase', 'label:has(#filler)', '#undo', '#save', '#reset']) {
   await page.hover(sel); await page.waitForTimeout(550);
   const tip = await page.locator(sel).evaluate((el) => { const c = getComputedStyle(el, '::after'); return c.visibility === 'visible' && c.content.length > 20; });
   assert.ok(tip, sel);
-  if (sel === '#pick' || sel === '#reset') await page.screenshot({ path: path.join(out, `tip-${sel.slice(1)}.png`) });
+  if (sel === '#erase' || sel === '#reset') await page.screenshot({ path: path.join(out, `tip-${sel.slice(1)}.png`) });
 }
 ok('every tool has a tooltip');
 

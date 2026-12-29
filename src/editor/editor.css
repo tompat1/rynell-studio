@@ -7,7 +7,7 @@
 
   * { box-sizing: border-box; margin: 0; }
   [hidden] { display: none !important; }
-  .ed-top { position: sticky; z-index: 6; top: var(--under-menu, 0px); background: var(--bg); display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; padding: 10px 16px; border-bottom: 1px solid var(--line); }
+  .ed-top { position: sticky; z-index: 7; top: var(--under-menu, 0px); background: var(--bg); display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; padding: 10px 16px; border-bottom: 1px solid var(--line); }
   h2, h3 { font: 600 15px/1.45 Inter, system-ui, sans-serif; letter-spacing: 0; text-transform: none; }
   .panel-head { display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; }
   .tools { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 0 8px; border-inline: 1px solid var(--line); }
@@ -92,6 +92,15 @@
 
   .bar button, .panel-head button { display: inline-flex; align-items: center; gap: 7px; }
   svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* The ways to select, under the Select button. Not in the row of tools: on a phone that row scrolls. */
+  #pick .more { width: 10px; height: 10px; margin-left: -1px; } #pick-icon { display: contents; }
+  #modes { position: absolute; z-index: 12; width: 310px; max-width: calc(100% - 16px); padding: 5px; background: var(--raised); border: 1px solid var(--muted); border-radius: 6px; box-shadow: 0 12px 30px #000a; }
+  #modes::before { content: ''; position: absolute; inset: -8px 0 100%; } /* the mouse can cross the gap */
+  #modes button { display: flex; align-items: center; gap: 12px; width: 100%; padding: 7px 10px; border-color: transparent; background: none; text-align: left; }
+  #modes button:hover { background: var(--soft); border-color: var(--line); } #modes button:focus-visible { outline-offset: -2px; }
+  #modes b, #modes small { display: block; } #modes b { font-weight: 600; } #modes small { color: var(--muted); font-size: 13px; line-height: 1.35; }
+  #modes svg { width: 22px; height: 22px; } #modes [aria-checked=true] { background: #2a1a0c; } #modes [aria-checked=true] svg { color: var(--orange); }
 
   [data-tip] { position: relative; }
   [data-tip]::after { content: attr(data-tip); position: absolute; z-index: 10; top: calc(100% + 8px); left: 0; width: 230px; padding: 8px 10px; background: #fff; color: #111318; border-radius: 4px; font: 400 14px/1.4 Inter, system-ui, sans-serif; text-align: left; pointer-events: none; opacity: 0; visibility: hidden; }

@@ -610,6 +610,20 @@ async function cutBox(b, seen) {
   return refine(e, soft, Float32Array.from(keep));
 }
 
+/** Exactly what is inside an outline. */
+function cutShape(points) {
+  const x = Math.min(...points.map((p) => p.x));
+  const y = Math.min(...points.map((p) => p.y));
+  const region = clampRegion(x - 2, y - 2, Math.max(...points.map((p) => p.x)) - x + 4, Math.max(...points.map((p) => p.y)) - y + 4);
+  if (region.w < 1 || region.h < 1) return null;
+  const c = canvasOf(region.w, region.h);
+  const cg = c.getContext('2d');
+  cg.beginPath();
+  for (const p of points) cg.lineTo(p.x - region.x, p.y - region.y);
+  cg.fill();
+  return { region, a: alphaIn({ ...region, x: 0, y: 0 }, c, 0, 0) };
+}
+
 /** The alpha channel of an image, seen through a region. */
 function alphaIn(region, image, x, y) {
   const c = ctxOf(canvasOf(region.w, region.h));
@@ -624,14 +638,15 @@ function alphaIn(region, image, x, y) {
  * A box around something in the photo. `layers` holds the untouched layers, bottom to top:
  * { id, bitmap, x, y, patch, order, inside }. Those inside the box that turn out to be part of the
  * thing go into the new layer; the others keep what is theirs.
+ * With `points`, an outline that was drawn, exactly what is inside it is cut out.
  */
-async function pickBox(b, layers, mine) {
-  post('status', { text: 'Cutting out what is in the box…' });
+async function pickBox(b, layers, mine, points) {
+  post('status', { text: points ? 'Cutting it out…' : 'Cutting out what is in the box…' });
   const seen = canvasOf(W, H);
   const sg = seen.getContext('2d');
   sg.drawImage(cur, 0, 0);
   for (const l of layers) sg.drawImage(l.patch.bitmap, l.patch.x, l.patch.y);
-  const cut = await cutBox(b, seen);
+  const cut = points ? cutShape(points) : await cutBox(b, seen);
   if (mine !== job) return;
   if (!cut) return post('picked', { ok: false });
 
@@ -647,7 +662,7 @@ async function pickBox(b, layers, mine) {
   const absorbed = layers.filter(joins);
   const others = layers.filter((l) => !absorbed.includes(l));
   for (const l of others) alphaIn(region, l.patch.bitmap, l.patch.x, l.patch.y).forEach((v, i) => { if (v > 127) a[i] = 0; });
-  if (area(threshold(a, 127)) < 30) return post('picked', { ok: false });
+  if (area(threshold(a, 127)) < 30) return post('picked', { ok: false, taken: Boolean(points) });
 
   // Put the absorbed ones back into the photo before cutting the whole thing out, but without the
   // rim of any other layer that shows in their patch.
@@ -667,7 +682,7 @@ async function pickBox(b, layers, mine) {
     pg.globalCompositeOperation = 'source-over';
     return old;
   });
-  const ok = await peel({ label: 'picked', cut, absorbed: absorbed.map((l) => l.id), restore }, mine, true);
+  const ok = await peel({ label: points ? 'selection' : 'picked', cut, absorbed: absorbed.map((l) => l.id), restore }, mine, true);
   if (mine === job) post('picked', { ok, box: true });
 }
 
@@ -675,7 +690,7 @@ async function pickBox(b, layers, mine) {
  * A box around part of a layer, in that layer's own pixels. The layer is treated as a small photo:
  * the part is cut out and the hole in the layer is filled. The photo itself isn't touched.
  */
-async function splitLayer(id, b, bitmap, mine) {
+async function splitLayer(id, b, bitmap, mine, points) {
   post('status', { text: 'Cutting it out of the layer…' });
   const photo = { W, H, cur, ctx, peeled };
   try {
@@ -692,7 +707,7 @@ async function splitLayer(id, b, bitmap, mine) {
     ctx.fillStyle = `rgb(${r} ${g} ${bl})`;
     ctx.fillRect(0, 0, W, H);
     ctx.drawImage(bitmap, 0, 0);
-    const cut = await cutBox(b, cur);
+    const cut = points ? cutShape(points) : await cutBox(b, cur);
     if (cut) alphaIn(cut.region, bitmap, 0, 0).forEach((v, i) => { if (v < 128) cut.a[i] = 0; });
     const c = cut && area(threshold(cut.a, 127)) >= 30 ? await carve(cut) : null;
     if (mine !== job) return;
@@ -856,10 +871,10 @@ self.onmessage = ({ data }) => {
       if (data.type === 'reopen') return reopen(data);
       // Asking for the context first: Chrome can't copy a canvas that nothing has touched yet.
       if (data.type === 'removed') return peeled.getContext('2d') && createImageBitmap(peeled).then((bitmap) => post('removed', { bitmap, token: data.token }, [bitmap]));
-      if (data.type === 'pickBox') return pickBox(data.box, data.layers, mine);
+      if (data.type === 'pickBox') return pickBox(data.box, data.layers, mine, data.points);
       if (data.type === 'paint') return paintIn(data, mine);
       if (data.type === 'heal') return heal(data, mine);
-      if (data.type === 'pickSplit') return splitLayer(data.id, data.box, data.bitmap, mine);
+      if (data.type === 'pickSplit') return splitLayer(data.id, data.box, data.bitmap, mine, data.points);
       if (data.type === 'repick') return repick();
       return data.type === 'unpick' ? unpick() : pick(data.x, data.y, mine);
     })

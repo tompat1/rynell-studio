@@ -106,7 +106,7 @@ try {
     const y2 = await top();
     await page.mouse.move(...await mid(0.5, 0.5)); await page.mouse.wheel(0, 100); await page.waitForTimeout(400);
     assert.equal(await top(), y2); ok('and moves the photo when zoomed in');
-    const h = await page.evaluate(() => getComputedStyle(document.querySelector('#how-heading')).textTransform);
+    const h = await page.evaluate(() => getComputedStyle([...document.querySelectorAll('h2')].find((x) => !x.closest('.editor, nav, header'))).textTransform);
     assert.equal(h, 'uppercase'); ok('the page keeps its own styles');
     await page.evaluate(() => scrollTo(0, 0)); await page.waitForTimeout(300); await shot('page');
   }
