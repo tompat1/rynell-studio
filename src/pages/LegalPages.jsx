@@ -80,8 +80,8 @@ export const TermsPage = ({ route }) => (
           stop offering Pro, what you have already unlocked keeps working.
         </li>
         <li>
-          AI fill and AI styles in the Photo Editor send your photo, or part of it, to an AI model that runs at Cloudflare. Pro includes {AI_CREDITS}
-          AI credits a month per key. One picture in an AI style, or one spot filled with AI fill, uses one credit. Unused monthly credits
+          AI fill and AI styles in the Photo Editor send your photo, or part of it, to an AI model that runs at Cloudflare. Pro includes {AI_CREDITS} AI
+          credits a month per key. One picture in an AI style, or one spot filled with AI fill, uses one credit. Unused monthly credits
           end with the month. If AI is used far more than normal, by mistake or by abuse, we can pause the monthly credits for everyone until midnight UTC. What the AI makes is a guess and can be wrong. You are responsible for the photos you send and how you use the
           result, so don’t send anything illegal.
         </li>
