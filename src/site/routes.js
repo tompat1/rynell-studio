@@ -14,7 +14,7 @@ export const HOME_ROUTE = {
   kind: 'home',
   title: 'Rynell Studio · Free profile picture, image and GIF tools',
   description:
-    'Free browser tools by Thomas Rynell: profile picture frames, a photo editor, image and PDF converters, a vector tracer and a GIF maker. No sign-up, no watermark.',
+    'Free browser tools by Thomas Rynell: profile picture frames, a photo editor, image and PDF converters, a vector tracer and a GIF maker. No sign-up.',
   priority: 1.0
 };
 
@@ -69,7 +69,7 @@ export const CONTENT_PAGES = [
     page: 'privacy',
     title: 'Privacy · Rynell Studio',
     description:
-      'What studio.rynell.org does with your data: the tools run in your browser and your files stay there, with one exception that asks first. Here’s what is and isn’t sent.',
+      'What studio.rynell.org does with your data: the tools run in your browser and your files stay there, except with two AI extras that ask first.',
     h1: 'Privacy',
     crumb: 'Privacy',
     priority: 0.2

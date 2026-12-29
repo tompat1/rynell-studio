@@ -154,7 +154,36 @@ The site is already live.
   2. After the next deploy, run `npm run indexnow -- --all` once.
   3. After later deploys, run `npm run indexnow`. It sends only the changed pages.
 
+- [ ] **12. Google Search Console, after the Photo Editor launch** (added 2026-12-29). All 36 pages were checked live the same day: they answer correctly, each has its own title, description and canonical address, and they load fast on a phone. What is left is telling Google about the new pages.
+  1. **Sitemaps:** open the sitemap. It should say Success and 36 pages. If it still says 33 or fewer, submit `https://studio.rynell.org/sitemap.xml` again.
+  2. **Request indexing** for the pages below: paste the address in the search field at the top, wait, and press Request indexing. Once per page; asking again doesn't make it faster. There is a daily limit, so carry on the next day if Google says stop.
+
+     New since the last time (first):
+     - [ ] `https://studio.rynell.org/photo-editor`
+     - [ ] `https://studio.rynell.org/product-photos`
+     - [ ] `https://studio.rynell.org/enhance-photos`
+
+     Changed a lot:
+     - [ ] `https://studio.rynell.org/`
+     - [ ] `https://studio.rynell.org/pro`
+
+     Only if the inspection says "URL is not on Google":
+     - [ ] `https://studio.rynell.org/profile-picture-maker`
+     - [ ] `https://studio.rynell.org/linkedin-profile-picture-frame`
+     - [ ] `https://studio.rynell.org/open-to-work-frame`
+     - [ ] `https://studio.rynell.org/image-to-vector`
+     - [ ] `https://studio.rynell.org/png-to-svg`
+     - [ ] `https://studio.rynell.org/gif-maker`
+
+     Leave the rest to the sitemap. Terms, Privacy and Refunds never need it.
+  3. **Indexing → Pages:** look at "Why pages aren't indexed". "Discovered" or "Crawled, currently not indexed" is normal for a site this new. Errors such as 404, redirect error or "Duplicate, Google chose different canonical" are not: send those to Claude.
+  4. **Bing:** nothing to do by hand once IndexNow has been sent for the new pages (step 11).
+- [ ] **13. Link from rynell.org:** the link goes to `http://studio.rynell.org`. Change it to `https://studio.rynell.org/`, and add one straight to the Photo Editor. Links from other places (LinkedIn, Instagram, a Product Hunt or AlternativeTo listing) help a new site more than anything on the pages.
+- [ ] **14. Look at Performance in Search Console** in two to four weeks (mid to late January 2027). Sort by impressions: pages that are shown but not clicked need a better title, and searches without a page of their own are ideas for new ones.
+
 ## Optional later
 
+- New pages for things the Photo Editor already does, each with its own words and example: remove an object from a photo, cut out with a magnetic lasso, sticker edge or outline around a photo, text effects.
+- A guide or two that link to the Photo Editor, Product photos and Enhance photos. None of the four guides do yet.
 - Swedish and Polish versions of the top pages (Profile Pic, LinkedIn frames), with `hreflang`. Only if you want to write the copy.
 - A short guide, e.g. "How to make your LinkedIn photo stand out", linking to the LinkedIn frame and profile picture size pages.
